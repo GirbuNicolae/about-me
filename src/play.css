@@ -210,7 +210,11 @@ kbd {
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
   pointer-events: none;
 }
-/* With the joystick, the checkpoint prompt sits above it, and the keyboard hint is left out. */
+/* With the joystick, the checkpoint prompt sits above it. */
 .play-touch .play-prompt { bottom: 13.5rem; }
-.play-touch .play-prompt-keys { display: none; }
-.play-touch .play-hint { display: none; }
+/* Keyboard hints only make sense where a keyboard is likely: hide them on touch-first devices (phones, tablets),
+   not on every touch screen (touch laptops have keyboards). */
+@media (pointer: coarse) {
+  .play-prompt-keys,
+  .play-hint { display: none; }
+}

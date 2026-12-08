@@ -60,7 +60,7 @@ dates, location, highlights), education and skills. The same file is the knowled
   `npm run models` (`scripts/build-car-models.ts`, from the proportions in `shapes.ts` and the colours in `content.ts`); the
   primitive car shows while a model loads or if it fails. No manufacturer logos, badges or lettering (no textures at all).
 - **Controls:** WASD or arrows to move, Space to jump, E or Enter to enter or open, and a "Fast travel" menu to jump to any checkpoint.
-  Phones get an on-screen joystick and buttons.
+  Touch screens get an on-screen joystick.
 - **Performance:**
   - The 3D chunk is lazy-loaded after the HTML page has painted.
   - Device pixel ratio is capped at 1.5, and drei `PerformanceMonitor` lowers quality on slow devices.
@@ -217,8 +217,8 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    like the canvas, since Fast travel, the Open button and the timeline reach everything. Reduced motion gives the
    **calm game** straight away (no "Play anyway" card). On portrait screens the camera looks less far ahead, so the
    player stays in view. drei `PerformanceMonitor` switches between **high** (DPR up to 1.5, shadows) and **low**
-   (DPR 1, no shadows). Budgets: `check-bundle.mjs` also checks the **3D download** (lazy JS + car models, gzip)
-   ≤ 1.5 MB, and an e2e test keeps one frame under `SCENE_BUDGET` (`src/game/quality.ts`: 150 draw calls, 8,000
+   (DPR 1, no shadows). Budgets: `check-bundle.mjs` also checks the **3D download** (lazy JS gzip + car models
+   raw, since Pages may not compress `.glb`) ≤ 1.75 MB (JS alone stays ≤ 1.5 MB), and an e2e test keeps one frame under `SCENE_BUDGET` (`src/game/quality.ts`: 150 draw calls, 8,000
    triangles; about 60 and 3,100 measured).
 9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game chat terminal, `docs/chat-api.md`, e2e test.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
