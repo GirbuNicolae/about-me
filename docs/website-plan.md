@@ -188,7 +188,7 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    Done with these decisions: **Home (`/`) is the game** (it loads straight away and takes keyboard focus; `/play` is gone),
    with a **Full screen** button. A panel opens with **E/Enter or an Open button** when you stand on an island (not
    automatically, so focus never jumps while you walk). Fast travel is a dialog. Island names are 3D text in a bundled
-   font (`@fontsource/inter`, OFL). Levels exist for the first `BUILT_LEGS` legs of `journey` (`src/game/levels/built.ts`).
+   font (`@fontsource/inter`, OFL). Levels were built leg by leg (`src/game/levels/built.ts`); since step 7 all of `journey` is.
    Home's Lighthouse performance is about 0.7 (the 3D world loads on arrival); a11y stays 1.0.
 6. **Vehicles:** the five primitive car models, garage-pad swap animation and toast, driving physics on the road sections.
    Done with these decisions: a crossing is a **road** when you leave the island in a car, otherwise stepping stones
@@ -197,6 +197,11 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    (`<output>`, announced). Car shapes per body style live in `src/game/vehicles/shapes.ts`; each car floats its model
    name. **Home fills the whole window**: the header and intro float over the game and the toolbar runs along the bottom.
 7. **Romania & Belgium levels + border bridges:** level transitions and the finish island with Contact.
+   Done with these decisions: the **whole journey is one world** (`buildWorld` in `src/game/levels/layout.ts`), so
+   there is no loading between countries. Countries are joined by a long **border bridge** (a road, with kerbs) with a
+   "Welcome to …" gate and flag at its middle; crossing it updates the toolbar status ("Romania 🇷🇴 · Ride: …") and shows
+   the toast. Each country's islands use its **flag colours** (`flagColours` in `content.ts`). The last island,
+   **Finish**, has chequered flags and opens Contact. The sun follows the player so shadows reach the whole road.
 8. **Mobile & motion:** touch joystick, `prefers-reduced-motion`, PerformanceMonitor quality scaling, and the 3D budget check.
 9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game chat terminal, `docs/chat-api.md`, e2e test.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.

@@ -65,6 +65,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
   const nearby = useStore(gameStore, (s) => s.nearby)
   const openId = useStore(gameStore, (s) => s.openSegment)
   const vehicle = useStore(gameStore, (s) => s.vehicle)
+  const country = useStore(gameStore, (s) => s.country)
   const nearbySegment = playableSegments.find((s) => s.id === nearby)
   const openSegment = playableSegments.find((s) => s.id === openId)
 
@@ -118,7 +119,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
               {area && <World keyTarget={area} />}
             </Suspense>
           </div>
-          <RideToast vehicle={vehicle} />
+          <RideToast country={country} vehicle={vehicle} />
           <div className="play-prompt">
             {/* Always rendered, so screen readers announce each new checkpoint. */}
             <p aria-live="polite" className={nearbySegment ? undefined : 'visually-hidden'}>
@@ -145,7 +146,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
           </div>
         </div>
         <div className="play-toolbar">
-          <RideStatus vehicle={vehicle} />
+          <RideStatus country={country} vehicle={vehicle} />
           <FastTravel segments={playableSegments} current={nearby} onTravel={travelTo} afterTravel={() => area} />
           <FullscreenButton target={shell} />
         </div>
@@ -201,7 +202,7 @@ export default function Home() {
           <h1>{profile.name}</h1>
           <p className="play-headline">{profile.shortHeadline}</p>
           <p>
-            Walk, jump and (soon) drive through my career, {journey.map((l) => l.country).join(' → ')}. Prefer
+            Walk, jump and drive through my career, {journey.map((l) => l.country).join(' → ')}. Prefer
             reading? <Link to="/timeline">Career timeline</Link> · <Link to="/cv">CV</Link>
           </p>
         </div>

@@ -3,7 +3,7 @@ import { journey } from '../content.ts'
 import { cameraGoal, damp } from './camera.ts'
 import { gameKeys, moveVector } from './controls.ts'
 import { playableLegs, playableSegments } from './levels/built.ts'
-import { arrivalPoint, buildLevel, PAD_OFFSET, ROAD, vehicleAt, CHECKPOINT_REACH, checkpointAt, crossings, isJumpable, ISLAND, respawnPoint, topOf } from './levels/layout.ts'
+import { arrivalPoint, BRIDGE_SPACING, buildLevel, buildWorld, countryAt, PAD_OFFSET, ROAD, vehicleAt, CHECKPOINT_REACH, checkpointAt, crossings, isJumpable, ISLAND, respawnPoint, topOf } from './levels/layout.ts'
 import { JUMP_DISTANCE, JUMP_HEIGHT } from './physics.ts'
 import { DRIVE_BRAKE, DRIVE_SPEED, driveVelocity, turnToward } from './driving.ts'
 import { swapScale } from './player/swap.ts'
@@ -212,5 +212,57 @@ describe('vehicles', () => {
     expect(swapScale(0)).toBeCloseTo(0)
     expect(Math.max(...[0.6, 0.7, 0.8, 0.9].map(swapScale))).toBeGreaterThan(1)
     expect(swapScale(1)).toBe(1)
+  })
+})
+
+describe('the whole journey', () => {
+  const world = buildWorld(journey)
+
+  it('has an island for every checkpoint, in travel order, finishing on Contact', () => {
+    expect(world.islands.map((i) => i.segmentId)).toEqual(journey.flatMap((l) => l.segments.map((s) => s.id)))
+    const last = journey[journey.length - 1].segments.at(-1)!
+    expect(last.kind).toBe('contact')
+    expect(world.islands.at(-1)!.segmentId).toBe(last.id)
+  })
+
+  it('joins countries with a road bridge and a border in its middle', () => {
+    expect(world.borders.map((b) => [b.previous, b.country])).toEqual(
+      journey.slice(1).map((leg, i) => [journey[i].country, leg.country]),
+    )
+    for (const border of world.borders) {
+      const bridge = world.platforms.find(
+        (p) => p.kind === 'road' && Math.abs(p.position[0] - border.x) < 0.01 && p.id.startsWith('bridge-'),
+      )!
+      expect(bridge.size[0]).toBeCloseTo(BRIDGE_SPACING - ISLAND.width + 2 * ROAD.overlap)
+      expect(topOf(bridge)).toBe(0)
+    }
+  })
+
+  it('keeps every crossing passable', () => {
+    for (const c of crossings(world)) expect(isJumpable(c), JSON.stringify(c)).toBe(true)
+  })
+
+  it('knows the country on both sides of each border', () => {
+    expect(countryAt(world, world.spawn[0])).toBe(journey[0].country)
+    for (const border of world.borders) {
+      expect(countryAt(world, border.x - 0.1)).toBe(border.previous)
+      expect(countryAt(world, border.x + 0.1)).toBe(border.country)
+    }
+    for (const island of world.islands) expect(countryAt(world, island.position[0])).toBe(island.country)
+  })
+
+  it('swaps cars across countries too, from the data', () => {
+    const changes = world.islands.filter((island, i) => i > 0 && island.vehicle !== world.islands[i - 1].vehicle)
+    expect(world.pads.map((p) => p.segmentId)).toEqual(changes.map((i) => i.segmentId))
+    for (const island of world.islands) {
+      expect(vehicleAt(world, arrivalPoint(world, island.segmentId!)![0])).toBe(island.vehicle)
+    }
+    // Every car in the journey appears on the road.
+    const cars = new Set(world.islands.map((i) => i.vehicle).filter((v) => v !== 'walk'))
+    expect([...cars].sort()).toEqual(Object.keys(carShapes).sort())
+  })
+
+  it('has flag colours for every country', () => {
+    for (const leg of journey) expect(leg.flagColours.every((c) => /^#[0-9a-f]{6}$/i.test(c))).toBe(true)
   })
 })

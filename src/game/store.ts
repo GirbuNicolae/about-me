@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla'
-import type { VehicleId } from '../content.ts'
+import { type Country, journey, type VehicleId } from '../content.ts'
 import type { Vec3 } from './levels/layout.ts'
 
 export interface GameState {
@@ -12,6 +12,8 @@ export interface GameState {
   openSegment: string | null
   /** The current ride ('walk' = on foot). */
   vehicle: VehicleId
+  /** The country the player is in. */
+  country: Country
   /** A pending fast-travel request; `seq` changes on every request, so travelling to the same place twice works. */
   travel: { segmentId: string; seq: number } | null
 }
@@ -23,6 +25,7 @@ const initialState: GameState = {
   nearby: null,
   openSegment: null,
   vehicle: 'walk',
+  country: journey[0].country,
   travel: null,
 }
 
@@ -45,6 +48,7 @@ declare global {
       respawns: () => number
       nearby: () => string | null
       vehicle: () => VehicleId
+      country: () => Country
     }
   }
 }
@@ -56,5 +60,6 @@ if (typeof window !== 'undefined') {
     respawns: () => gameStore.getState().respawns,
     nearby: () => gameStore.getState().nearby,
     vehicle: () => gameStore.getState().vehicle,
+    country: () => gameStore.getState().country,
   }
 }

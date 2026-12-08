@@ -2,16 +2,17 @@ import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
 import { Text } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Suspense } from 'react'
-import { vehicles } from '../../content.ts'
-import { type GaragePad, kerbWalls, type Level, PAD, type Platform } from './layout.ts'
+import { checkpoints, type Country, journey, vehicles } from '../../content.ts'
+import { type Border, type GaragePad, kerbWalls, type Level, PAD, type Platform } from './layout.ts'
 
-export interface LevelTheme {
-  grass: string
-  rock: string
-  step: string
-  /** Colours for the island markers (e.g. the country's flag colours). */
-  accents: string[]
-}
+const GRASS = '#6fae4f'
+const ROCK = '#8a7a66'
+const STEP = '#a8a29e'
+
+const flagColours = (country: Country | undefined) =>
+  journey.find((leg) => leg.country === country)?.flagColours ?? ['#64748b', '#94a3b8', '#cbd5e1']
+
+const finishId = checkpoints.find((c) => c.kind === 'contact')?.id
 
 const SIGN_WIDTH = 8
 
@@ -134,8 +135,79 @@ function Pad({ pad }: { pad: GaragePad }) {
   )
 }
 
-/** Renders a generated level as fixed physics bodies with simple low-poly meshes. */
-export function CountryLevel({ level, theme }: { level: Level; theme: LevelTheme }) {
+/** A vertical tricolour flag panel. */
+function Tricolour({ colours, width, height }: { colours: readonly string[]; width: number; height: number }) {
+  return (
+    <>
+      {colours.map((colour, i) => (
+        <mesh key={i} position={[(i - 1) * (width / 3), 0, 0]}>
+          <boxGeometry args={[width / 3, height, 0.06]} />
+          <meshStandardMaterial color={colour} />
+        </mesh>
+      ))}
+    </>
+  )
+}
+
+/** The border on a bridge: a big "Welcome to …" board beside the road, with the new country's flag. */
+function BorderGate({ border }: { border: Border }) {
+  const colours = flagColours(border.country)
+  return (
+    <group position={[border.x, 0, -3.6]}>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 4.2, 1.8, -0.1]} castShadow>
+          <cylinderGeometry args={[0.12, 0.12, 3.6, 6]} />
+          <meshStandardMaterial color="#e5e7eb" />
+        </mesh>
+      ))}
+      <mesh position={[0, 3.2, 0]} castShadow>
+        <boxGeometry args={[9, 1.6, 0.14]} />
+        <meshStandardMaterial color="#1f2937" />
+      </mesh>
+      <group position={[-3.3, 3.2, 0.09]}>
+        <Tricolour colours={colours} width={1.5} height={1} />
+      </group>
+      <Suspense fallback={null}>
+        <Text
+          font={interBold}
+          position={[0.8, 3.2, 0.09]}
+          fontSize={0.62}
+          anchorX="center"
+          anchorY="middle"
+          color="#ffffff"
+        >
+          {`Welcome to ${border.country}`}
+        </Text>
+      </Suspense>
+    </group>
+  )
+}
+
+/** Chequered flags at the front corners of the finish island. */
+function FinishFlags({ platform }: { platform: Platform }) {
+  const [w, , d] = platform.size
+  return (
+    <group position={[platform.position[0], 0, 0]}>
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * (w / 2 - 0.6), 0, d / 2 - 0.6]}>
+          <mesh position={[0, 1.4, 0]} castShadow>
+            <cylinderGeometry args={[0.07, 0.07, 2.8, 6]} />
+            <meshStandardMaterial color="#e5e7eb" />
+          </mesh>
+          {Array.from({ length: 6 }, (_, i) => (
+            <mesh key={i} position={[0.2 + (i % 3) * 0.3, 2.45 - Math.floor(i / 3) * 0.3, 0]}>
+              <boxGeometry args={[0.3, 0.3, 0.04]} />
+              <meshStandardMaterial color={((i % 3) + Math.floor(i / 3)) % 2 === 0 ? '#111111' : '#ffffff'} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Renders the generated world as fixed physics bodies with simple low-poly meshes. */
+export function CountryLevel({ level }: { level: Level }) {
   return (
     <>
       {level.platforms.map((platform) => (
@@ -152,17 +224,30 @@ export function CountryLevel({ level, theme }: { level: Level; theme: LevelTheme
               <CuboidCollider key={i} args={wall.halfExtents} position={wall.position} />
             ))}
           {platform.kind === 'island' ? (
-            <Island platform={platform} accent={theme.accents[level.islands.indexOf(platform) % theme.accents.length]} grass={theme.grass} rock={theme.rock} />
+            <Island
+              platform={platform}
+              accent={flagColours(platform.country)[(platform.indexInCountry ?? 0) % 3]}
+              grass={GRASS}
+              rock={ROCK}
+            />
           ) : platform.kind === 'road' ? (
             <Road platform={platform} />
           ) : (
-            <Step platform={platform} colour={theme.step} />
+            <Step platform={platform} colour={STEP} />
           )}
         </RigidBody>
       ))}
       {level.pads.map((pad) => (
         <Pad key={pad.segmentId} pad={pad} />
       ))}
+      {level.borders.map((border) => (
+        <BorderGate key={border.country} border={border} />
+      ))}
+      {level.islands
+        .filter((island) => island.segmentId === finishId)
+        .map((island) => (
+          <FinishFlags key={island.id} platform={island} />
+        ))}
     </>
   )
 }
