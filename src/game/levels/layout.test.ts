@@ -164,7 +164,11 @@ describe('the buildings behind the stops', () => {
   })
 
   it('keeps the same company in the same colours, growing taller along the road', () => {
-    const amdaris = world.stops.filter((s) => s.company === 'amdaris')
+    const company = (id: string) => world.stops.find((s) => s.segmentId === id)!.company
+    expect(company('indrivo-drupal')).toBe(company('indrivo-frontend'))
+    expect(company('amdaris-start')).toBe(company('amdaris-last'))
+    expect(company('planeo')).not.toBe(company('indrivo-frontend'))
+    const amdaris = world.stops.filter((s) => s.company === company('amdaris-start'))
     expect(amdaris.map((s) => s.building.floors)).toEqual([3, 4, 5])
   })
 })

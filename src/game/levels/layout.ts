@@ -1,4 +1,4 @@
-import type { Building, Country, Leg, VehicleId } from '../../content.ts'
+import { type Building, type Country, jobById, type Leg, type VehicleId } from '../../content.ts'
 
 export type Vec3 = [number, number, number]
 
@@ -18,7 +18,7 @@ export interface BusStop {
   indexInCountry: number
   /** The building behind the shelter. */
   building: Building
-  /** The same for every stop of one company (so its building keeps its colours): the job id, else the segment id. */
+  /** The same for every stop of one company (so its building keeps its colours): the company, else the segment id. */
   company: string
   /** The country's flag colours. */
   flag: readonly [string, string, string]
@@ -109,7 +109,7 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
         country: leg.country,
         indexInCountry: i,
         building: segment.building,
-        company: segment.jobId ?? segment.id,
+        company: (segment.jobId && jobById(segment.jobId)?.company) || segment.id,
         flag: leg.flagColours,
       })
       if (previous && previous !== segment.vehicle) {
