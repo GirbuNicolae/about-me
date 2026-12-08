@@ -73,6 +73,12 @@ describe('camera', () => {
     expect(lookAt[0]).toBeGreaterThan(10)
   })
 
+  it('looks less far ahead on a portrait phone, so the player stays on screen', () => {
+    expect(cameraGoal([10, 0, 0], 375 / 812).lookAt[0]).toBe(10)
+    expect(cameraGoal([10, 0, 0], 768 / 1024).lookAt[0]).toBeGreaterThan(10)
+    expect(cameraGoal([10, 0, 0], 768 / 1024).lookAt[0]).toBeLessThan(cameraGoal([10, 0, 0]).lookAt[0])
+  })
+
   it('damps toward the target independently of frame rate', () => {
     const oneStep = damp(0, 10, 5, 0.1)
     let twoSteps = damp(0, 10, 5, 0.05)

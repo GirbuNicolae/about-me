@@ -1,6 +1,7 @@
 import { createStore } from 'zustand/vanilla'
 import { type Country, journey, type VehicleId } from '../content.ts'
 import type { Vec3 } from './levels/layout.ts'
+import type { Quality } from './quality.ts'
 
 export interface GameState {
   player: Vec3
@@ -15,6 +16,10 @@ export interface GameState {
   country: Country
   /** A pending fast-travel request; `seq` changes on every request, so travelling to the same place twice works. */
   travel: { segmentId: string; seq: number } | null
+  /** The touch joystick's direction (0 when it isn't pushed). */
+  stick: { x: number; z: number }
+  /** Rendering quality, lowered by the PerformanceMonitor on slow devices. */
+  quality: Quality
 }
 
 const initialState: GameState = {
@@ -25,6 +30,8 @@ const initialState: GameState = {
   vehicle: 'walk',
   country: journey[0].country,
   travel: null,
+  stick: { x: 0, z: 0 },
+  quality: 'high',
 }
 
 /** Game state shared between the 3D world and the HTML around it (prompt, panels, fast travel). */
@@ -37,6 +44,13 @@ export const travelTo = (segmentId: string) =>
 /** Back to a fresh game (the world was unmounted, e.g. the player left Home). */
 export const resetGame = () => gameStore.setState(initialState, true)
 
+export interface RenderInfo {
+  calls: number
+  triangles: number
+}
+/** Written by RenderStats in the world (not React state: it changes every frame). */
+export const renderInfo: RenderInfo = { calls: 0, triangles: 0 }
+
 declare global {
   interface Window {
     /** Read-only hook for end-to-end tests. */
@@ -46,6 +60,9 @@ declare global {
       nearby: () => string | null
       vehicle: () => VehicleId
       country: () => Country
+      quality: () => Quality
+      /** Draw calls and triangles of the last rendered frame. */
+      renderInfo: () => RenderInfo
     }
   }
 }
@@ -57,5 +74,7 @@ if (typeof window !== 'undefined') {
     nearby: () => gameStore.getState().nearby,
     vehicle: () => gameStore.getState().vehicle,
     country: () => gameStore.getState().country,
+    quality: () => gameStore.getState().quality,
+    renderInfo: () => renderInfo,
   }
 }

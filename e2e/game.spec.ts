@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import { SCENE_BUDGET } from '../src/game/quality.ts'
 import { expect, type Page, test } from '@playwright/test'
 
 type Vec3 = [number, number, number]
@@ -29,7 +30,7 @@ async function openGame(page: Page) {
 test.describe('3D road trip', () => {
   // Software WebGL is CPU-heavy: run these one at a time so frames stay smooth.
   test.describe.configure({ mode: 'serial' })
-  test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
+  test.skip(({ isMobile }) => isMobile, 'Keyboard play-through; touch is tested separately')
 
   test('opens on the world, in an aria-hidden canvas, without errors', async ({ page }) => {
     const { area, errors } = await openGame(page)
@@ -112,7 +113,7 @@ test.describe('3D road trip', () => {
 
 test.describe('checkpoints', () => {
   test.describe.configure({ mode: 'serial' })
-  test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
+  test.skip(({ isMobile }) => isMobile, 'Keyboard play-through; touch is tested separately')
 
   test('prompts at a checkpoint and opens its panel with Enter; Esc returns to the game', async ({ page }) => {
     const { area } = await openGame(page)
@@ -170,7 +171,7 @@ test.describe('checkpoints', () => {
   test('goes full screen and back', async ({ page }) => {
     await openGame(page)
     await page.getByRole('button', { name: 'Full screen' }).click()
-    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className)).toBe('play-shell')
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.classList.contains('play-shell') ?? false)).toBe(true)
     await page.getByRole('button', { name: 'Exit full screen' }).click()
     await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull()
   })
@@ -178,7 +179,7 @@ test.describe('checkpoints', () => {
 
 test.describe('vehicles', () => {
   test.describe.configure({ mode: 'serial' })
-  test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
+  test.skip(({ isMobile }) => isMobile, 'Keyboard play-through; touch is tested separately')
 
   test('turns into the Polo at INDRIVO and drives the road to planeo, where the Jetta waits', async ({ page }) => {
     const { area, errors } = await openGame(page)
@@ -219,7 +220,7 @@ test.describe('vehicles', () => {
 
 test.describe('the whole journey', () => {
   test.describe.configure({ mode: 'serial' })
-  test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
+  test.skip(({ isMobile }) => isMobile, 'Keyboard play-through; touch is tested separately')
 
   test('drives over the border bridge into Romania and gets the Mégane', async ({ page }) => {
     const { area, errors } = await openGame(page)
@@ -272,4 +273,56 @@ test('shows the timeline and CV instead when WebGL is unavailable', async ({ pag
   const header = (await page.getByRole('banner').boundingBox())!
   const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!
   expect(h1.y).toBeGreaterThanOrEqual(header.y + header.height)
+})
+
+test.describe('touch screens', () => {
+  test.describe.configure({ mode: 'serial' })
+  test.skip(({ hasTouch }) => !hasTouch, 'The joystick is only shown on touch screens')
+
+  test('drags the joystick to walk along the road', async ({ page }) => {
+    const { errors } = await openGame(page)
+    const stick = page.getByTestId('joystick')
+    await expect(stick).toBeVisible()
+    const box = (await stick.boundingBox())!
+    const cx = box.x + box.width / 2
+    const cy = box.y + box.height / 2
+    const start = (await player(page))!
+    // A real touch drag (Chromium turns these into pointer events), held to the right of the centre.
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: string, x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] })
+    await touch('touchStart', cx, cy)
+    await touch('touchMove', cx + box.width / 2, cy)
+    await expect.poll(async () => (await player(page))![0], { timeout: 5000 }).toBeGreaterThan(start[0] + 2)
+    await touch('touchEnd', cx + box.width / 2, cy)
+    // Letting go stops the player.
+    await expect.poll(() => page.evaluate(() => window.__aboutMeGame?.player()[0])).toBeGreaterThan(start[0])
+    const stopped = (await player(page))![0]
+    await page.waitForTimeout(400)
+    expect((await player(page))![0]).toBeCloseTo(stopped, 0)
+    expect(errors).toEqual([])
+  })
+})
+
+test.describe('motion and quality', () => {
+  test.describe.configure({ mode: 'serial' })
+
+  test('with reduced motion, opens straight on the game (no card) and has no joystick on desktop', async ({ page, hasTouch }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const { area, errors } = await openGame(page)
+    await expect(area).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Play anyway' })).toHaveCount(0)
+    if (!hasTouch) await expect(page.getByTestId('joystick')).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  test('draws the scene within its budget, at a reported quality', async ({ page }) => {
+    await openGame(page)
+    await page.waitForTimeout(1500)
+    const info = await page.evaluate(() => window.__aboutMeGame!.renderInfo())
+    expect(info.calls).toBeGreaterThan(0)
+    expect(info.calls).toBeLessThanOrEqual(SCENE_BUDGET.calls)
+    expect(info.triangles).toBeLessThanOrEqual(SCENE_BUDGET.triangles)
+    expect(['high', 'low']).toContain(await page.evaluate(() => window.__aboutMeGame!.quality()))
+  })
 })

@@ -32,3 +32,24 @@ export function moveVector(keys: Pressed): { x: number; z: number } {
   const length = Math.hypot(x, z)
   return length === 0 ? { x: 0, z: 0 } : { x: x / length, z: z / length }
 }
+
+/** Below this share of the joystick's reach, a push counts as nothing (a resting thumb shouldn't creep). */
+export const STICK_DEAD_ZONE = 0.15
+
+/**
+ * Joystick drag (screen pixels from the centre) → direction on the ground, magnitude 0–1.
+ * Screen right = +x (along the road), screen up = -z (away from the camera), as with the arrow keys.
+ */
+export function stickVector(dx: number, dy: number, radius: number): { x: number; z: number } {
+  const length = Math.hypot(dx, dy)
+  const amount = Math.min(length / radius, 1)
+  if (amount < STICK_DEAD_ZONE || length === 0) return { x: 0, z: 0 }
+  // Rescale past the dead zone, so movement starts from zero instead of jumping to 15 %.
+  const scaled = (amount - STICK_DEAD_ZONE) / (1 - STICK_DEAD_ZONE)
+  return { x: (dx / length) * scaled, z: (dy / length) * scaled }
+}
+
+/** The direction to move: the joystick while it is pushed, the keys otherwise. */
+export function inputDirection(keys: Pressed, stick: { x: number; z: number }): { x: number; z: number } {
+  return stick.x !== 0 || stick.z !== 0 ? stick : moveVector(keys)
+}

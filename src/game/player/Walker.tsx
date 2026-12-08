@@ -4,7 +4,7 @@ import { CapsuleCollider, type RapierRigidBody, RigidBody, useRapier } from '@re
 import { useEffect, useRef } from 'react'
 import { useStore } from 'zustand'
 import type { Group } from 'three'
-import { type ControlName, moveVector } from '../controls.ts'
+import { type ControlName, inputDirection } from '../controls.ts'
 import { driveVelocity, TURN_RATE, turnToward } from '../driving.ts'
 import { arrivalPoint, checkpointAt, countryAt, type Level, type Vec3, vehicleAt } from '../levels/layout.ts'
 import { JUMP_SPEED, WALK_SPEED } from '../physics.ts'
@@ -65,7 +65,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     const state = gameStore.getState()
     // While a checkpoint panel is open the player stands still (and a jump pressed meanwhile is dropped).
     const paused = state.openSegment !== null
-    const dir = paused ? { x: 0, z: 0 } : moveVector(keys)
+    const dir = paused ? { x: 0, z: 0 } : inputDirection(keys, state.stick)
     const driving = state.vehicle !== 'walk'
     let vy = v.y
     // Jump once per press, only from the ground and on foot; a press up to JUMP_BUFFER before landing counts.
