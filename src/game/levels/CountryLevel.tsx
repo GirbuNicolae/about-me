@@ -3,7 +3,7 @@ import { Text } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Suspense } from 'react'
 import { vehicles } from '../../content.ts'
-import { type GaragePad, type Level, PAD, type Platform } from './layout.ts'
+import { type GaragePad, type Level, PAD, type Platform, ROAD } from './layout.ts'
 
 export interface LevelTheme {
   grass: string
@@ -14,6 +14,8 @@ export interface LevelTheme {
 }
 
 const SIGN_WIDTH = 8
+/** Height of the invisible barrier along each kerb. */
+const KERB_WALL = 1.2
 
 function Island({ platform, accent, grass, rock }: { platform: Platform; accent: string; grass: string; rock: string }) {
   const [w, h, d] = platform.size
@@ -146,6 +148,20 @@ export function CountryLevel({ level, theme }: { level: Level; theme: LevelTheme
             args={[platform.size[0] / 2, platform.size[1] / 2, platform.size[2] / 2]}
             position={platform.position}
           />
+          {platform.kind === 'road' &&
+            // Invisible barriers along the kerbs keep cars on the road.
+            [-1, 1].map((side) => (
+              <CuboidCollider
+                key={side}
+                // Stops where the road meets the islands, so it never sticks out onto them.
+                args={[platform.size[0] / 2 - ROAD.overlap, KERB_WALL / 2, 0.1]}
+                position={[
+                  platform.position[0],
+                  platform.position[1] + platform.size[1] / 2 + KERB_WALL / 2,
+                  platform.position[2] + side * (platform.size[2] / 2 - 0.1),
+                ]}
+              />
+            ))}
           {platform.kind === 'island' ? (
             <Island platform={platform} accent={theme.accents[level.islands.indexOf(platform) % theme.accents.length]} grass={theme.grass} rock={theme.rock} />
           ) : platform.kind === 'road' ? (

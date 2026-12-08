@@ -8,10 +8,9 @@ const links = [
   { to: '/cv', label: 'CV' },
 ]
 
-/** `overlay`: floats over the full-window game on Home. */
-export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
+export function SiteHeader() {
   return (
-    <header className={overlay ? 'site-header site-header-overlay' : 'site-header'}>
+    <header className="site-header">
       {/* Inside the banner landmark so all content is in landmarks; still the first focusable elements. */}
       <SkipLinks />
       <Link className="site-name" to="/">

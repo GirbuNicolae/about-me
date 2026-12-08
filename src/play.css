@@ -59,7 +59,8 @@
   pointer-events: none;
   white-space: nowrap;
 }
-.play-stage:focus-within .play-hint { display: none; }
+/* Only when focus is outside the game and its buttons altogether */
+.play-shell:focus-within .play-hint { display: none; }
 
 .play-loading {
   position: absolute;

@@ -153,12 +153,14 @@ test.describe('vehicles', () => {
     const status = page.getByRole('status').filter({ hasText: 'Ride:' })
     await expect(status).toHaveText('Ride: On foot')
 
+    // The toast is short-lived: start watching for it before the swap happens.
+    const toast = page.getByText('New ride: VW Polo 2010').waitFor({ state: 'visible' })
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
     await expect(area).toBeFocused()
     await expect.poll(() => vehicle(page)).toBe('polo-2010')
     await expect(status).toContainText('VW Polo 2010')
-    await expect(page.getByText('New ride: VW Polo 2010')).toBeVisible()
+    await toast
 
     // Drive right along the road until the next island.
     await page.keyboard.down('ArrowRight')
@@ -175,16 +177,39 @@ test.describe('vehicles', () => {
     expect(errors).toEqual([])
   })
 
+  test('keeps the car on the road between the kerbs', async ({ page }) => {
+    const { area } = await openGame(page)
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => vehicle(page)).toBe('polo-2010')
+    // Onto the road (it starts 5 past the island's centre), then steer hard towards the edge.
+    const islandX = (await player(page))![0]
+    await page.keyboard.down('ArrowRight')
+    await expect.poll(async () => (await player(page))![0], { timeout: 5000 }).toBeGreaterThan(islandX + 5.5)
+    await page.keyboard.up('ArrowRight')
+    await page.keyboard.down('ArrowUp')
+    await page.waitForTimeout(1200)
+    await page.keyboard.up('ArrowUp')
+    expect(await page.evaluate(() => window.__aboutMeGame?.respawns())).toBe(0)
+    const [x, , z] = (await player(page))!
+    // Still on the road (not on the next island), held in by the kerb.
+    expect(x).toBeLessThan(islandX + 13)
+    expect(Math.abs(z)).toBeLessThan(2.5)
+    expect(await grounded(page)).toBe(true)
+  })
+
   test('walks back over the garage pad and is on foot again', async ({ page }) => {
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
     await expect(area).toBeFocused()
     await expect.poll(() => vehicle(page)).toBe('polo-2010')
+    const toast = page.getByText('Back on foot').waitFor({ state: 'visible' })
     await page.keyboard.down('ArrowLeft')
     await expect.poll(() => vehicle(page), { timeout: 5000 }).toBe('walk')
     await page.keyboard.up('ArrowLeft')
-    await expect(page.getByText('Back on foot')).toBeVisible()
+    await toast
   })
 })
 
@@ -197,4 +222,8 @@ test('shows the timeline and CV instead when WebGL is unavailable', async ({ pag
   await expect(page.getByRole('heading', { name: "3D isn't available on this device or browser." })).toBeVisible()
   await expect(page.getByRole('application')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'View the career timeline' })).toBeVisible()
+  // Without the game, the header stays in the page flow and doesn't cover the intro.
+  const header = (await page.getByRole('banner').boundingBox())!
+  const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  expect(h1.y).toBeGreaterThanOrEqual(header.y + header.height)
 })
