@@ -19,3 +19,8 @@ export function canRun3D(): Support {
 export function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
+
+/** A touch screen (phone, tablet, touch laptop): shows the on-screen joystick. */
+export function isTouchDevice(): boolean {
+  return typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0
+}

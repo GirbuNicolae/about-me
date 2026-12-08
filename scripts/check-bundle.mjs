@@ -7,6 +7,7 @@ import { join } from 'node:path'
 const INITIAL_BUDGET_KB = 150 // gzip, scripts referenced by index.html
 const TOTAL_BUDGET_KB = 1500 // gzip, every JS chunk (3D scene budget from the plan)
 const MODELS_BUDGET_KB = 750 // raw, all car .glb files together (served as they are)
+const DOWNLOAD_3D_BUDGET_KB = 1500 // gzip, what the 3D world downloads: lazy JS + car models (the plan's scene budget)
 
 const dist = 'dist'
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -23,6 +24,15 @@ const modelsDir = join(dist, 'models')
 const models = readdirSync(modelsDir).filter((f) => f.endsWith('.glb'))
 const modelsKb = models.reduce((kb, f) => kb + readFileSync(join(modelsDir, f)).length / 1024, 0)
 console.log(`Car models: ${models.length} files, ${modelsKb.toFixed(1)} KB / ${MODELS_BUDGET_KB} KB`)
+// The 3D world's download over the wire (both are served gzip-compressed): every lazy chunk plus the car models.
+const lazyKb = lazy.reduce((kb, [, size]) => kb + size, 0)
+const modelsGzKb = models.reduce((kb, f) => kb + gz(join(modelsDir, f)), 0)
+const download3d = lazyKb + modelsGzKb
+console.log(`3D download gzip: ${download3d.toFixed(1)} KB / ${DOWNLOAD_3D_BUDGET_KB} KB (lazy JS ${lazyKb.toFixed(1)} + models ${modelsGzKb.toFixed(1)})`)
+if (download3d > DOWNLOAD_3D_BUDGET_KB) {
+  console.error('The 3D world downloads too much. Lazy-load less, or simplify the car models.')
+  process.exit(1)
+}
 if (modelsKb > MODELS_BUDGET_KB) {
   console.error('Car models are over budget. Simplify scripts/build-car-models.ts and run npm run models.')
   process.exit(1)

@@ -8,7 +8,7 @@ const OFFSET = [20, 30, 15] as const
 const SHADOW_HALF = 40
 
 /** The sun: a shadow-casting light that travels with the player, so shadows work along the whole journey. */
-export function Sun() {
+export function Sun({ shadows = true }: { shadows?: boolean }) {
   const light = useRef<DirectionalLight>(null)
 
   useFrame(() => {
@@ -23,7 +23,7 @@ export function Sun() {
   return (
     <directionalLight
       ref={light}
-      castShadow
+      castShadow={shadows}
       position={OFFSET}
       intensity={1.6}
       shadow-mapSize={[1024, 1024]}

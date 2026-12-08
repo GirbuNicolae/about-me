@@ -5,13 +5,14 @@ import { CheckpointDetails } from '../components/CheckpointDetails.tsx'
 import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
 import { FastTravel } from '../components/FastTravel.tsx'
 import { FullscreenButton } from '../components/FullscreenButton.tsx'
+import { TouchJoystick } from '../components/TouchJoystick.tsx'
 import { Panel } from '../components/Panel.tsx'
 import { CountryStatus, CountryToast } from '../components/CountryStatus.tsx'
 import { gameKeys } from '../game/controls.ts'
 import { playableSegments } from '../game/levels/built.ts'
 import { closeCheckpoint, gameStore, openCheckpoint, travelTo } from '../game/store.ts'
 import { journey, profile } from '../content.ts'
-import { canRun3D, prefersReducedMotion } from '../game/support.ts'
+import { canRun3D, isTouchDevice } from '../game/support.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../play.css'
 
@@ -62,6 +63,7 @@ const interactKeys = new Set(['Enter', 'NumpadEnter', 'KeyE'])
 
 function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HTMLDivElement | null) => void }) {
   const [shell, setShell] = useState<HTMLDivElement | null>(null)
+  const [touch] = useState(isTouchDevice)
   const nearby = useStore(gameStore, (s) => s.nearby)
   const openId = useStore(gameStore, (s) => s.openSegment)
   const country = useStore(gameStore, (s) => s.country)
@@ -92,7 +94,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
     <ErrorBoundary fallback={<Fallback reason="error" focus />}>
       {/* The shell fills the window: the game area with the toolbar along the bottom. The Full screen button
           puts it in the browser's full-screen mode too (dialogs show on top of it). */}
-      <div ref={setShell} className="play-shell">
+      <div ref={setShell} className={touch ? 'play-shell play-touch' : 'play-shell'}>
         {/* The prompt is an overlay *outside* the game area: keys pressed on its button never reach the game. */}
         <div className="play-viewport">
           {/* role="application": a focusable game area. Screen readers pass keys straight to the game while it
@@ -119,6 +121,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
             </Suspense>
           </div>
           <CountryToast country={country} />
+          {touch && <TouchJoystick />}
           <div className="play-prompt">
             {/* Always rendered, so screen readers announce each new checkpoint. */}
             <p aria-live="polite" className={nearbySegment ? undefined : 'visually-hidden'}>
@@ -161,26 +164,11 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
 export default function Home() {
   usePageTitle()
   const [support] = useState(canRun3D)
-  const [reducedMotion] = useState(prefersReducedMotion)
-  const [playAnyway, setPlayAnyway] = useState(false)
 
   let stage
   let game = false
   if (!support.ok) {
     stage = <Fallback reason={support.reason} />
-  } else if (reducedMotion && !playAnyway) {
-    stage = (
-      <div className="play-card">
-        <h2>Your device asks for reduced motion</h2>
-        <p>The 3D road trip moves the camera a lot. You can play anyway, or see the same journey as a list.</p>
-        <p className="play-card-actions">
-          <button type="button" className="button" onClick={() => setPlayAnyway(true)}>
-            Play anyway
-          </button>
-          <Link to="/timeline">View the career timeline</Link>
-        </p>
-      </div>
-    )
   } else {
     stage = <Stage />
     game = true
@@ -231,7 +219,7 @@ export default function Home() {
           <li>
             <kbd>Tab</kbd>: leave the game
           </li>
-          <li>On touch screens, on-screen controls are coming soon.</li>
+          <li>On touch screens: drag the joystick to walk or drive; tap Open on an island</li>
         </ul>
       </section>
     </div>

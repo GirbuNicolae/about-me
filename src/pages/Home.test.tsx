@@ -10,6 +10,7 @@ import { axeViolations } from '../test/axe.ts'
 const support = vi.hoisted(() => ({
   canRun3D: vi.fn(),
   prefersReducedMotion: vi.fn(),
+  isTouchDevice: vi.fn(),
 }))
 vi.mock('../game/support.ts', () => support)
 // The real world needs WebGL; the page around it is what is tested here.
@@ -37,6 +38,7 @@ const [first, second] = playableSegments
 beforeEach(() => {
   support.canRun3D.mockReturnValue({ ok: true })
   support.prefersReducedMotion.mockReturnValue(false)
+  support.isTouchDevice.mockReturnValue(false)
   world.fail = false
   resetGame()
 })
@@ -179,16 +181,26 @@ describe('Home (the 3D road trip)', () => {
     expect(screen.getByRole('heading', { name: /Data saver is on/ })).toBeInTheDocument()
   })
 
-  it('asks before playing when reduced motion is preferred, then keeps focus in the game', async () => {
+  it('opens straight on the (calm) game when reduced motion is preferred', async () => {
     support.prefersReducedMotion.mockReturnValue(true)
-    const user = userEvent.setup()
-    const { container } = renderHome()
-    expect(screen.queryByRole('application')).not.toBeInTheDocument()
-    expect(await axeViolations(container)).toEqual([])
-    await user.click(screen.getByRole('button', { name: 'Play anyway' }))
+    renderHome()
+    expect(screen.queryByRole('button', { name: 'Play anyway' })).not.toBeInTheDocument()
     const area = gameArea()
     expect(await within(area).findByTestId('world')).toBeInTheDocument()
     expect(area).toHaveFocus()
+  })
+
+  it('shows no joystick without a touch screen', async () => {
+    renderHome()
+    expect(screen.queryByTestId('joystick')).not.toBeInTheDocument()
+  })
+
+  it('adds the joystick on a touch screen, and stays free of axe violations', async () => {
+    support.isTouchDevice.mockReturnValue(true)
+    const { container } = renderHome()
+    await within(gameArea()).findByTestId('world')
+    expect(screen.getByTestId('joystick')).toHaveAttribute('aria-hidden', 'true')
+    expect(await axeViolations(container)).toEqual([])
   })
 
   it('shows the current country as text, updated at each border', async () => {

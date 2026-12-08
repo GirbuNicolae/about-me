@@ -1,4 +1,4 @@
-import { KeyboardControls } from '@react-three/drei'
+import { KeyboardControls, PerformanceMonitor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { useEffect, useMemo, useState } from 'react'
@@ -8,7 +8,10 @@ import { CountryLevel } from './levels/CountryLevel.tsx'
 import { playableLegs } from './levels/built.ts'
 import { buildWorld } from './levels/layout.ts'
 import { GRAVITY } from './physics.ts'
-import { resetGame } from './store.ts'
+import { gameStore, resetGame } from './store.ts'
+import { type Quality, qualitySettings } from './quality.ts'
+import { RenderStats } from './RenderStats.tsx'
+import { prefersReducedMotion } from './support.ts'
 import { Sun } from './Sun.tsx'
 import { Walker } from './player/Walker.tsx'
 
@@ -30,6 +33,13 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
   // The whole journey: Moldova → Romania → Belgium, joined by border bridges.
   const level = useMemo(() => buildWorld(playableLegs), [])
   const visible = useTabVisible()
+  const [quality, setQuality] = useState<Quality>('high')
+  const [calm] = useState(prefersReducedMotion)
+  const settings = qualitySettings(quality)
+  const changeQuality = (q: Quality) => {
+    setQuality(q)
+    gameStore.setState({ quality: q })
+  }
   // Leaving Home ends the game: the next visit starts fresh at the start island.
   useEffect(() => resetGame, [])
 
@@ -37,7 +47,7 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
     <KeyboardControls map={keyMap} domElement={keyTarget}>
       <Canvas
         aria-hidden="true"
-        dpr={[1, 1.5]}
+        dpr={settings.dpr}
         shadows
         frameloop={visible ? 'always' : 'never'}
         camera={{ fov: 50, near: 0.1, far: 400, position: [-5, 7, 12] }}
@@ -47,7 +57,14 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
         <color attach="background" args={['#bfe3ff']} />
         <fog attach="fog" args={['#bfe3ff', 40, 140]} />
         <hemisphereLight args={['#ffffff', '#6b8f5a', 0.9]} />
-        <Sun />
+        {/* Lowers the resolution and turns shadows off when frames are slow; back up when they recover. */}
+        <PerformanceMonitor
+          onDecline={() => changeQuality('low')}
+          onIncline={() => changeQuality('high')}
+          flipflops={3}
+          onFallback={() => changeQuality('low')}
+        />
+        <Sun shadows={settings.shadows} />
         {/* Water far below the islands */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[level.endX / 2, -7, 0]}>
           <planeGeometry args={[level.endX + 200, 200]} />
@@ -57,7 +74,8 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
           <CountryLevel level={level} />
           <Walker level={level} />
         </Physics>
-        <FollowCamera />
+        <FollowCamera calm={calm} />
+        <RenderStats />
       </Canvas>
     </KeyboardControls>
   )

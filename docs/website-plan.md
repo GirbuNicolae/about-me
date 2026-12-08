@@ -91,11 +91,12 @@ dates, location, highlights), education and skills. The same file is the knowled
 - **Accessibility by design (WCAG 2.2 AA):**
   - "Skip to CV" is the first focusable element.
   - Panels are `role="dialog"` with a focus trap, close on Esc, and return focus when closed.
-  - `prefers-reduced-motion` gives a static camera, no shake and no particles, and opens in timeline view.
+  - `prefers-reduced-motion` gives a calm game: the camera is fixed to the player (no gliding), no pop or slide-in
+    animations, no shake and no particles.
   - Contrast is at least 4.5:1, text resizes to 200%, content reflows at 320 px, and touch targets are at least 44 px.
 - **Responsive:**
   - Desktop shows the game plus nav.
-  - Tablet and phone open on a start card ("Play" / "View timeline" / "View CV") and use touch controls.
+  - Tablet and phone open on the game too, with an on-screen joystick (touch screens only).
   - `/cv` is single-column and printable.
 - **Mark:** a footer badge "♿ Fully responsive & accessible (WCAG 2.2 AA)" links to `/accessibility`. That page states:
   - the standard targeted;
@@ -212,6 +213,13 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    the "New ride" toast, the label floating over the car and the car lines in the timeline and panels are gone; the
    car models on the road are all there is. The toolbar shows the country only.
 8. **Mobile & motion:** touch joystick, `prefers-reduced-motion`, PerformanceMonitor quality scaling, and the 3D budget check.
+   Done with these decisions: touch screens get a **joystick only** (bottom-left, no Jump button); it is `aria-hidden`
+   like the canvas, since Fast travel, the Open button and the timeline reach everything. Reduced motion gives the
+   **calm game** straight away (no "Play anyway" card). On portrait screens the camera looks less far ahead, so the
+   player stays in view. drei `PerformanceMonitor` switches between **high** (DPR up to 1.5, shadows) and **low**
+   (DPR 1, no shadows). Budgets: `check-bundle.mjs` also checks the **3D download** (lazy JS + car models, gzip)
+   ≤ 1.5 MB, and an e2e test keeps one frame under `SCENE_BUDGET` (`src/game/quality.ts`: 150 draw calls, 8,000
+   triangles; about 60 and 3,100 measured).
 9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game chat terminal, `docs/chat-api.md`, e2e test.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 
@@ -229,7 +237,7 @@ Later:
   - a keyboard-only play-through that reaches every checkpoint and sees each vehicle swap;
   - panel focus is trapped and then restored;
   - the chat streams a mock answer and is usable by keyboard only;
-  - reduced-motion emulation opens the timeline;
+  - reduced-motion emulation opens the calm game directly;
   - WebGL disabled shows the fallback;
   - no console errors.
 - `npm run lhci` enforces the thresholds in `lighthouserc.json`.
