@@ -66,12 +66,12 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     const driving = state.vehicle !== 'walk'
     let vy = v.y
     // Jump once per press, only from the ground and on foot; a press up to JUMP_BUFFER before landing counts.
+    // Use the press first, then expire it: on a slow device one frame can last longer than the buffer.
     const requested = jumpRequestedAt.current
-    if (paused || driving || (requested !== null && clock.current - requested > JUMP_BUFFER)) {
-      jumpRequestedAt.current = null
-    }
-    if (jumpRequestedAt.current !== null && grounded) {
+    if (requested !== null && !paused && !driving && grounded) {
       vy = JUMP_SPEED
+      jumpRequestedAt.current = null
+    } else if (requested !== null && (paused || driving || clock.current - requested > JUMP_BUFFER)) {
       jumpRequestedAt.current = null
     }
     // On foot you move at once; a car speeds up, brakes and turns smoothly.

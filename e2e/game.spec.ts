@@ -67,6 +67,25 @@ test.describe('3D road trip', () => {
     await expect.poll(() => grounded(page), { timeout: 3000 }).toBe(true)
   })
 
+  test('still jumps when every frame is slow (a quick tap must not expire before it is used)', async ({ page }) => {
+    const { area } = await openGame(page)
+    await area.focus()
+    // Make every frame take ~250 ms, longer than the jump buffer, like a very slow device.
+    await page.evaluate(() => {
+      const raf = window.requestAnimationFrame.bind(window)
+      window.requestAnimationFrame = (cb) =>
+        raf((t) => {
+          const end = performance.now() + 250
+          while (performance.now() < end);
+          cb(t)
+        })
+    })
+    await page.waitForTimeout(800)
+    const before = (await player(page))![1]
+    await page.keyboard.press('Space')
+    await expect.poll(async () => (await player(page))![1], { timeout: 5000 }).toBeGreaterThan(before + 0.3)
+  })
+
   test('respawns on the island after falling off', async ({ page }) => {
     const { area } = await openGame(page)
     await area.focus()
