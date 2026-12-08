@@ -191,6 +191,11 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    font (`@fontsource/inter`, OFL). Levels exist for the first `BUILT_LEGS` legs of `journey` (`src/game/levels/built.ts`).
    Home's Lighthouse performance is about 0.7 (the 3D world loads on arrival); a11y stays 1.0.
 6. **Vehicles:** the five primitive car models, garage-pad swap animation and toast, driving physics on the road sections.
+   Done with these decisions: a crossing is a **road** when you leave the island in a car, otherwise stepping stones
+   (so cars never need to jump). A **garage pad** sits on each island where `journey` changes the ride; crossing it
+   swaps the vehicle (both ways), with a pop animation (none with reduced motion), a visual toast and a "Ride:" status
+   (`<output>`, announced). Car shapes per body style live in `src/game/vehicles/shapes.ts`; each car floats its model
+   name. **Home fills the whole window**: the header and intro float over the game and the toolbar runs along the bottom.
 7. **Romania & Belgium levels + border bridges:** level transitions and the finish island with Contact.
 8. **Mobile & motion:** touch joystick, `prefers-reduced-motion`, PerformanceMonitor quality scaling, and the 3D budget check.
 9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game chat terminal, `docs/chat-api.md`, e2e test.

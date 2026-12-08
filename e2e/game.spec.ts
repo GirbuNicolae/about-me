@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 type Vec3 = [number, number, number]
 const player = (page: Page) => page.evaluate(() => window.__aboutMeGame?.player() as Vec3 | undefined)
 const grounded = (page: Page) => page.evaluate(() => window.__aboutMeGame?.grounded() ?? false)
+const vehicle = (page: Page) => page.evaluate(() => window.__aboutMeGame?.vehicle() ?? null)
 const nearby = (page: Page) => page.evaluate(() => window.__aboutMeGame?.nearby() ?? null)
 
 async function openGame(page: Page) {
@@ -64,6 +65,25 @@ test.describe('3D road trip', () => {
     await page.keyboard.press('Space')
     await expect.poll(async () => (await player(page))![1], { timeout: 2000 }).toBeGreaterThan(before + 0.5)
     await expect.poll(() => grounded(page), { timeout: 3000 }).toBe(true)
+  })
+
+  test('still jumps when every frame is slow (a quick tap must not expire before it is used)', async ({ page }) => {
+    const { area } = await openGame(page)
+    await area.focus()
+    // Make every frame take ~250 ms, longer than the jump buffer, like a very slow device.
+    await page.evaluate(() => {
+      const raf = window.requestAnimationFrame.bind(window)
+      window.requestAnimationFrame = (cb) =>
+        raf((t) => {
+          const end = performance.now() + 250
+          while (performance.now() < end);
+          cb(t)
+        })
+    })
+    await page.waitForTimeout(800)
+    const before = (await player(page))![1]
+    await page.keyboard.press('Space')
+    await expect.poll(async () => (await player(page))![1], { timeout: 5000 }).toBeGreaterThan(before + 0.3)
   })
 
   test('respawns on the island after falling off', async ({ page }) => {
@@ -143,6 +163,53 @@ test.describe('checkpoints', () => {
   })
 })
 
+test.describe('vehicles', () => {
+  test.describe.configure({ mode: 'serial' })
+  test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
+
+  test('gets the Polo at its garage and drives the road to planeo, where the Jetta waits', async ({ page }) => {
+    const { area, errors } = await openGame(page)
+    const status = page.getByRole('status').filter({ hasText: 'Ride:' })
+    await expect(status).toHaveText('Ride: On foot')
+
+    // The toast is short-lived: start watching for it before the swap happens.
+    const toast = page.getByText('New ride: VW Polo 2010').waitFor({ state: 'visible' })
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => vehicle(page)).toBe('polo-2010')
+    await expect(status).toContainText('VW Polo 2010')
+    await toast
+
+    // Drive right along the road until the next island.
+    await page.keyboard.down('ArrowRight')
+    await expect.poll(() => nearby(page), { timeout: 8000 }).toBe('planeo')
+    await page.keyboard.up('ArrowRight')
+    await expect.poll(() => vehicle(page)).toBe('jetta-hybrid-2013')
+    await expect(status).toContainText('VW Jetta Hybrid 2013')
+    // Cars don't jump.
+    await expect.poll(() => grounded(page)).toBe(true)
+    const y = (await player(page))![1]
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(400)
+    expect((await player(page))![1]).toBeCloseTo(y, 1)
+    expect(errors).toEqual([])
+  })
+
+  test('walks back over the garage pad and is on foot again', async ({ page }) => {
+    const { area } = await openGame(page)
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => vehicle(page)).toBe('polo-2010')
+    const toast = page.getByText('Back on foot').waitFor({ state: 'visible' })
+    await page.keyboard.down('ArrowLeft')
+    await expect.poll(() => vehicle(page), { timeout: 5000 }).toBe('walk')
+    await page.keyboard.up('ArrowLeft')
+    await toast
+  })
+})
+
 test('shows the timeline and CV instead when WebGL is unavailable', async ({ page }) => {
   // Simulate a browser without WebGL.
   await page.addInitScript(() => {
@@ -152,4 +219,8 @@ test('shows the timeline and CV instead when WebGL is unavailable', async ({ pag
   await expect(page.getByRole('heading', { name: "3D isn't available on this device or browser." })).toBeVisible()
   await expect(page.getByRole('application')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'View the career timeline' })).toBeVisible()
+  // Without the game, the header stays in the page flow and doesn't cover the intro.
+  const header = (await page.getByRole('banner').boundingBox())!
+  const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  expect(h1.y).toBeGreaterThanOrEqual(header.y + header.height)
 })

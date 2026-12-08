@@ -1,54 +1,66 @@
-.play { max-width: 80rem; margin: 0 auto; }
-/* Compact intro, so the game fills most of the first screen */
+.play { max-width: 72rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
 .play-intro { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
 .play-intro h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.1rem); }
 .play-intro p { margin: 0.2rem 0; }
 .play-headline { font-weight: 600; }
 .play-photo { width: 4.5rem; height: 4.5rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 
+/* ---------- Full window: the game fills the screen, everything else floats over it ---------- */
+.play-full { position: relative; max-width: none; padding: 0; }
+.play-full .play-shell { position: relative; height: 100dvh; min-height: 26rem; }
+.play-full .play-viewport { position: absolute; inset: 0; }
+.play-full .play-intro {
+  position: absolute;
+  z-index: 2;
+  /* Below the floating site header */
+  top: clamp(4.5rem, 12vw, 5rem);
+  left: clamp(0.5rem, 2vw, 1.5rem);
+  max-width: min(32rem, calc(100% - 1rem));
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: rgb(248 250 252 / 0.9);
+  color: #0f172a;
+}
+.play-full .play-intro a { color: #1d4ed8; }
+@media (max-width: 40rem) {
+  .play-full .play-photo,
+  .play-full .play-headline { display: none; }
+}
+/* The header wraps onto two lines on phones */
+@media (max-width: 30rem) {
+  .play-full .play-intro { top: 7rem; }
+}
+.play-full .play-controls { max-width: 72rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem); }
+
 .play-stage {
   position: relative;
-  /* Fill the rest of the first screen (header + intro + toolbar are about 17rem on desktop). */
-  height: clamp(20rem, calc(100dvh - 18rem), 56rem);
-  border-radius: 1rem;
+  height: 100%;
   overflow: hidden;
   background: #bfe3ff;
-  border: 2px solid transparent;
 }
 .play-stage:focus { outline: none; }
-.play-stage:focus-visible,
-.play-stage:focus-within { border-color: #f59e0b; outline: 3px solid #f59e0b; outline-offset: 2px; }
+/* Inset ring, since the game touches the window edges */
+.play-stage:focus-visible { outline: 4px solid #f59e0b; outline-offset: -4px; }
 .play-stage canvas { display: block; }
 
 .play-hint {
   position: absolute;
   z-index: 1;
   left: 50%;
-  bottom: 1rem;
-  transform: translateX(-50%);
+  top: 50%;
+  transform: translate(-50%, -50%);
   margin: 0;
-  padding: 0.4rem 0.9rem;
+  padding: 0.5rem 1rem;
   border-radius: 999px;
   background: rgb(15 23 42 / 0.85);
   color: #fff;
-  font-size: 0.95rem;
+  font-size: 1rem;
   pointer-events: none;
   white-space: nowrap;
 }
-.play-stage:focus-within .play-hint { display: none; }
-
-.play-start {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
-  text-align: center;
-  color: #0f172a;
-  background: linear-gradient(#bfe3ff, #e0f2fe 60%, #6fae4f 60%, #5a9a3f);
-}
-.play-start p { max-width: 28rem; margin: 0; font-size: 1.1rem; font-weight: 600; }
-.play-start .button { font-size: 1.15rem; padding: 0.75rem 1.5rem; }
+/* Only when focus is outside the game and its buttons altogether */
+.play-shell:focus-within .play-hint { display: none; }
 
 .play-loading {
   position: absolute;
@@ -84,20 +96,30 @@ kbd {
   text-align: center;
 }
 
-/* Game shell: toolbar + game area. This is the element that goes full screen. */
-.play-shell { display: flex; flex-direction: column; gap: 0.5rem; }
-.play-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+/* Toolbar along the bottom of the game: current ride on the left, buttons on the right. */
+.play-toolbar {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem clamp(0.5rem, 2vw, 1.5rem);
+  background: rgb(15 23 42 / 0.82);
+  color: #fff;
+}
 .play-toolbar .button { min-height: 44px; }
-.play-shell:fullscreen { padding: 0.5rem; background: Canvas; color: CanvasText; }
-.play-viewport { position: relative; }
-.play-shell:fullscreen .play-viewport { flex: 1; }
-.play-shell:fullscreen .play-stage { height: 100%; border-radius: 0.5rem; }
+.play-shell:fullscreen { height: 100%; }
+.play-shell:fullscreen .play-viewport { position: absolute; inset: 0; }
 
-/* Checkpoint prompt over the top of the game */
+/* Checkpoint prompt, just above the toolbar */
 .play-prompt {
   position: absolute;
   z-index: 1;
-  top: 0.75rem;
+  bottom: 5rem;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -105,6 +127,7 @@ kbd {
   justify-content: center;
   align-items: center;
   gap: 0.5rem 0.75rem;
+  width: max-content;
   max-width: calc(100% - 1.5rem);
 }
 .play-prompt p:not(.visually-hidden) {
@@ -133,3 +156,31 @@ kbd {
 }
 .fast-travel-stop[aria-current] { font-weight: 700; border-width: 2px; }
 .fast-travel-stop:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+/* Current ride (toolbar) and the "New ride" toast */
+.ride-status { margin-right: auto; font-size: 0.95rem; }
+.ride-status-label { font-weight: 700; }
+.ride-toast {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 40%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.6rem 1.2rem;
+  border-radius: 0.75rem;
+  background: #facc15;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 1.1rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ride-toast { animation: ride-toast-in 0.35s ease-out; }
+}
+@keyframes ride-toast-in {
+  from { opacity: 0; transform: translate(-50%, 1rem); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
