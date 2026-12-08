@@ -89,7 +89,9 @@ kbd {
 .play-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .play-toolbar .button { min-height: 44px; }
 .play-shell:fullscreen { padding: 0.5rem; background: Canvas; color: CanvasText; }
-.play-shell:fullscreen .play-stage { flex: 1; height: auto; border-radius: 0.5rem; }
+.play-viewport { position: relative; }
+.play-shell:fullscreen .play-viewport { flex: 1; }
+.play-shell:fullscreen .play-stage { height: 100%; border-radius: 0.5rem; }
 
 /* Checkpoint prompt over the top of the game */
 .play-prompt {

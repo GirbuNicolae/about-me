@@ -1,4 +1,4 @@
-import { type FocusEvent, type KeyboardEvent, lazy, Suspense, useEffect, useState } from 'react'
+import { type FocusEvent, type KeyboardEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useStore } from 'zustand'
 import { CheckpointDetails } from '../components/CheckpointDetails.tsx'
@@ -18,6 +18,10 @@ import '../play.css'
 const World = lazy(() => import('../game/World.tsx'))
 
 function Fallback({ reason, focus = false }: { reason: 'no-webgl' | 'save-data' | 'error'; focus?: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (focus) heading.current?.focus()
+  }, [focus])
   const why = {
     'no-webgl': "3D isn't available on this device or browser.",
     'save-data': 'Data saver is on, so the 3D world (about 1 MB) is not loaded.',
@@ -26,7 +30,7 @@ function Fallback({ reason, focus = false }: { reason: 'no-webgl' | 'save-data' 
   return (
     <div className="play-card">
       {/* When it replaces a game that just failed, move focus here so it isn't lost. */}
-      <h2 tabIndex={focus ? -1 : undefined} ref={(h) => void (focus && h?.focus())}>
+      <h2 tabIndex={focus ? -1 : undefined} ref={heading}>
         {why}
       </h2>
       <p>The same journey is available as a list, with every job and every car:</p>
@@ -53,7 +57,7 @@ function Stage() {
 }
 
 /** Keys that open the checkpoint you are standing at. */
-const interactKeys = new Set(['Enter', 'KeyE'])
+const interactKeys = new Set(['Enter', 'NumpadEnter', 'KeyE'])
 
 function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HTMLDivElement | null) => void }) {
   const [shell, setShell] = useState<HTMLDivElement | null>(null)
@@ -90,25 +94,31 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
           <FastTravel segments={playableSegments} current={nearby} onTravel={travelTo} afterTravel={() => area} />
           <FullscreenButton target={shell} />
         </div>
-        {/* role="application": a focusable game area. Screen readers pass keys straight to the game while it
+        {/* The prompt is an overlay *outside* the game area: keys pressed on its button never reach the game. */}
+        <div className="play-viewport">
+          {/* role="application": a focusable game area. Screen readers pass keys straight to the game while it
             has focus, and Tab still leaves it. The linter doesn't count "application" as interactive. */}
-        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-        <div
-          ref={setArea}
-          className="play-stage"
-          role="application"
-          aria-label="3D road trip game"
-          aria-describedby="play-controls"
-          // RouteFocus puts focus here (not on the h1) when navigating back to Home.
-          data-route-focus=""
-          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex={0}
-          onKeyDown={onKeyDown}
-          onBlur={onBlur}
-        >
-          <p className="play-hint" aria-hidden="true">
-            Click here or press Tab to get back into the game
-          </p>
+          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+          <div
+            ref={setArea}
+            className="play-stage"
+            role="application"
+            aria-label="3D road trip game"
+            aria-describedby="play-controls"
+            // RouteFocus puts focus here (not on the h1) when navigating back to Home.
+            data-route-focus=""
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+            onKeyDown={onKeyDown}
+            onBlur={onBlur}
+          >
+            <p className="play-hint" aria-hidden="true">
+              Click here or press Tab to get back into the game
+            </p>
+            <Suspense fallback={<output className="play-loading">Loading the 3D world…</output>}>
+              {area && <World keyTarget={area} />}
+            </Suspense>
+          </div>
           <div className="play-prompt">
             {/* Always rendered, so screen readers announce each new checkpoint. */}
             <p aria-live="polite" className={nearbySegment ? undefined : 'visually-hidden'}>
@@ -133,9 +143,6 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
               </button>
             )}
           </div>
-          <Suspense fallback={<output className="play-loading">Loading the 3D world…</output>}>
-            {area && <World keyTarget={area} />}
-          </Suspense>
         </div>
       </div>
       <Panel open={openSegment !== undefined} title={openSegment?.label ?? ''} onClose={closeCheckpoint}>

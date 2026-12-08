@@ -64,6 +64,12 @@ test('Home opens with focus in the game; the skip links are one Shift+Tab sequen
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click()
   // Navigating back to Home also lands in the game, not on the h1.
   await expect(page.getByRole('application', { name: '3D road trip game' })).toBeFocused()
+  // Shift+Tab leads back through the page to the skip links.
+  const skip = page.getByRole('link', { name: 'Skip to main content' })
+  for (let i = 0; i < 20 && !(await skip.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Shift+Tab')
+  }
+  await expect(skip).toBeFocused()
 })
 
 test('main navigation works and marks the current page', async ({ page }) => {
