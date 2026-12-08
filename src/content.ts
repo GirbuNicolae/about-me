@@ -318,6 +318,16 @@ export const contact = {
   github: 'https://github.com/GirbuNicolae',
 }
 
+/** The site itself: where it lives (for link previews, which need absolute URLs) and how search and shares describe it. */
+export const site = {
+  /** GitHub Pages address, ending with a slash. */
+  url: 'https://girbunicolae.github.io/about-me/',
+  title: `${profile.name}: About me`,
+  description: `${profile.name}, ${profile.shortHeadline}. Career, CV and contact, plus a 3D road trip through my career from Moldova to Belgium.`,
+  /** The link-preview image (made by npm run og) and its text alternative. */
+  image: { src: 'og-image.png', width: 1200, height: 630, alt: `${profile.name}: ${profile.shortHeadline}` },
+}
+
 /** Pre-written answers for the chat preview (used until the AI backend exists). Facts only from the profile. */
 export const chatFaq: { question: string; answer: string; keywords: string[] }[] = [
   {

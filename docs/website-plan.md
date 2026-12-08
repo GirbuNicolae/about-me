@@ -261,7 +261,12 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
      once), CV headline chips, skills after the summary, a sticky Print / Ask me bar once the header scrolls away.
      Also (asked for during B): faster walking (8 m/s) and driving (16 m/s), and wheels that spin with the speed; each
      wheel of the detailed models is its own node (`wheel-…`), made by `npm run models`.
-   - **C, site-wide:** Inter for headings, Open Graph / Twitter preview image, footer call to action, `<noscript>` fix.
+   - **C, site-wide:** Inter 600/700 for headings (self-hosted latin woff2, the bold one preloaded; budget in
+     `check-bundle.mjs`); the page head (title, description, icons, Open Graph and Twitter tags) and `<noscript>` made
+     from `content.ts` (`site`, `src/lib/siteHead.ts`, plugins in `vite.config.ts`), so every static route has them;
+     `npm run og` draws `public/og-image.png` (1200×630), `apple-touch-icon.png` and the `favicon.svg` (replacing
+     Vite's logo) from `content.ts`; footer buttons: Show email, LinkedIn, Ask me, "Save the CV as PDF" (`/cv?print=1`
+     opens the print dialog once), and GitHub; `<noscript>` points to LinkedIn instead of the missing `cv.pdf`.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 
 Later:

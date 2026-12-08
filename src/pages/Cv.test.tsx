@@ -75,6 +75,20 @@ describe('CV page', () => {
     vi.unstubAllGlobals()
   })
 
+  it('opens the print dialog once for /cv?print=1 (the footer\'s "Save the CV as PDF")', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    render(
+      <MemoryRouter initialEntries={['/cv?print=1']}>
+        <Cv />
+      </MemoryRouter>,
+    )
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(1))
+    renderCv()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(print).toHaveBeenCalledTimes(1)
+    print.mockRestore()
+  })
+
   it('marks the current role as Present', () => {
     renderCv()
     const current = experience.filter((j) => !j.end)
