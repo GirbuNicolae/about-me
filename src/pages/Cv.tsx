@@ -34,7 +34,11 @@ export default function Cv() {
   const printRequested = params.get('print') === '1'
   const printed = useRef(false)
   useEffect(() => {
-    if (!printRequested || printed.current) return
+    if (!printRequested) {
+      printed.current = false // ready for the next request (the footer button on this page)
+      return
+    }
+    if (printed.current) return
     printed.current = true
     setParams({}, { replace: true })
     void (document.fonts?.ready ?? Promise.resolve()).then(() => window.print())

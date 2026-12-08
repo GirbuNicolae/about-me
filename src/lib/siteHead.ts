@@ -1,4 +1,4 @@
-// The <head> tags and <noscript> text of index.html, made from content.ts at build time (see the sitePages plugin in
+// The <head> tags and <noscript> text of index.html, made from content.ts at build time (see the siteHead plugin in
 // vite.config.ts), so the page's name, description and links live only in content.ts.
 import { contact, profile, site } from '../content.ts'
 
