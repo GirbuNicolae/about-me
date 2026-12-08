@@ -23,6 +23,11 @@ describe('App', () => {
     expect(await axeViolations(container)).toEqual([])
   })
 
+  it('links to the CV from the home page', () => {
+    renderAt('/')
+    expect(screen.getByRole('link', { name: 'View CV' })).toHaveAttribute('href', '/cv')
+  })
+
   it('shows a not-found page for unknown routes', async () => {
     const { container } = renderAt('/nope')
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()

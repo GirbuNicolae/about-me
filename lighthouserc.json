@@ -2,7 +2,8 @@
   "ci": {
     "collect": {
       "url": [
-        "http://localhost:4174/about-me/"
+        "http://localhost:4174/about-me/",
+        "http://localhost:4174/about-me/cv"
       ],
       "numberOfRuns": 1,
       "settings": {

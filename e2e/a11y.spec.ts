@@ -19,6 +19,14 @@ for (const route of routes) {
       expect(errors).toEqual([])
     })
 
+    test('has zero axe violations in dark mode', async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await page.goto(route)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const results = await new AxeBuilder({ page }).withTags(['wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+      expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+    })
+
     test('reflows at 320px without horizontal scrolling', async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 })
       await page.goto(route)

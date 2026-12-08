@@ -1,0 +1,95 @@
+.cv {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.cv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.cv-actions a { min-height: 44px; display: inline-flex; align-items: center; }
+
+.cv-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.cv-header h1 { margin: 0 0 0.25rem; }
+.cv-header p { margin: 0.25rem 0; }
+
+.cv-photo {
+  width: 8rem;
+  height: 8rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.cv-headline { font-weight: 600; }
+
+.cv-contact {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+}
+
+.cv-contact a { min-height: 44px; display: inline-flex; align-items: center; }
+
+.cv section { margin-top: 2.5rem; }
+.cv h2 {
+  font-size: 1.5rem;
+  border-bottom: 2px solid currentColor;
+  padding-bottom: 0.25rem;
+}
+
+.cv-jobs { list-style: none; padding: 0; margin: 0; }
+.cv-job + .cv-job { margin-top: 2rem; }
+.cv-job h3 { font-size: 1.15rem; margin: 0; }
+.cv-company { font-weight: 400; }
+.cv-meta { margin: 0.25rem 0 0.5rem; font-size: 0.95rem; opacity: 0.85; }
+.cv-job ul { padding-left: 1.25rem; margin: 0; }
+.cv-job li + li { margin-top: 0.35rem; }
+
+.cv-plain { padding-left: 1.25rem; }
+
+.cv-tags {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cv-tags li {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.15rem 0.75rem;
+}
+
+.email-reveal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  :root { color: #000; background: #fff; }
+  main { padding: 0; }
+  .cv-actions, .cv .button { display: none; }
+  .cv a { color: #000; }
+  .cv-job { break-inside: avoid; }
+  .cv-meta { opacity: 1; }
+}
