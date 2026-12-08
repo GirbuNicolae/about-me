@@ -49,6 +49,11 @@ export interface Verge {
   toX: number
 }
 
+/** The "Ask me" info kiosk beside the first stop: standing at it opens the chat. */
+export interface Kiosk {
+  x: number
+}
+
 export interface Level {
   /** The single straight road, from the start to the finish: x from `road.fromX` to `road.toX`, top at y = 0. */
   road: { fromX: number; toX: number }
@@ -56,6 +61,8 @@ export interface Level {
   verges: Verge[]
   vehicleChanges: VehicleChange[]
   borders: Border[]
+  /** Halfway between the first two stops, when there are two. */
+  kiosk: Kiosk | null
   spawn: Vec3
 }
 
@@ -69,6 +76,10 @@ export const BORDER_SPACING = 20
 export const ROAD_END = 6
 /** A stop's checkpoint covers this far either side of it along the road. */
 export const STOP_REACH = 4
+/** What `checkpointAt` returns at the kiosk (not a journey segment: it opens the chat). */
+export const ASK_KIOSK_ID = 'ask-me'
+/** The kiosk covers this far either side of it: exactly the gap between the first two stops' reaches. */
+export const KIOSK_REACH = STOP_SPACING / 2 - STOP_REACH
 /** How far above the road a checkpoint still counts (so a jump doesn't flicker the prompt). */
 export const CHECKPOINT_REACH = 3
 /** The vehicle changes this far before the stop, so arriving at the stop (fast travel) is past it. */
@@ -126,12 +137,14 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
   })
 
   const first = stops[0].x
+  const kiosk = stops.length > 1 && stops[1].x - first === STOP_SPACING ? { x: first + STOP_SPACING / 2 } : null
   return {
     road: { fromX: first - ROAD_END, toX: stops[stops.length - 1].x + ROAD_END },
     stops,
     verges,
     vehicleChanges,
     borders,
+    kiosk,
     spawn: [first - 2, 1.5, 0],
   }
 }
@@ -179,11 +192,15 @@ export function roadWalls(level: Level): Wall[] {
   ]
 }
 
-/** The stop the player is at (standing on the road within STOP_REACH of it), if any. */
+/**
+ * What the player is at, standing on the road: a stop (within STOP_REACH, its segment id) or the kiosk (within
+ * KIOSK_REACH, ASK_KIOSK_ID), if any.
+ */
 export function checkpointAt(level: Level, [x, y, z]: Vec3): string | null {
   if (Math.abs(z) > ROAD.width / 2 || y < 0 || y > CHECKPOINT_REACH) return null
   const stop = level.stops.find((s) => Math.abs(x - s.x) <= STOP_REACH)
-  return stop?.segmentId ?? null
+  if (stop) return stop.segmentId
+  return level.kiosk && Math.abs(x - level.kiosk.x) < KIOSK_REACH ? ASK_KIOSK_ID : null
 }
 
 /** Where to put the player when they fast-travel to a stop: on the road at the stop. */

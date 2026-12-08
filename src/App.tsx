@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import { ChatDialog } from './components/ChatDialog.tsx'
 import { RouteFocus } from './components/RouteFocus.tsx'
 import { SiteFooter } from './components/SiteFooter.tsx'
 import { SiteHeader } from './components/SiteHeader.tsx'
@@ -20,6 +21,7 @@ export default function App() {
         </Routes>
       </main>
       <SiteFooter />
+      <ChatDialog />
       <RouteFocus />
     </>
   )

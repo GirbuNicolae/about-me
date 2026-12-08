@@ -8,6 +8,8 @@ import { FullscreenButton } from '../components/FullscreenButton.tsx'
 import { TouchJoystick } from '../components/TouchJoystick.tsx'
 import { Panel } from '../components/Panel.tsx'
 import { CountryStatus, CountryToast } from '../components/CountryStatus.tsx'
+import { openChat } from '../chat/store.ts'
+import { ASK_KIOSK_ID } from '../game/levels/layout.ts'
 import { gameKeys } from '../game/controls.ts'
 import { playableSegments } from '../game/levels/built.ts'
 import { closeCheckpoint, gameStore, openCheckpoint, travelTo } from '../game/store.ts'
@@ -68,6 +70,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
   const openId = useStore(gameStore, (s) => s.openSegment)
   const country = useStore(gameStore, (s) => s.country)
   const nearbySegment = playableSegments.find((s) => s.id === nearby)
+  const atKiosk = nearby === ASK_KIOSK_ID
   const openSegment = playableSegments.find((s) => s.id === openId)
 
   function onKeyDown(e: KeyboardEvent) {
@@ -78,7 +81,8 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
       e.preventDefault()
     } else if (interactKeys.has(e.code) && nearby) {
       e.preventDefault()
-      openCheckpoint(nearby)
+      if (nearby === ASK_KIOSK_ID) openChat()
+      else openCheckpoint(nearby)
     }
   }
 
@@ -124,7 +128,16 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
           {touch && <TouchJoystick />}
           <div className="play-prompt">
             {/* Always rendered, so screen readers announce each new checkpoint. */}
-            <p aria-live="polite" className={nearbySegment ? undefined : 'visually-hidden'}>
+            <p aria-live="polite" className={nearbySegment || atKiosk ? undefined : 'visually-hidden'}>
+              {atKiosk && (
+                <>
+                  <strong>Ask me</strong> anything about {profile.name}.
+                  <span className="play-prompt-keys">
+                    {' '}
+                    Press <kbd>E</kbd> or <kbd>Enter</kbd> to chat
+                  </span>
+                </>
+              )}
               {nearbySegment && (
                 <>
                   <strong>{nearbySegment.label}</strong>
@@ -135,6 +148,11 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
                 </>
               )}
             </p>
+            {atKiosk && (
+              <button type="button" className="button button-small" aria-haspopup="dialog" onClick={openChat}>
+                Ask
+              </button>
+            )}
             {nearbySegment && (
               <button
                 type="button"
@@ -211,6 +229,10 @@ export default function Home() {
           </li>
           <li>
             <kbd>E</kbd> or <kbd>Enter</kbd> at a bus stop: open that stop (or use the Open button)
+          </li>
+          <li>
+            <kbd>E</kbd> or <kbd>Enter</kbd> at the <strong>Ask me</strong> kiosk after the first stop: chat about{' '}
+            {profile.name} (or use <strong>Ask me</strong> at the top of the page)
           </li>
           <li>
             <strong>Fast travel</strong>: jump to any stop; <strong>Full screen</strong>: fill the screen (<kbd>Esc</kbd> to

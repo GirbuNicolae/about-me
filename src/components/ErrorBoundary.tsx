@@ -9,7 +9,7 @@ export class ErrorBoundary extends Component<{ fallback: ReactNode; children: Re
   }
 
   componentDidCatch(error: unknown) {
-    console.warn('3D world failed, showing the fallback instead.', error)
+    console.warn('Part of the page failed, showing its fallback instead.', error)
   }
 
   render() {

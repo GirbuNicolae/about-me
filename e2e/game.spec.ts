@@ -233,6 +233,34 @@ test.describe('vehicles', () => {
   })
 })
 
+test.describe('the Ask me kiosk', () => {
+  test.skip(({ isMobile }) => isMobile, 'Keyboard play; the header button opens the chat on phones')
+
+  test('walking on from the start reaches the kiosk, where Enter opens the chat and Esc returns to the game', async ({ page }) => {
+    const { area, errors } = await openGame(page)
+    await page.keyboard.down('ArrowRight')
+    await page.waitForFunction(
+      () => {
+        if (window.__aboutMeGame?.nearby() !== 'ask-me') return false
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', code: 'ArrowRight', bubbles: true }))
+        return true
+      },
+      null,
+      { polling: 'raf', timeout: 15_000 },
+    )
+    await page.keyboard.up('ArrowRight')
+    await expect(page.getByText(/anything about/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ask', exact: true })).toBeVisible()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: /^Ask about / })
+    await expect(dialog.getByLabel('Your question')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(area).toBeFocused()
+    expect(errors).toEqual([])
+  })
+})
+
 test.describe('the whole journey', () => {
   test.describe.configure({ mode: 'serial' })
   test.skip(({ isMobile }) => isMobile, 'Keyboard play-through; touch is tested separately')
