@@ -1,47 +1,222 @@
+import { type FocusEvent, type KeyboardEvent, lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { useStore } from 'zustand'
+import { CheckpointDetails } from '../components/CheckpointDetails.tsx'
+import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
+import { FastTravel } from '../components/FastTravel.tsx'
+import { FullscreenButton } from '../components/FullscreenButton.tsx'
+import { Panel } from '../components/Panel.tsx'
+import { gameKeys } from '../game/controls.ts'
+import { playableSegments } from '../game/levels/built.ts'
+import { closeCheckpoint, gameStore, openCheckpoint, travelTo } from '../game/store.ts'
 import { journey, profile } from '../content.ts'
+import { canRun3D, prefersReducedMotion } from '../game/support.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
+import '../play.css'
 
+// three.js + Rapier live in this separate chunk, loaded after the page itself has rendered.
+const World = lazy(() => import('../game/World.tsx'))
+
+function Fallback({ reason, focus = false }: { reason: 'no-webgl' | 'save-data' | 'error'; focus?: boolean }) {
+  const why = {
+    'no-webgl': "3D isn't available on this device or browser.",
+    'save-data': 'Data saver is on, so the 3D world (about 1 MB) is not loaded.',
+    error: 'The 3D world could not be loaded.',
+  }[reason]
+  return (
+    <div className="play-card">
+      {/* When it replaces a game that just failed, move focus here so it isn't lost. */}
+      <h2 tabIndex={focus ? -1 : undefined} ref={(h) => void (focus && h?.focus())}>
+        {why}
+      </h2>
+      <p>The same journey is available as a list, with every job and every car:</p>
+      <p className="play-card-actions">
+        <Link className="button" to="/timeline">
+          View the career timeline
+        </Link>
+        <Link to="/cv">Read the CV</Link>
+      </p>
+    </div>
+  )
+}
+
+function Stage() {
+  const [area, setArea] = useState<HTMLDivElement | null>(null)
+
+  // The site opens on the game: put keyboard focus in it so the arrow keys work straight away.
+  // (Tab and Shift+Tab still reach everything else; the skip links come first.)
+  useEffect(() => {
+    area?.focus({ preventScroll: true })
+  }, [area])
+
+  return <Game area={area} setArea={setArea} />
+}
+
+/** Keys that open the checkpoint you are standing at. */
+const interactKeys = new Set(['Enter', 'KeyE'])
+
+function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HTMLDivElement | null) => void }) {
+  const [shell, setShell] = useState<HTMLDivElement | null>(null)
+  const nearby = useStore(gameStore, (s) => s.nearby)
+  const openId = useStore(gameStore, (s) => s.openSegment)
+  const nearbySegment = playableSegments.find((s) => s.id === nearby)
+  const openSegment = playableSegments.find((s) => s.id === openId)
+
+  function onKeyDown(e: KeyboardEvent) {
+    // Only keys pressed on the game area itself: buttons inside it keep their own Space/Enter.
+    if (e.target !== e.currentTarget) return
+    if (gameKeys.has(e.code)) {
+      // Arrow keys and Space move the player, not the page.
+      e.preventDefault()
+    } else if (interactKeys.has(e.code) && nearby) {
+      e.preventDefault()
+      openCheckpoint(nearby)
+    }
+  }
+
+  function onBlur(e: FocusEvent<HTMLDivElement>) {
+    // Keys released while focus is elsewhere (a panel, another tab) never reach the game, so it would keep
+    // walking when you come back. Release them all when the game area loses focus.
+    if (e.target !== e.currentTarget) return
+    for (const code of gameKeys) e.currentTarget.dispatchEvent(new globalThis.KeyboardEvent('keyup', { code }))
+  }
+
+  return (
+    // On failure the fallback replaces the whole game, so it is never read as part of the "application".
+    <ErrorBoundary fallback={<Fallback reason="error" focus />}>
+      {/* The shell is what goes full screen: toolbar + game area (dialogs show on top of it). */}
+      <div ref={setShell} className="play-shell">
+        <div className="play-toolbar">
+          <FastTravel segments={playableSegments} current={nearby} onTravel={travelTo} afterTravel={() => area} />
+          <FullscreenButton target={shell} />
+        </div>
+        {/* role="application": a focusable game area. Screen readers pass keys straight to the game while it
+            has focus, and Tab still leaves it. The linter doesn't count "application" as interactive. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+        <div
+          ref={setArea}
+          className="play-stage"
+          role="application"
+          aria-label="3D road trip game"
+          aria-describedby="play-controls"
+          // RouteFocus puts focus here (not on the h1) when navigating back to Home.
+          data-route-focus=""
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          onKeyDown={onKeyDown}
+          onBlur={onBlur}
+        >
+          <p className="play-hint" aria-hidden="true">
+            Click here or press Tab to get back into the game
+          </p>
+          <div className="play-prompt">
+            {/* Always rendered, so screen readers announce each new checkpoint. */}
+            <p aria-live="polite" className={nearbySegment ? undefined : 'visually-hidden'}>
+              {nearbySegment && (
+                <>
+                  <strong>{nearbySegment.label}</strong>
+                  <span className="play-prompt-keys">
+                    {' '}
+                    Press <kbd>E</kbd> or <kbd>Enter</kbd> to open
+                  </span>
+                </>
+              )}
+            </p>
+            {nearbySegment && (
+              <button
+                type="button"
+                className="button button-small"
+                aria-label={`Open ${nearbySegment.label}`}
+                onClick={() => openCheckpoint(nearbySegment.id)}
+              >
+                Open
+              </button>
+            )}
+          </div>
+          <Suspense fallback={<output className="play-loading">Loading the 3D world…</output>}>
+            {area && <World keyTarget={area} />}
+          </Suspense>
+        </div>
+      </div>
+      <Panel open={openSegment !== undefined} title={openSegment?.label ?? ''} onClose={closeCheckpoint}>
+        {openSegment && <CheckpointDetails segment={openSegment} />}
+      </Panel>
+    </ErrorBoundary>
+  )
+}
+
+/** Home: the site opens on the 3D career road trip; the timeline and CV are one click away. */
 export default function Home() {
   usePageTitle()
+  const [support] = useState(canRun3D)
+  const [reducedMotion] = useState(prefersReducedMotion)
+  const [playAnyway, setPlayAnyway] = useState(false)
+
+  let stage
+  if (!support.ok) {
+    stage = <Fallback reason={support.reason} />
+  } else if (reducedMotion && !playAnyway) {
+    stage = (
+      <div className="play-card">
+        <h2>Your device asks for reduced motion</h2>
+        <p>The 3D road trip moves the camera a lot. You can play anyway, or see the same journey as a list.</p>
+        <p className="play-card-actions">
+          <button type="button" className="button" onClick={() => setPlayAnyway(true)}>
+            Play anyway
+          </button>
+          <Link to="/timeline">View the career timeline</Link>
+        </p>
+      </div>
+    )
+  } else {
+    stage = <Stage />
+  }
+
   return (
-    <div className="home">
-      <section className="home-hero" aria-labelledby="home-name">
+    <div className="play">
+      <div className="play-intro">
         <img
-          className="home-photo"
+          className="play-photo"
           src={`${import.meta.env.BASE_URL}${profile.photo.src}`}
           alt={profile.photo.alt}
           width={profile.photo.width}
           height={profile.photo.height}
         />
         <div>
-          <h1 id="home-name">{profile.name}</h1>
-          <p className="home-headline">{profile.shortHeadline}</p>
-          <p>{profile.location}</p>
+          <h1>{profile.name}</h1>
+          <p className="play-headline">{profile.shortHeadline}</p>
+          <p>
+            Walk, jump and (soon) drive through my career, {journey.map((l) => l.country).join(' → ')}. Prefer
+            reading? <Link to="/timeline">Career timeline</Link> · <Link to="/cv">CV</Link>
+          </p>
         </div>
-      </section>
+      </div>
 
-      <section className="start-card" aria-labelledby="start-title">
-        <h2 id="start-title">Where would you like to start?</h2>
-        <ul className="start-options" role="list">
+      {stage}
+
+      <section className="play-controls" aria-labelledby="play-controls-title">
+        <h2 id="play-controls-title">Controls</h2>
+        <ul id="play-controls">
           <li>
-            <Link className="start-option" to="/timeline">
-              <span className="start-option-title">Career timeline</span>
-              <span>{journey.map((l) => l.country).join(' → ')}, job by job (and car by car).</span>
-            </Link>
+            <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>: walk along the road
           </li>
           <li>
-            <Link className="start-option" to="/cv">
-              <span className="start-option-title">CV</span>
-              <span>Everything on one printable page.</span>
-            </Link>
+            <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>: step towards or away from the camera
           </li>
           <li>
-            <Link className="start-option" to="/play">
-              <span className="start-option-title">3D road trip</span>
-              <span>Walk and jump through my career, island by island.</span>
-            </Link>
+            <kbd>Space</kbd>: jump
           </li>
+          <li>
+            <kbd>E</kbd> or <kbd>Enter</kbd> on an island: open that stop (or use the Open button)
+          </li>
+          <li>
+            <strong>Fast travel</strong>: jump to any stop; <strong>Full screen</strong>: fill the screen (<kbd>Esc</kbd> to
+            leave)
+          </li>
+          <li>
+            <kbd>Tab</kbd>: leave the game
+          </li>
+          <li>On touch screens, on-screen controls are coming soon.</li>
         </ul>
       </section>
     </div>

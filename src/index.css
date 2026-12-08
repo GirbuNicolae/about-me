@@ -155,33 +155,3 @@ main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
   .panel { background: #1e293b; }
 }
 
-/* ---------- Home ---------- */
-.home-hero { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
-.home-hero h1 { margin: 0; }
-.home-hero p { margin: 0.35rem 0; }
-.home-headline { font-size: 1.15rem; font-weight: 600; }
-.home-photo { width: 9rem; height: 9rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-
-.start-card { margin-top: 2.5rem; }
-.start-options {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-}
-.start-option {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  height: 100%;
-  padding: 1.25rem;
-  border: 2px solid currentColor;
-  border-radius: 1rem;
-  color: inherit;
-  text-decoration: none;
-}
-a.start-option:hover { border-color: var(--link); }
-.start-option-title { font-size: 1.2rem; font-weight: 700; color: var(--link); text-decoration: underline; }
-.start-option-soon { border-style: dashed; }
-.start-option-soon .start-option-title { color: inherit; text-decoration: none; }

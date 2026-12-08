@@ -5,15 +5,42 @@ export interface GameState {
   player: Vec3
   grounded: boolean
   respawns: number
+  /** The checkpoint (journey segment id) the player is standing at, if any. */
+  nearby: string | null
+  /** The checkpoint whose panel is open. While set, the player doesn't move. */
+  openSegment: string | null
+  /** A pending fast-travel request; `seq` changes on every request, so travelling to the same place twice works. */
+  travel: { segmentId: string; seq: number } | null
 }
 
-/** Game state shared between the 3D world and the HTML around it (panels, HUD in later steps). */
-export const gameStore = createStore<GameState>(() => ({ player: [0, 0, 0], grounded: false, respawns: 0 }))
+const initialState: GameState = {
+  player: [0, 0, 0],
+  grounded: false,
+  respawns: 0,
+  nearby: null,
+  openSegment: null,
+  travel: null,
+}
+
+/** Game state shared between the 3D world and the HTML around it (prompt, panels, fast travel). */
+export const gameStore = createStore<GameState>(() => initialState)
+
+export const openCheckpoint = (segmentId: string) => gameStore.setState({ openSegment: segmentId })
+export const closeCheckpoint = () => gameStore.setState({ openSegment: null })
+export const travelTo = (segmentId: string) =>
+  gameStore.setState((s) => ({ travel: { segmentId, seq: (s.travel?.seq ?? 0) + 1 } }))
+/** Back to a fresh game (the world was unmounted, e.g. the player left Home). */
+export const resetGame = () => gameStore.setState(initialState, true)
 
 declare global {
   interface Window {
     /** Read-only hook for end-to-end tests. */
-    __aboutMeGame?: { player: () => Vec3; grounded: () => boolean; respawns: () => number }
+    __aboutMeGame?: {
+      player: () => Vec3
+      grounded: () => boolean
+      respawns: () => number
+      nearby: () => string | null
+    }
   }
 }
 
@@ -22,5 +49,6 @@ if (typeof window !== 'undefined') {
     player: () => gameStore.getState().player,
     grounded: () => gameStore.getState().grounded,
     respawns: () => gameStore.getState().respawns,
+    nearby: () => gameStore.getState().nearby,
   }
 }

@@ -4,6 +4,9 @@ import { Vector3 } from 'three'
 import { cameraGoal, damp } from './camera.ts'
 import { gameStore } from './store.ts'
 
+/** Further than this from its goal (fast travel), the camera cuts instead of flying across the level. */
+const SNAP_DISTANCE = 12
+
 /** Smoothly follows the player from a fixed 3/4 angle. */
 export function FollowCamera({ rate = 4 }: { rate?: number }) {
   const camera = useThree((s) => s.camera)
@@ -13,8 +16,9 @@ export function FollowCamera({ rate = 4 }: { rate?: number }) {
   useFrame((_, dt) => {
     const goal = cameraGoal(gameStore.getState().player)
     const step = Math.min(dt, 0.1)
-    if (!ready.current) {
-      // Snap on the first frame instead of flying in from the origin.
+    const far = Math.hypot(camera.position.x - goal.position[0], camera.position.z - goal.position[2]) > SNAP_DISTANCE
+    if (!ready.current || far) {
+      // Snap on the first frame (instead of flying in from the origin) and after fast travel.
       camera.position.set(...goal.position)
       look.current.set(...goal.lookAt)
       ready.current = true

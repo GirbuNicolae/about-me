@@ -59,13 +59,6 @@ describe('App', () => {
     expect(document.title).toBe(`CV · ${profile.name}`)
   })
 
-  it('offers the timeline and the CV from the home page', () => {
-    renderAt('/')
-    const start = screen.getByRole('region', { name: 'Where would you like to start?' })
-    expect(within(start).getByRole('link', { name: /Career timeline/ })).toHaveAttribute('href', '/timeline')
-    expect(within(start).getByRole('link', { name: /CV/ })).toHaveAttribute('href', '/cv')
-  })
-
   it('has contact links in the footer', () => {
     renderAt('/')
     const footer = screen.getByRole('contentinfo')

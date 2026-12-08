@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import type { Group } from 'three'
 import { vehicles } from '../../content.ts'
 import { type ControlName, moveVector } from '../controls.ts'
-import { type Level, respawnPoint, type Vec3 } from '../levels/layout.ts'
+import { arrivalPoint, checkpointAt, type Level, respawnPoint, type Vec3 } from '../levels/layout.ts'
 import { FALL_LIMIT, JUMP_SPEED, WALK_SPEED } from '../physics.ts'
 import { gameStore } from '../store.ts'
 
@@ -23,6 +23,8 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
    * than one frame still counts, and briefly buffered so pressing just before landing works. */
   const jumpRequestedAt = useRef<number | null>(null)
   const clock = useRef(0)
+  /** The last fast-travel request handled. */
+  const travelSeq = useRef(0)
   const [subscribe, getKeys] = useKeyboardControls<ControlName>()
   const { world, rapier } = useRapier()
   /** One ground ray, reused every frame (no per-frame allocation). */
@@ -54,11 +56,14 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     const hit = world.castRay(ray, GROUND_PROBE, true, undefined, undefined, undefined, rb)
     const grounded = hit !== null
 
-    const dir = moveVector(keys)
+    const state = gameStore.getState()
+    // While a checkpoint panel is open the player stands still (and a jump pressed meanwhile is dropped).
+    const paused = state.openSegment !== null
+    const dir = paused ? { x: 0, z: 0 } : moveVector(keys)
     let vy = v.y
     // Jump once per press, only from the ground; a press up to JUMP_BUFFER before landing still counts.
     const requested = jumpRequestedAt.current
-    if (requested !== null && clock.current - requested > JUMP_BUFFER) jumpRequestedAt.current = null
+    if (paused || (requested !== null && clock.current - requested > JUMP_BUFFER)) jumpRequestedAt.current = null
     if (jumpRequestedAt.current !== null && grounded) {
       vy = JUMP_SPEED
       jumpRequestedAt.current = null
@@ -71,14 +76,22 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     }
 
     let position: Vec3 = [p.x, p.y, p.z]
-    if (p.y < FALL_LIMIT) {
+    const travel = state.travel
+    const arrival = travel && travel.seq !== travelSeq.current ? arrivalPoint(level, travel.segmentId) : undefined
+    if (travel) travelSeq.current = travel.seq
+    if (arrival) {
+      position = arrival
+      rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
+      rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
+    } else if (p.y < FALL_LIMIT) {
       position = respawnPoint(level, p.x)
       rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
       rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
       gameStore.setState((s) => ({ respawns: s.respawns + 1 }))
     }
 
-    gameStore.setState({ player: position, grounded })
+    const nearby = checkpointAt(level, position)
+    gameStore.setState({ player: position, grounded, ...(nearby !== state.nearby && { nearby }) })
     onMove?.(position)
   })
 
