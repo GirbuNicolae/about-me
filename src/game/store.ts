@@ -5,7 +5,6 @@ import type { Vec3 } from './levels/layout.ts'
 export interface GameState {
   player: Vec3
   grounded: boolean
-  respawns: number
   /** The checkpoint (journey segment id) the player is standing at, if any. */
   nearby: string | null
   /** The checkpoint whose panel is open. While set, the player doesn't move. */
@@ -21,7 +20,6 @@ export interface GameState {
 const initialState: GameState = {
   player: [0, 0, 0],
   grounded: false,
-  respawns: 0,
   nearby: null,
   openSegment: null,
   vehicle: 'walk',
@@ -45,7 +43,6 @@ declare global {
     __aboutMeGame?: {
       player: () => Vec3
       grounded: () => boolean
-      respawns: () => number
       nearby: () => string | null
       vehicle: () => VehicleId
       country: () => Country
@@ -57,7 +54,6 @@ if (typeof window !== 'undefined') {
   window.__aboutMeGame = {
     player: () => gameStore.getState().player,
     grounded: () => gameStore.getState().grounded,
-    respawns: () => gameStore.getState().respawns,
     nearby: () => gameStore.getState().nearby,
     vehicle: () => gameStore.getState().vehicle,
     country: () => gameStore.getState().country,

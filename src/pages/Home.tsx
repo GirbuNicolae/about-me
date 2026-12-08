@@ -222,7 +222,7 @@ export default function Home() {
           <li>
             <kbd>Space</kbd>: jump (on foot; cars stay on the road)
           </li>
-          <li>Cross a garage pad to change ride; in a car the same keys drive and steer</li>
+          <li>Your ride changes as the journey goes on, from walking to each car I owned; in a car the same keys drive and steer</li>
           <li>
             <kbd>E</kbd> or <kbd>Enter</kbd> on an island: open that stop (or use the Open button)
           </li>

@@ -6,7 +6,7 @@ import { prefersReducedMotion } from '../support.ts'
 import { CarModel } from '../vehicles/CarModel.tsx'
 import { swapScale } from './swap.ts'
 
-/** How long the garage-pad swap "pop" lasts (s). */
+/** How long the walker-to-car swap "pop" lasts (s). */
 const SWAP_TIME = 0.45
 
 /**

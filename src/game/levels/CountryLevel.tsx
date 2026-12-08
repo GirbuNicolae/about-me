@@ -2,13 +2,12 @@ import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
 import { Text } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Suspense } from 'react'
-import { checkpoints, type Country, journey, vehicles } from '../../content.ts'
+import { checkpoints, type Country, journey } from '../../content.ts'
 import { welcomeText } from '../../components/rideText.ts'
-import { type Border, type GaragePad, kerbWalls, type Level, PAD, type Platform } from './layout.ts'
+import { type Border, islandWalls, kerbWalls, type Level, type Platform } from './layout.ts'
 
 const GRASS = '#6fae4f'
 const ROCK = '#8a7a66'
-const STEP = '#a8a29e'
 
 const flagColours = (country: Country | undefined) =>
   journey.find((leg) => leg.country === country)?.flagColours ?? ['#64748b', '#94a3b8', '#cbd5e1']
@@ -68,15 +67,6 @@ function Island({ platform, accent, grass, rock }: { platform: Platform; accent:
   )
 }
 
-function Step({ platform, colour }: { platform: Platform; colour: string }) {
-  return (
-    <mesh position={platform.position} receiveShadow castShadow>
-      <boxGeometry args={platform.size} />
-      <meshStandardMaterial color={colour} flatShading />
-    </mesh>
-  )
-}
-
 function Road({ platform }: { platform: Platform }) {
   const [l, h, w] = platform.size
   const dashes = Math.floor(l / 2)
@@ -100,38 +90,6 @@ function Road({ platform }: { platform: Platform }) {
           <meshStandardMaterial color="#e5e7eb" />
         </mesh>
       ))}
-    </group>
-  )
-}
-
-/** A garage pad where the ride changes: a flat bay striped in the new car's colour, with "GARAGE" painted on. */
-function Pad({ pad }: { pad: GaragePad }) {
-  const colour = vehicles[pad.vehicle].colourHex
-  return (
-    <group position={[pad.x, 0.02, 0]}>
-      <mesh receiveShadow>
-        <boxGeometry args={[PAD.size, 0.04, PAD.size]} />
-        <meshStandardMaterial color="#1f2937" />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * (PAD.size / 2 - 0.1), 0.03, 0]}>
-          <boxGeometry args={[0.2, 0.04, PAD.size]} />
-          <meshStandardMaterial color={colour} />
-        </mesh>
-      ))}
-      <Suspense fallback={null}>
-        <Text
-          font={interBold}
-          position={[0, 0.05, PAD.size / 2 - 0.45]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          fontSize={0.42}
-          anchorX="center"
-          anchorY="middle"
-          color="#facc15"
-        >
-          GARAGE
-        </Text>
-      </Suspense>
     </group>
   )
 }
@@ -225,7 +183,7 @@ export function CountryLevel({ level }: { level: Level }) {
             position={platform.position}
           />
           {platform.kind === 'road' &&
-            // Invisible barriers along the kerbs keep cars on the road.
+            // Invisible walls along the kerbs keep you on the road.
             kerbWalls(platform).map((wall, i) => (
               <CuboidCollider key={i} args={wall.halfExtents} position={wall.position} />
             ))}
@@ -236,16 +194,17 @@ export function CountryLevel({ level }: { level: Level }) {
               grass={GRASS}
               rock={ROCK}
             />
-          ) : platform.kind === 'road' ? (
-            <Road platform={platform} />
           ) : (
-            <Step platform={platform} colour={STEP} />
+            <Road platform={platform} />
           )}
         </RigidBody>
       ))}
-      {level.pads.map((pad) => (
-        <Pad key={pad.segmentId} pad={pad} />
-      ))}
+      {/* Invisible walls round every island: with them and the kerbs, nobody falls off the road. */}
+      <RigidBody type="fixed" colliders={false}>
+        {islandWalls(level).map((wall, i) => (
+          <CuboidCollider key={i} args={wall.halfExtents} position={wall.position} />
+        ))}
+      </RigidBody>
       {level.borders.map((border) => (
         <BorderGate key={border.x} border={border} />
       ))}

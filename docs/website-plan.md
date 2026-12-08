@@ -33,13 +33,14 @@ dates, location, highlights), education and skills. The same file is the knowled
   `@react-three/rapier` (physics: jumping, collisions, driving), `zustand` (game state shared with the React UI).
 - **Look:** a low-poly, toy-like diorama world with a third-person follow camera. Platforms float over the sky or sea,
   with soft lighting and stylised shadows.
-- **Gameplay:** the player walks and jumps across platforms. Each **employer is a checkpoint island** with its name in
-  3D text, and entering its zone opens that job's panel. A **garage pad** swaps the vehicle (short animation and a toast
-  such as "New ride: VW Jetta Hybrid 2013"). In a car, the player drives the road sections between islands.
+- **Gameplay:** the player walks (and can jump) along **one continuous road**; invisible walls along every edge mean
+  nobody can fall off. Each **employer is a checkpoint island** with its name in 3D text, and standing on it lets you
+  open that job's panel. The ride changes **at the point of the journey where it happened** (no marker in the world): the
+  figure turns into the car with a short animation and a toast such as "New ride: VW Jetta Hybrid 2013".
 
 | Level | Segment | Vehicle |
 |---|---|---|
-| 1 · Moldova 🇲🇩 | Indrivo (first half) | on foot (platforming) |
+| 1 · Moldova 🇲🇩 | Indrivo (first half) | on foot |
 | | Indrivo (mid) | **VW Polo 2010 facelift, grey** |
 | | Planeo | **VW Jetta Hybrid 2013, grey** |
 | | Jivy Group | same Jetta |
@@ -193,7 +194,7 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
 6. **Vehicles:** the five primitive car models, garage-pad swap animation and toast, driving physics on the road sections.
    Done with these decisions: a crossing is a **road** when you leave the island in a car, otherwise stepping stones
    (so cars never need to jump). A **garage pad** sits on each island where `journey` changes the ride; crossing it
-   swaps the vehicle (both ways), with a pop animation (none with reduced motion), a visual toast and a "Ride:" status
+   swaps the vehicle (both ways; changed in step 7, see below), with a pop animation (none with reduced motion), a visual toast and a "Ride:" status
    (`<output>`, announced). Car shapes per body style live in `src/game/vehicles/shapes.ts`; each car floats its model
    name. **Home fills the whole window**: the header and intro float over the game and the toolbar runs along the bottom.
 7. **Romania & Belgium levels + border bridges:** level transitions and the finish island with Contact.
@@ -202,6 +203,10 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    "Welcome to …" gate and flag at its middle; crossing it updates the toolbar status ("Romania 🇷🇴 · Ride: …") and shows
    the toast. Each country's islands use its **flag colours** (`flagColours` in `content.ts`). The last island,
    **Finish**, has chequered flags and opens Contact. The sun follows the player so shadows reach the whole road.
+   Also in step 7: **no falling and only road**. Stepping stones and respawning are gone; every crossing is a road, and
+   invisible walls (4 m, well above a jump) run along the kerbs and round the islands (`islandWalls`, tested headless
+   in `src/game/walls.test.ts`). **No garage pads**: the figure simply turns into the next car at the point of the
+   journey where that car starts (`rideChanges` in the layout).
 8. **Mobile & motion:** touch joystick, `prefers-reduced-motion`, PerformanceMonitor quality scaling, and the 3D budget check.
 9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game chat terminal, `docs/chat-api.md`, e2e test.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.

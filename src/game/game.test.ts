@@ -3,8 +3,8 @@ import { journey } from '../content.ts'
 import { cameraGoal, damp } from './camera.ts'
 import { gameKeys, moveVector } from './controls.ts'
 import { playableLegs, playableSegments } from './levels/built.ts'
-import { arrivalPoint, BRIDGE_SPACING, buildLevel, buildWorld, countryAt, PAD_OFFSET, ROAD, vehicleAt, CHECKPOINT_REACH, checkpointAt, crossings, isJumpable, ISLAND, respawnPoint, topOf } from './levels/layout.ts'
-import { JUMP_DISTANCE, JUMP_HEIGHT } from './physics.ts'
+import { arrivalPoint, BRIDGE_SPACING, buildLevel, buildWorld, countryAt, CHANGE_OFFSET, ROAD, vehicleAt, CHECKPOINT_REACH, checkpointAt, crossings, ISLAND, topOf, WALL_HEIGHT } from './levels/layout.ts'
+import { JUMP_HEIGHT } from './physics.ts'
 import { DRIVE_BRAKE, DRIVE_SPEED, driveVelocity, turnToward } from './driving.ts'
 import { swapScale } from './player/swap.ts'
 import { carHeight, carShapes } from './vehicles/shapes.ts'
@@ -46,16 +46,15 @@ describe('buildLevel', () => {
     expect(xs).toEqual([...xs].sort((a, b) => a - b))
   })
 
-  it('keeps every crossing jumpable, with some actual climbing', () => {
+  it('is one continuous, flat road: no gaps and nothing to climb', () => {
     const all = crossings(level)
     expect(all.length).toBe(level.platforms.length - 1)
-    for (const c of all) expect(isJumpable(c), JSON.stringify(c)).toBe(true)
-    expect(all.some((c) => c.rise > 0)).toBe(true)
+    for (const c of all) expect(c.gap <= 0 && c.rise === 0, JSON.stringify(c)).toBe(true)
   })
 
-  it('has margins against what the controller can do', () => {
+  it('has walls along the edges well above the highest jump', () => {
     expect(JUMP_HEIGHT).toBeGreaterThan(1)
-    expect(JUMP_DISTANCE).toBeGreaterThan(3)
+    expect(WALL_HEIGHT).toBeGreaterThan(JUMP_HEIGHT + 2)
   })
 
   it('spawns the player above the first island', () => {
@@ -64,11 +63,6 @@ describe('buildLevel', () => {
     expect(level.spawn[1]).toBeGreaterThan(topOf(first))
   })
 
-  it('respawns on the last island reached', () => {
-    const third = level.islands[2]
-    expect(respawnPoint(level, third.position[0] + 6)[0]).toBe(third.position[0])
-    expect(respawnPoint(level, -100)[0]).toBe(level.islands[0].position[0])
-  })
 })
 
 describe('camera', () => {
@@ -124,16 +118,16 @@ describe('playable levels', () => {
   })
 })
 
-describe('roads and garage pads', () => {
+describe('roads and ride changes', () => {
   const leg = playableLegs[0]
   const level = buildLevel(leg)
 
-  it('joins two islands with a road exactly where you leave in a car', () => {
+  it('joins every two islands with a road', () => {
     leg.segments.slice(0, -1).forEach((segment, i) => {
       const between = level.platforms.filter(
         (p) => p.kind !== 'island' && p.position[0] > level.islands[i].position[0] && p.position[0] < level.islands[i + 1].position[0],
       )
-      expect(between.map((p) => p.kind)).toEqual([segment.vehicle === 'walk' ? 'step' : 'road'])
+      expect(between.map((p) => p.kind), segment.id).toEqual(['road'])
     })
   })
 
@@ -146,17 +140,17 @@ describe('roads and garage pads', () => {
     expect(crossings(level).filter((c) => c.gap <= 0).length).toBe(level.platforms.filter((p) => p.kind === 'road').length * 2)
   })
 
-  it('puts a garage pad on every island where the ride changes', () => {
+  it('changes the ride on every island where the journey does', () => {
     const changes = leg.segments.filter((s, i) => i > 0 && s.vehicle !== leg.segments[i - 1].vehicle)
-    expect(level.pads.map((p) => [p.segmentId, p.previous, p.vehicle])).toEqual(
+    expect(level.rideChanges.map((p) => [p.segmentId, p.previous, p.vehicle])).toEqual(
       changes.map((s) => [s.id, leg.segments[leg.segments.indexOf(s) - 1].vehicle, s.vehicle]),
     )
   })
 
-  it('swaps the ride as you cross a pad, both ways', () => {
-    for (const pad of level.pads) {
-      expect(vehicleAt(level, pad.x - 0.1)).toBe(pad.previous)
-      expect(vehicleAt(level, pad.x + 0.1)).toBe(pad.vehicle)
+  it('swaps the ride as you pass the change point, both ways', () => {
+    for (const change of level.rideChanges) {
+      expect(vehicleAt(level, change.x - 0.1)).toBe(change.previous)
+      expect(vehicleAt(level, change.x + 0.1)).toBe(change.vehicle)
     }
   })
 
@@ -166,7 +160,7 @@ describe('roads and garage pads', () => {
       expect(vehicleAt(level, island.position[0] + ISLAND.width / 2 + 1)).toBe(leg.segments[i].vehicle)
     })
     expect(vehicleAt(level, -50)).toBe('walk')
-    expect(PAD_OFFSET).toBeGreaterThan(0)
+    expect(CHANGE_OFFSET).toBeGreaterThan(0)
   })
 })
 
@@ -238,8 +232,8 @@ describe('the whole journey', () => {
     }
   })
 
-  it('keeps every crossing passable', () => {
-    for (const c of crossings(world)) expect(isJumpable(c), JSON.stringify(c)).toBe(true)
+  it('is one continuous road from start to finish', () => {
+    for (const c of crossings(world)) expect(c.gap <= 0 && c.rise === 0, JSON.stringify(c)).toBe(true)
   })
 
   it('knows the country on both sides of each border', () => {
@@ -253,7 +247,7 @@ describe('the whole journey', () => {
 
   it('swaps cars across countries too, from the data', () => {
     const changes = world.islands.filter((island, i) => i > 0 && island.vehicle !== world.islands[i - 1].vehicle)
-    expect(world.pads.map((p) => p.segmentId)).toEqual(changes.map((i) => i.segmentId))
+    expect(world.rideChanges.map((p) => p.segmentId)).toEqual(changes.map((i) => i.segmentId))
     for (const island of world.islands) {
       expect(vehicleAt(world, arrivalPoint(world, island.segmentId!)![0])).toBe(island.vehicle)
     }
