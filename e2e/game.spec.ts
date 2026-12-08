@@ -155,6 +155,31 @@ test.describe('checkpoints', () => {
     await expect(page.getByRole('dialog', { name: 'planeo' })).toBeVisible()
   })
 
+  test('fast-travels from a dot on the journey strip, which then marks that stop', async ({ page }) => {
+    const { area } = await openGame(page)
+    const journeyNav = page.getByRole('navigation', { name: 'Journey' })
+    const dot = journeyNav.getByRole('button', { name: /^planeo \(/ })
+    await dot.click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => nearby(page)).toBe('planeo')
+    await expect(dot).toHaveAttribute('aria-current', 'step')
+    await expect(page.locator('.play-prompt')).toContainText('planeo')
+    // Fast travel is not "setting off": the intro stays open until the visitor moves.
+    await expect(page.getByRole('button', { name: 'Intro' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('folds the intro card once the player sets off, and the Intro button opens it again', async ({ page }) => {
+    await openGame(page)
+    const toggle = page.getByRole('button', { name: 'Intro' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.down('ArrowRight')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await page.keyboard.up('ArrowRight')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  })
+
   test('does not keep walking after a key is released inside a panel', async ({ page }) => {
     await openGame(page)
     await page.keyboard.down('ArrowRight')
@@ -249,7 +274,7 @@ test.describe('the Ask me kiosk', () => {
       { polling: 'raf', timeout: 15_000 },
     )
     await page.keyboard.up('ArrowRight')
-    await expect(page.getByText(/anything about/)).toBeVisible()
+    await expect(page.getByText(/Anything about/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Ask', exact: true })).toBeVisible()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: /^Ask about / })

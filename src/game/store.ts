@@ -20,6 +20,9 @@ export interface GameState {
   stick: { x: number; z: number }
   /** Rendering quality, lowered by the PerformanceMonitor on slow devices. */
   quality: Quality
+  /** Where (x, z) the player first landed, and whether they have set off from there (fast travel counts). */
+  origin: [number, number] | null
+  moved: boolean
 }
 
 const initialState: GameState = {
@@ -32,10 +35,34 @@ const initialState: GameState = {
   travel: null,
   stick: { x: 0, z: 0 },
   quality: 'high',
+  origin: null,
+  moved: false,
 }
 
 /** Game state shared between the 3D world and the HTML around it (prompt, panels, fast travel). */
 export const gameStore = createStore<GameState>(() => initialState)
+
+/** How far (m) from where the player first landed counts as having set off. */
+export const MOVED_DISTANCE = 1.5
+
+/**
+ * A jump this long (m) between two updates is a fast travel, not a move: even driving (11 m/s) on a very slow frame
+ * covers less.
+ */
+const TELEPORT_JUMP = 5
+
+// Notes where the player first lands, then when they have moved MOVED_DISTANCE from there. Fast travel does not count
+// (it starts again from where the player arrives): the visitor has not learnt to move yet.
+gameStore.subscribe((s, prev) => {
+  if (s.moved) return
+  const anchor = () => gameStore.setState({ origin: [s.player[0], s.player[2]] })
+  if (!s.origin) {
+    if (s.grounded) anchor()
+    return
+  }
+  if (Math.hypot(s.player[0] - prev.player[0], s.player[2] - prev.player[2]) > TELEPORT_JUMP) return anchor()
+  if (Math.hypot(s.player[0] - s.origin[0], s.player[2] - s.origin[1]) > MOVED_DISTANCE) gameStore.setState({ moved: true })
+})
 
 export const openCheckpoint = (segmentId: string) => gameStore.setState({ openSegment: segmentId })
 export const closeCheckpoint = () => gameStore.setState({ openSegment: null })

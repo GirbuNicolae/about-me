@@ -9,17 +9,26 @@ import { TouchJoystick } from '../components/TouchJoystick.tsx'
 import { Panel } from '../components/Panel.tsx'
 import { CountryStatus, CountryToast } from '../components/CountryStatus.tsx'
 import { openChat } from '../chat/store.ts'
-import { ASK_KIOSK_ID } from '../game/levels/layout.ts'
+import { ASK_KIOSK_ID, buildWorld } from '../game/levels/layout.ts'
+import { FirstVisitHint } from '../components/FirstVisitHint.tsx'
+import { rememberMoved } from '../lib/firstVisit.ts'
+import { JourneyProgress } from '../components/JourneyProgress.tsx'
+import { PlayIntro } from '../components/PlayIntro.tsx'
+import { PlayLoading } from '../components/PlayLoading.tsx'
+import { StopPrompt } from '../components/StopPrompt.tsx'
 import { gameKeys } from '../game/controls.ts'
-import { playableSegments } from '../game/levels/built.ts'
+import { playableLegs, playableSegments } from '../game/levels/built.ts'
 import { closeCheckpoint, gameStore, openCheckpoint, travelTo } from '../game/store.ts'
-import { journey, profile } from '../content.ts'
+import { profile } from '../content.ts'
 import { canRun3D, isTouchDevice } from '../game/support.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../play.css'
 
 // three.js + Rapier live in this separate chunk, loaded after the page itself has rendered.
 const World = lazy(() => import('../game/World.tsx'))
+
+/** The same layout the world builds (pure data), for the journey strip. */
+const level = buildWorld(playableLegs)
 
 function Fallback({ reason, focus = false }: { reason: 'no-webgl' | 'save-data' | 'error'; focus?: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -48,7 +57,7 @@ function Fallback({ reason, focus = false }: { reason: 'no-webgl' | 'save-data' 
   )
 }
 
-function Stage() {
+function Stage({ moved }: { moved: boolean }) {
   const [area, setArea] = useState<HTMLDivElement | null>(null)
 
   // The site opens on the game: put keyboard focus in it so the arrow keys work straight away.
@@ -57,13 +66,20 @@ function Stage() {
     area?.focus({ preventScroll: true })
   }, [area])
 
-  return <Game area={area} setArea={setArea} />
+  return <Game area={area} setArea={setArea} moved={moved} />
 }
 
 /** Keys that open the checkpoint you are standing at. */
 const interactKeys = new Set(['Enter', 'NumpadEnter', 'KeyE'])
 
-function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HTMLDivElement | null) => void }) {
+interface GameProps {
+  area: HTMLDivElement | null
+  setArea: (el: HTMLDivElement | null) => void
+  /** The player has set off (hides the first-visit hint). */
+  moved: boolean
+}
+
+function Game({ area, setArea, moved }: GameProps) {
   const [shell, setShell] = useState<HTMLDivElement | null>(null)
   const [touch] = useState(isTouchDevice)
   const nearby = useStore(gameStore, (s) => s.nearby)
@@ -120,52 +136,31 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
             <p className="play-hint" aria-hidden="true">
               Click here or press Tab to get back into the game
             </p>
-            <Suspense fallback={<output className="play-loading">Loading the 3D world…</output>}>
+            <Suspense fallback={<PlayLoading />}>
               {area && <World keyTarget={area} />}
+              {/* Inside Suspense, so it appears with the world, not over the loading screen. */}
+              <FirstVisitHint touch={touch} moved={moved} />
             </Suspense>
           </div>
           <CountryToast country={country} />
           {touch && <TouchJoystick />}
-          <div className="play-prompt">
-            {/* Always rendered, so screen readers announce each new checkpoint. */}
-            <p aria-live="polite" className={nearbySegment || atKiosk ? undefined : 'visually-hidden'}>
-              {atKiosk && (
-                <>
-                  <strong>Ask me</strong> anything about {profile.name}.
-                  <span className="play-prompt-keys">
-                    {' '}
-                    Press <kbd>E</kbd> or <kbd>Enter</kbd> to chat
-                  </span>
-                </>
-              )}
-              {nearbySegment && (
-                <>
-                  <strong>{nearbySegment.label}</strong>
-                  <span className="play-prompt-keys">
-                    {' '}
-                    Press <kbd>E</kbd> or <kbd>Enter</kbd> to open
-                  </span>
-                </>
-              )}
-            </p>
-            {atKiosk && (
-              <button type="button" className="button button-small" aria-haspopup="dialog" onClick={openChat}>
-                Ask
-              </button>
-            )}
-            {nearbySegment && (
-              <button
-                type="button"
-                className="button button-small"
-                aria-label={`Open ${nearbySegment.label}`}
-                onClick={() => openCheckpoint(nearbySegment.id)}
-              >
-                Open
-              </button>
-            )}
-          </div>
+          <StopPrompt
+            segment={nearbySegment}
+            atKiosk={atKiosk}
+            onOpen={openCheckpoint}
+            onAsk={openChat}
+          />
         </div>
         <div className="play-toolbar">
+          <JourneyProgress
+            level={level}
+            segments={playableSegments}
+            current={nearby}
+            onTravel={(id) => {
+              travelTo(id)
+              area?.focus({ preventScroll: true })
+            }}
+          />
           <CountryStatus country={country} />
           <FastTravel segments={playableSegments} current={nearby} onTravel={travelTo} afterTravel={() => area} />
           <FullscreenButton target={shell} />
@@ -182,36 +177,24 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
 export default function Home() {
   usePageTitle()
   const [support] = useState(canRun3D)
+  const moved = useStore(gameStore, (s) => s.moved)
+  useEffect(() => {
+    if (moved) rememberMoved()
+  }, [moved])
 
   let stage
   let game = false
   if (!support.ok) {
     stage = <Fallback reason={support.reason} />
   } else {
-    stage = <Stage />
+    stage = <Stage moved={moved} />
     game = true
   }
 
   return (
     // With the game, it fills the whole window and the intro floats over it (see play.css).
     <div className={game ? 'play play-full' : 'play'}>
-      <div className="play-intro">
-        <img
-          className="play-photo"
-          src={`${import.meta.env.BASE_URL}${profile.photo.src}`}
-          alt={profile.photo.alt}
-          width={profile.photo.width}
-          height={profile.photo.height}
-        />
-        <div>
-          <h1>{profile.name}</h1>
-          <p className="play-headline">{profile.shortHeadline}</p>
-          <p>
-            Take a road trip through my career, {journey.map((l) => l.country).join(' → ')}. Prefer
-            reading? <Link to="/timeline">Career timeline</Link> · <Link to="/cv">CV</Link>
-          </p>
-        </div>
-      </div>
+      <PlayIntro collapsible={game} collapseNow={moved} />
 
       {stage}
 

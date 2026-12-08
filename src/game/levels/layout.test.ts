@@ -15,6 +15,7 @@ import {
   checkpointAt,
   KIOSK_REACH,
   countryAt,
+  journeyFraction,
   ROAD,
   roadBox,
   roadWalls,
@@ -196,5 +197,23 @@ describe('the Ask me kiosk', () => {
   it('is not a journey stop, and appears only when the first two stops are a normal distance apart', () => {
     expect(world.stops.some((s) => s.segmentId === ASK_KIOSK_ID)).toBe(false)
     expect(buildWorld([{ ...journey[0], segments: journey[0].segments.slice(0, 1) }]).kiosk).toBeNull()
+  })
+})
+
+describe('journeyFraction', () => {
+  const xs = world.stops.map((s) => s.x)
+  const last = xs.length - 1
+  it('is 0 at (and before) the first stop and 1 at (and past) the last', () => {
+    expect(journeyFraction(world, xs[0] - 10)).toBe(0)
+    expect(journeyFraction(world, xs[0])).toBe(0)
+    expect(journeyFraction(world, xs[last])).toBe(1)
+    expect(journeyFraction(world, xs[last] + 10)).toBe(1)
+  })
+  it('puts every stop at an even step, so the dots line up with the stop buttons', () => {
+    xs.forEach((x, i) => expect(journeyFraction(world, x)).toBeCloseTo(i / last))
+  })
+  it('grows steadily between two stops', () => {
+    const mid = (xs[1] + xs[2]) / 2
+    expect(journeyFraction(world, mid)).toBeCloseTo(1.5 / last)
   })
 })
