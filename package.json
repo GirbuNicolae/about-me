@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "lhci": "lhci autorun",
-    "check": "npm run lint && npm test && npm run build"
+    "check": "npm run lint && npm test && npm run build",
+    "models": "node scripts/build-car-models.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.196",
