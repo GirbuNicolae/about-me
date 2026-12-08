@@ -13,6 +13,7 @@ import { type Quality, qualitySettings } from './quality.ts'
 import { RenderStats } from './RenderStats.tsx'
 import { prefersReducedMotion } from './support.ts'
 import { Sun } from './Sun.tsx'
+import { startLoadingModels } from './vehicles/modelLoader.ts'
 import { Walker } from './player/Walker.tsx'
 
 function useTabVisible() {
@@ -42,6 +43,8 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
   }
   // Leaving Home ends the game: the next visit starts fresh at the start island.
   useEffect(() => resetGame, [])
+  // The detailed car models download after the world is playable; until then the simple cars stand in.
+  useEffect(() => startLoadingModels(), [])
 
   return (
     <KeyboardControls map={keyMap} domElement={keyTarget}>

@@ -63,6 +63,8 @@ declare global {
       quality: () => Quality
       /** Draw calls and triangles of the last rendered frame. */
       renderInfo: () => RenderInfo
+      /** Cars whose detailed model has arrived (set by modelLoader). */
+      modelsReady?: () => string[]
     }
   }
 }

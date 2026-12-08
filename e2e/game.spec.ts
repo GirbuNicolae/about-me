@@ -316,6 +316,17 @@ test.describe('motion and quality', () => {
     expect(errors).toEqual([])
   })
 
+  test('starts with the simple cars and downloads the detailed ones only once the game is playable', async ({ page }) => {
+    const glb: { url: string; at: number }[] = []
+    page.on('request', (r) => r.url().endsWith('.glb') && glb.push({ url: r.url(), at: Date.now() }))
+    const { errors } = await openGame(page)
+    const playableAt = Date.now()
+    expect(glb.filter((r) => r.at < playableAt)).toEqual([])
+    await expect.poll(() => page.evaluate(() => window.__aboutMeGame?.modelsReady?.().length ?? 0), { timeout: 20_000 }).toBe(5)
+    expect(glb).toHaveLength(5)
+    expect(errors).toEqual([])
+  })
+
   test('draws the scene within its budget, at a reported quality', async ({ page }) => {
     await openGame(page)
     await page.waitForTimeout(1500)
