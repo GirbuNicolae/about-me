@@ -6,12 +6,14 @@ import { carShapes } from '../vehicles/shapes.ts'
 import { playableSegments } from './built.ts'
 import {
   arrivalPoint,
+  ASK_KIOSK_ID,
   BORDER_SPACING,
   buildingPosition,
   buildWorld,
   CHANGE_OFFSET,
   CHECKPOINT_REACH,
   checkpointAt,
+  KIOSK_REACH,
   countryAt,
   ROAD,
   roadBox,
@@ -76,10 +78,11 @@ describe('bus stops', () => {
   })
 
   it('finds the stop the player is at, and none in between', () => {
-    const [a, b] = world.stops
+    const [a, b, c] = world.stops
     expect(checkpointAt(world, [a.x, 1, 0])).toBe(a.segmentId)
     expect(checkpointAt(world, [b.x + STOP_REACH - 0.1, 0.9, 2])).toBe(b.segmentId)
-    expect(checkpointAt(world, [(a.x + b.x) / 2, 1, 0])).toBeNull()
+    // (Halfway between the first two is the kiosk, see below.)
+    expect(checkpointAt(world, [(b.x + c.x) / 2, 1, 0])).toBeNull()
     expect(checkpointAt(world, [a.x, CHECKPOINT_REACH + 1, 0])).toBeNull()
   })
 
@@ -170,5 +173,28 @@ describe('the buildings behind the stops', () => {
     expect(company('planeo')).not.toBe(company('indrivo-frontend'))
     const amdaris = world.stops.filter((s) => s.company === company('amdaris-start'))
     expect(amdaris.map((s) => s.building.floors)).toEqual([3, 4, 5])
+  })
+})
+
+describe('the Ask me kiosk', () => {
+  const [a, b] = world.stops
+  const kiosk = world.kiosk!
+
+  it('stands halfway between the first two stops, so you pass it right after the start', () => {
+    expect(kiosk.x).toBe((a.x + b.x) / 2)
+    expect(KIOSK_REACH).toBeGreaterThan(1)
+  })
+
+  it('is what you are at between the two stops, and never takes over a stop', () => {
+    expect(checkpointAt(world, [kiosk.x, 1, 0])).toBe(ASK_KIOSK_ID)
+    expect(checkpointAt(world, [kiosk.x - KIOSK_REACH + 0.1, 1, -2])).toBe(ASK_KIOSK_ID)
+    expect(checkpointAt(world, [a.x + STOP_REACH, 1, 0])).toBe(a.segmentId)
+    expect(checkpointAt(world, [b.x - STOP_REACH, 1, 0])).toBe(b.segmentId)
+    for (let x = a.x; x <= b.x; x += 0.25) expect(checkpointAt(world, [x, 1, 0]), `x = ${x}`).not.toBeNull()
+  })
+
+  it('is not a journey stop, and appears only when the first two stops are a normal distance apart', () => {
+    expect(world.stops.some((s) => s.segmentId === ASK_KIOSK_ID)).toBe(false)
+    expect(buildWorld([{ ...journey[0], segments: journey[0].segments.slice(0, 1) }]).kiosk).toBeNull()
   })
 })

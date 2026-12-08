@@ -319,43 +319,55 @@ export const contact = {
 }
 
 /** Pre-written answers for the chat preview (used until the AI backend exists). Facts only from the profile. */
-export const chatFaq: { question: string; answer: string }[] = [
+export const chatFaq: { question: string; answer: string; keywords: string[] }[] = [
   {
     question: 'What does Nicolae do?',
+    keywords: ['job', 'role', 'work', 'works', 'who', 'position', 'currently', 'title'],
     answer:
       'Nicolae is a Senior Frontend Engineer working with React and TypeScript, and the co-founder of Impact Academies Bruxelles, an IT school for kids in Brussels.',
   },
   {
     question: 'How much experience does he have?',
+    keywords: ['experience', 'years', 'senior', 'long', 'career'],
     answer:
       'About 10 years of building and shipping web products: Drupal and Vue.js first, then senior React and TypeScript work and technical leadership.',
   },
   {
     question: 'What is his tech stack?',
+    keywords: ['stack', 'tech', 'technologies', 'skills', 'react', 'typescript', 'languages', 'tools', 'frameworks', 'graphql', 'vue'],
     answer:
       'React, TypeScript and GraphQL day to day, with Jest and React Testing Library for tests. Earlier work used Vue.js, Nuxt and Drupal. He also works with Claude Code, Cursor, MCPs and subagents.',
   },
   {
     question: 'Has he led teams?',
+    keywords: ['lead', 'led', 'leader', 'leadership', 'team', 'teams', 'manage', 'managed', 'manager', 'mentor'],
     answer:
       'Yes. At Amdaris he led a 4-person frontend group in a cross-functional team of up to 12: estimations, delivery, daily priorities, final code review, and standing in for the project manager. At Impact Academies he hires and manages three teachers.',
   },
   {
     question: 'What has he done with AI?',
+    keywords: ['ai', 'claude', 'agentic', 'agents', 'llm', 'cursor', 'mcp', 'automation'],
     answer:
       "He moved from AI-assisted coding to agentic engineering: custom Claude Code skills, managing subagents and context, and a package for his company's internal AI tool that takes a Jira ticket all the way to a pull request.",
   },
   {
     question: 'Where is he based?',
+    keywords: ['where', 'based', 'live', 'location', 'located', 'city', 'country', 'brussels', 'belgium', 'relocate', 'remote'],
     answer: 'Brussels, Belgium. Before that he worked in Timișoara, Romania, and Chișinău, Moldova.',
   },
   {
     question: 'What kind of products has he built?',
+    keywords: ['products', 'built', 'build', 'projects', 'clients', 'industries', 'portfolio', 'shipped'],
     answer:
       'Enterprise data products for banks and regulated companies (Collibra Data Marketplace), a recruitment CRM rolled out to offices in 31 countries (Amdaris), live casino games (Jivy Group) and e-commerce (planeo).',
   },
   {
     question: 'How can I contact him?',
+    keywords: ['contact', 'email', 'reach', 'hire', 'linkedin', 'phone', 'message', 'touch'],
     answer: 'Open the CV page and select "Show email", or reach him on LinkedIn.',
   },
 ]
+
+/** The preview chat's answer when no pre-written answer matches: it never guesses. */
+export const chatFallback =
+  "I only have a few pre-written answers in this preview, so I can't answer that one. Try one of the suggested questions, or read the CV for the full story."

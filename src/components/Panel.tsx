@@ -7,6 +7,8 @@ interface PanelProps {
   children: ReactNode
   /** Where focus goes after closing; defaults to whatever opened the panel. */
   returnFocus?: () => HTMLElement | null | undefined
+  /** 'dialog' (default): centred. 'drawer': docked to the right, full height (full width on phones). */
+  variant?: 'dialog' | 'drawer'
 }
 
 /**
@@ -14,7 +16,7 @@ interface PanelProps {
  * Native <dialog> + showModal(): the page behind becomes inert (focus can't leave), Esc closes it,
  * and focus returns to whatever opened it.
  */
-export function Panel({ open, title, onClose, children, returnFocus }: PanelProps) {
+export function Panel({ open, title, onClose, children, returnFocus, variant = 'dialog' }: PanelProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLElement | null>(null)
   const titleId = useId()
@@ -46,7 +48,7 @@ export function Panel({ open, title, onClose, children, returnFocus }: PanelProp
   return (
     <dialog
       ref={ref}
-      className="panel"
+      className={variant === 'drawer' ? 'panel panel-drawer' : 'panel'}
       aria-labelledby={titleId}
       onClose={() => {
         // The browser can close a dialog without a cancelable `cancel` event (e.g. Chrome's close-watcher

@@ -23,6 +23,7 @@ is in `docs/website-plan.md`. Read it before starting a step.
 4. **Performance:** the 3D world (three, @react-three/*) is loaded with `React.lazy`, never imported from the initial bundle.
    Budgets are enforced by `scripts/check-bundle.mjs` in three tiers: first paint ≤ 150 KB gzip, playable 3D (lazy JS)
    ≤ 1.5 MB gzip, full 3D (plus the detailed car models, raw, loaded after the game is playable) ≤ 2.5 MB. Cap DPR at 1.5.
+   The chat (with the AI SDK) is lazy too, in its own `Chat*` chunk, ≤ 100 KB gzip.
 5. **Cars:** low-poly models with the right body style and colour, shown only as models on the road: no text about cars
    anywhere (no labels, status, toasts, or car lines in the timeline, panels or CV). No manufacturer logos.
 6. **AI chat:** the frontend talks to `VITE_CHAT_API_URL` using the AI SDK UI message stream protocol (contract in

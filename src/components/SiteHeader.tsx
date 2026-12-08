@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router'
 import { profile } from '../content.ts'
+import { AskButton } from './AskButton.tsx'
 import { SkipLinks } from './SkipLinks.tsx'
 
 const links = [
@@ -16,6 +17,8 @@ export function SiteHeader() {
       <Link className="site-name" to="/">
         {profile.name}
       </Link>
+      {/* Next to the name, so on phones it shares the first row and the links keep the second. */}
+      <AskButton />
       <nav aria-label="Main">
         <ul className="site-nav" role="list">
           {links.map((l) => (

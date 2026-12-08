@@ -1,7 +1,8 @@
 // Fails the build when a download tier grows past its budget (see "Performance" in docs/website-plan.md):
 //   1. first paint: the JS index.html loads;
 //   2. playable 3D: the lazy JS the world needs before you can play (the simple cars need no download);
-//   3. full 3D: playable 3D plus the detailed car models, which load afterwards while you play.
+//   3. full 3D: playable 3D plus the detailed car models, which load afterwards while you play;
+// and, apart from the 3D, the chat: its lazy chunk (with the AI SDK), loaded when the chat first opens.
 import { readFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
@@ -10,6 +11,7 @@ const INITIAL_BUDGET_KB = 150 // 1. gzip, scripts referenced by index.html
 const PLAYABLE_3D_BUDGET_KB = 1500 // 2. gzip, every lazy JS chunk
 const FULL_3D_BUDGET_KB = 2500 // 3. lazy JS (gzip) + car models (raw: GitHub Pages may not compress .glb)
 const MODELS_BUDGET_KB = 1000 // raw, all detailed car .glb files together
+const CHAT_BUDGET_KB = 100 // gzip, the chat's lazy chunks (named Chat*)
 
 const dist = 'dist'
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -18,7 +20,12 @@ const assets = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js')
 
 const initial = assets.filter((f) => html.includes(f)).reduce((kb, f) => kb + gz(join(dist, 'assets', f)), 0)
 
-const lazy = assets.filter((f) => !html.includes(f)).map((f) => [f, gz(join(dist, 'assets', f))]).sort((a, b) => b[1] - a[1])
+const isChat = (f) => f.startsWith('Chat')
+const chatKb = assets.filter((f) => !html.includes(f) && isChat(f)).reduce((kb, f) => kb + gz(join(dist, 'assets', f)), 0)
+const lazy = assets
+  .filter((f) => !html.includes(f) && !isChat(f))
+  .map((f) => [f, gz(join(dist, 'assets', f))])
+  .sort((a, b) => b[1] - a[1])
 if (lazy.length) console.log(`Largest lazy chunk: ${lazy[0][0]} ${lazy[0][1].toFixed(1)} KB gzip`)
 console.log(`First paint: ${initial.toFixed(1)} KB / ${INITIAL_BUDGET_KB} KB gzip`)
 const modelsDir = join(dist, 'models')
@@ -29,6 +36,15 @@ const lazyKb = lazy.reduce((kb, [, size]) => kb + size, 0)
 const full3d = lazyKb + modelsKb
 console.log(`Playable 3D: ${lazyKb.toFixed(1)} KB / ${PLAYABLE_3D_BUDGET_KB} KB gzip`)
 console.log(`Full 3D: ${full3d.toFixed(1)} KB / ${FULL_3D_BUDGET_KB} KB (+ detailed models ${modelsKb.toFixed(1)} KB raw, loaded later)`)
+console.log(`Chat: ${chatKb.toFixed(1)} KB / ${CHAT_BUDGET_KB} KB gzip (loaded when the chat first opens)`)
+if (chatKb === 0) {
+  console.error('No Chat* chunk found: the chat must stay lazy (React.lazy in ChatDialog.tsx).')
+  process.exit(1)
+}
+if (chatKb > CHAT_BUDGET_KB) {
+  console.error('The chat downloads too much. Keep the AI SDK in its lazy chunk.')
+  process.exit(1)
+}
 if (lazyKb > PLAYABLE_3D_BUDGET_KB) {
   console.error('The 3D world needs too much before it is playable. Lazy-load more of it.')
   process.exit(1)

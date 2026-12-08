@@ -77,15 +77,19 @@ dates, location, highlights), education and skills. The same file is the knowled
   section nav carry the same content, so nobody needs to play.
 
 ## AI chat ("Ask about Nicolae")
-- **UI:** a floating "Ask me" button opens a chat drawer. In the game, an "Ask me" info kiosk stands beside the first bus stop; standing there, E/Enter or the Open button opens the chat.
-  Built with `@ai-sdk/react` `useChat`, so it speaks the **AI SDK UI message stream protocol** and the future backend
-  plugs straight in.
+- **UI:** an **"Ask me" button in the site header** (every page) opens the chat as a drawer docked on the right (full
+  width on phones). In the game, an "Ask me" info kiosk stands halfway between the first two bus stops; standing there,
+  E/Enter or the Ask button opens the chat. Built with `@ai-sdk/react` `useChat` (one `Chat` for the whole visit, in
+  `src/chat/conversation.ts`), so it speaks the **AI SDK UI message stream protocol** and the future backend plugs
+  straight in. The conversation code is lazy-loaded the first time the chat opens (its own `Chat*` chunk, ≤ 100 KB
+  gzip), so first paint doesn't grow.
 - **Contract (for the later backend):** `POST ${VITE_CHAT_API_URL}/chat`, body `{ messages: UIMessage[] }`, streamed response
   in AI SDK UI message stream format (SSE). The backend will ground its answers in `content.ts` and the LinkedIn text, refuse
   off-topic or private questions, and say "I don't know" rather than guess. It is documented in `docs/chat-api.md`.
 - **Until the backend exists:** if `VITE_CHAT_API_URL` is unset, a **mock transport** streams canned answers token by token
-  from a small FAQ in `content.ts` (role, stack, availability, location, contact). This keeps the UI and tests real,
-  and a banner says "Preview: answers are pre-written".
+  from a small FAQ in `content.ts` (`chatFaq`, matched by keywords; anything else gets `chatFallback`, which says it
+  can't answer rather than guessing). This keeps the UI and tests real,
+  and a notice says "Preview: answers are pre-written".
 - **Accessibility:**
   - Messages sit in an `aria-live="polite"` log, which announces each finished message rather than every token.
   - The input is labelled, Enter sends, and Esc closes.
@@ -239,6 +243,11 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    so it costs one draw call (about 90 calls measured at worst, budget 150).
 9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game "Ask me" info kiosk beside the
    first bus stop (E/Enter or Open opens the chat), `docs/chat-api.md`, e2e test.
+   Done with these decisions: the chat opens from an **"Ask me" button in the header** (not a floating button, which
+   would cover the game's toolbar and joystick) and from the **kiosk halfway between the first two stops**
+   (`ASK_KIOSK_ID` in the layout). It is a drawer built on `Panel` (`variant="drawer"`). Answers stream visually;
+   screen readers hear each finished answer once, from a separate live region. Suggested questions, a Stop button and
+   a labelled question box; the conversation stays when the chat is closed and reopened.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 
 Later:

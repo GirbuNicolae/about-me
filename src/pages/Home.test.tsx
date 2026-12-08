@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { profile } from '../content.ts'
 import { playableSegments } from '../game/levels/built.ts'
 import { gameStore, resetGame } from '../game/store.ts'
+import { ASK_KIOSK_ID } from '../game/levels/layout.ts'
+import { chatStore, closeChat } from '../chat/store.ts'
 import { axeViolations } from '../test/axe.ts'
 
 const support = vi.hoisted(() => ({
@@ -41,6 +43,7 @@ beforeEach(() => {
   support.isTouchDevice.mockReturnValue(false)
   world.fail = false
   resetGame()
+  closeChat()
 })
 
 describe('Home (the 3D road trip)', () => {
@@ -220,5 +223,21 @@ describe('Home (the 3D road trip)', () => {
     renderHome()
     const controls = screen.getByRole('region', { name: 'Controls' })
     expect(within(controls).getAllByRole('listitem').length).toBeGreaterThanOrEqual(6)
+  })
+
+  it('at the Ask me kiosk, says so and opens the chat with Enter or the Ask button', async () => {
+    const user = userEvent.setup()
+    const { container } = renderHome()
+    await within(gameArea()).findByTestId('world')
+    act(() => gameStore.setState({ nearby: ASK_KIOSK_ID }))
+    expect(screen.getByText(/anything about/)).toHaveTextContent(`Ask me anything about ${profile.name}`)
+    expect(screen.queryByRole('button', { name: /^Open / })).not.toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+    gameArea().focus()
+    await user.keyboard('{Enter}')
+    expect(chatStore.getState().open).toBe(true)
+    act(() => closeChat())
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(chatStore.getState().open).toBe(true)
   })
 })

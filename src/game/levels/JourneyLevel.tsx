@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import { checkpoints, type Country, journey } from '../../content.ts'
 import { welcomeText } from '../../components/countryText.ts'
 import { Building } from './Building.tsx'
+import { Kiosk } from './Kiosk.tsx'
 import {
   type Border,
   type BusStop,
@@ -243,6 +244,7 @@ export function JourneyLevel({ level }: { level: Level }) {
       {level.stops.map((stop) => (
         <Building key={stop.segmentId} stop={stop} />
       ))}
+      {level.kiosk && <Kiosk kiosk={level.kiosk} />}
       {level.borders.map((border) => (
         <BorderGate key={border.x} border={border} />
       ))}
