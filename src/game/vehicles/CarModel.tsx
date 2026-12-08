@@ -1,9 +1,8 @@
-import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
-import { Billboard, Text, useGLTF } from '@react-three/drei'
+import { useGLTF } from '@react-three/drei'
 import { Component, type ReactNode, Suspense, useMemo } from 'react'
 import type { Mesh } from 'three'
 import { vehicles } from '../../content.ts'
-import { carHeight, type CarId, carShapes } from './shapes.ts'
+import { type CarId, carShapes } from './shapes.ts'
 
 const GLASS = '#1f2937'
 const TYRE = '#111111'
@@ -43,12 +42,9 @@ function GltfCar({ id }: { id: CarId }) {
 
 /**
  * A low-poly car standing on y = 0, facing +z: the generated .glb model, with the box-and-cylinder version
- * shown while it loads (or if it can't). It carries a floating label with its model name (and never a
- * manufacturer logo).
+ * shown while it loads (or if it can't). No text on or above it, and never a manufacturer logo.
  */
-export function CarModel({ id, label = true }: { id: CarId; label?: boolean }) {
-  const shape = carShapes[id]
-  const vehicle = vehicles[id]
+export function CarModel({ id }: { id: CarId }) {
   const fallback = <PrimitiveCar id={id} />
   return (
     <group>
@@ -57,28 +53,11 @@ export function CarModel({ id, label = true }: { id: CarId; label?: boolean }) {
           <GltfCar id={id} />
         </Suspense>
       </ModelBoundary>
-      {label && (
-        <Suspense fallback={null}>
-          <Billboard position={[0, carHeight(shape) + 0.45, 0]}>
-            <Text
-              font={interBold}
-              fontSize={0.32}
-              anchorX="center"
-              anchorY="middle"
-              color="#ffffff"
-              outlineWidth={0.04}
-              outlineColor="#0f172a"
-            >
-              {`${vehicle.model} ${vehicle.year ?? ''}`.trim()}
-            </Text>
-          </Billboard>
-        </Suspense>
-      )}
     </group>
   )
 }
 
-/** Fetch every car up front (the 3D chunk is already lazy), so a garage-pad swap shows the model at once. */
+/** Fetch every car up front (the 3D chunk is already lazy), so a car swap shows the model at once. */
 for (const id of Object.keys(carShapes) as CarId[]) useGLTF.preload(carModelUrl(id), false)
 
 /** The same car built from boxes and cylinders: no download needed. */

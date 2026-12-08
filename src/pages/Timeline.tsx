@@ -1,14 +1,10 @@
 import { useState } from 'react'
 import { CheckpointDetails } from '../components/CheckpointDetails.tsx'
 import { Panel } from '../components/Panel.tsx'
-import { vehicleName } from '../components/vehicleName.ts'
-import { checkpoints, type JourneySegment, jobById, journey, vehicles } from '../content.ts'
+import { type JourneySegment, jobById, journey } from '../content.ts'
 import { formatRange } from '../lib/dates.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../timeline.css'
-
-/** Checkpoint ids where the vehicle differs from the previous stop. */
-const newRideIds = new Set(checkpoints.filter((c, i) => i > 0 && c.vehicle !== checkpoints[i - 1].vehicle).map((c) => c.id))
 
 export default function Timeline() {
   usePageTitle('Career timeline')
@@ -18,7 +14,7 @@ export default function Timeline() {
     <div className="timeline">
       <h1>Career timeline</h1>
       <p className="timeline-intro">
-        My career as a road trip: every stop on the way, and the car I was driving at the time. (The 3D version of this trip is coming soon.)
+        My career as a road trip: every stop on the way, country by country. (The same trip in 3D is on the home page.)
       </p>
 
       {journey.map((leg) => (
@@ -30,7 +26,6 @@ export default function Timeline() {
           <ol className="timeline-stops" role="list">
             {leg.segments.map((segment) => {
               const job = segment.jobId ? jobById(segment.jobId) : undefined
-              const newRide = newRideIds.has(segment.id)
               return (
                 <li key={segment.id} className="timeline-stop">
                   <h3>{segment.label}</h3>
@@ -39,10 +34,6 @@ export default function Timeline() {
                       {job.role} · {formatRange(job.start, job.end)}
                     </p>
                   )}
-                  <p className="timeline-ride">
-                    {newRide ? <strong>New ride: </strong> : 'Ride: '}
-                    {vehicleName(vehicles[segment.vehicle])}
-                  </p>
                   <button
                     type="button"
                     className="button button-small"

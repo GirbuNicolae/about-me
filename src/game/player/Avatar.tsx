@@ -7,12 +7,13 @@ import { CarModel } from '../vehicles/CarModel.tsx'
 import { Person } from './Person.tsx'
 import { swapScale } from './swap.ts'
 
-/** How long the garage-pad swap "pop" lasts (s). */
+/** How long the walker-to-car swap "pop" lasts (s). */
 const SWAP_TIME = 0.45
 
 /**
- * What the player looks like: the walking man (animated by `speed`, m/s), or the current car. Positioned around the physics capsule's
- * centre, so `feetY` is where the ground is. A ride change plays a short pop-and-spin (not with reduced motion).
+ * What the player looks like: the walking man (animated by `speed`, m/s), or the current car. Positioned around the
+ * physics capsule's centre, so `feetY` is where the ground is. A change of vehicle plays a short pop-and-spin (not with
+ * reduced motion).
  */
 export function Avatar({ vehicle, feetY, speed }: { vehicle: VehicleId; feetY: number; speed: RefObject<number> }) {
   const group = useRef<Group>(null)

@@ -2,7 +2,7 @@
 //
 // Every car is made from simple geometry (an extruded side profile, a narrower cabin, glass slabs, wheels, lights,
 // trim), sized to the body-style proportions in src/game/vehicles/shapes.ts and painted with the colour from
-// `vehicles` in src/content.ts, so the game's physics, labels and timeline keep matching. There are no manufacturer
+// `vehicles` in src/content.ts, so the game's physics and paint keep matching. There are no manufacturer
 // logos, badges or lettering anywhere: plates are blank and grilles are plain patterns.
 //
 // Parts are merged per material, so each car is a handful of meshes named after their material

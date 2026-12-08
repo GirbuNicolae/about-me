@@ -51,6 +51,8 @@ export interface JourneySegment {
 export interface Leg {
   country: Country
   flag: string
+  /** The flag's three vertical stripes, left to right (border gates and island signs in the 3D world). */
+  flagColours: [string, string, string]
   segments: JourneySegment[]
 }
 
@@ -257,6 +259,7 @@ export const journey: Leg[] = [
   {
     country: 'Moldova',
     flag: '🇲🇩',
+    flagColours: ['#0046ae', '#ffd200', '#cc092f'],
     segments: [
       { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk' },
       { id: 'indrivo-drupal', kind: 'job', jobId: 'indrivo-drupal', vehicle: 'walk', from: '2017-04', label: 'INDRIVO: Drupal developer' },
@@ -268,6 +271,7 @@ export const journey: Leg[] = [
   {
     country: 'Romania',
     flag: '🇷🇴',
+    flagColours: ['#002b7f', '#fcd116', '#ce1126'],
     segments: [
       { id: 'amdaris-start', kind: 'job', jobId: 'amdaris', vehicle: 'megane-sw-2010', from: '2021-10', label: 'Amdaris' },
       { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School' },
@@ -278,6 +282,7 @@ export const journey: Leg[] = [
   {
     country: 'Belgium',
     flag: '🇧🇪',
+    flagColours: ['#000000', '#fdda24', '#ef3340'],
     segments: [
       { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra' },
       { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now' },
