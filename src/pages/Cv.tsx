@@ -34,17 +34,20 @@ export default function Cv() {
         </button>
       </div>
 
-      {/* Once the header (with its Print button) has scrolled away, a slim bar keeps the actions at hand. */}
+      {/* Once the header (with its Print button) has scrolled away, a slim bar keeps the actions at hand. It takes
+          no room in the page (drawn over it), so showing it never moves the header back into view. */}
       <div className="cv-sticky" hidden={!pastHeader}>
-        <span className="cv-sticky-name" aria-hidden="true">
-          {profile.name}
-        </span>
-        <button type="button" className="button button-small" onClick={() => window.print()}>
-          Print / Save as PDF
-        </button>
-        <button type="button" className="button button-small" aria-haspopup="dialog" onClick={openChat}>
-          Ask me
-        </button>
+        <div className="cv-sticky-bar">
+          <span className="cv-sticky-name" aria-hidden="true">
+            {profile.name}
+          </span>
+          <button type="button" className="button button-small" onClick={() => window.print()}>
+            Print / Save as PDF
+          </button>
+          <button type="button" className="button button-small" aria-haspopup="dialog" onClick={openChat}>
+            Ask me
+          </button>
+        </div>
       </div>
 
       <header className="cv-header" ref={header}>

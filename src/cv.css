@@ -41,23 +41,27 @@
   font-size: 0.95rem;
 }
 
-/* Slim bar along the top once the header has scrolled away */
-.cv-sticky {
-  position: sticky;
+/* Slim bar along the top once the header has scrolled away: a sticky element of no height, with the bar drawn below
+   it over the content, so it never shifts the page. */
+.cv-sticky { position: sticky; top: 0; z-index: 3; height: 0; }
+.cv-sticky-bar {
+  position: absolute;
   top: 0;
-  z-index: 3;
+  left: -0.75rem;
+  right: -0.75rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
   align-items: center;
   justify-content: flex-end;
-  margin: 0 -0.75rem;
   padding: 0.4rem 0.75rem;
   border-radius: 0 0 0.75rem 0.75rem;
   background: var(--bg);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
 }
 .cv-sticky[hidden] { display: none; }
+/* Keep what gets keyboard focus clear of the bar (WCAG 2.4.11). */
+html:has(.cv-sticky:not([hidden])) { scroll-padding-top: 4.5rem; }
 .cv-sticky-name { margin-right: auto; font-weight: 700; }
 .cv-sticky .button { min-height: 44px; }
 @media (max-width: 30rem) {
