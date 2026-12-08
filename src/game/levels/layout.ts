@@ -1,10 +1,10 @@
-import type { Country, Leg, VehicleId } from '../../content.ts'
+import { type Building, type Country, jobById, type Leg, type VehicleId } from '../../content.ts'
 
 export type Vec3 = [number, number, number]
 
 /**
  * A bus stop: one per journey segment, along the road. The shelter (with the stop's name) stands beside the
- * road; each stop will get its own building behind it in a later step.
+ * road, and the stop's building behind it.
  */
 export interface BusStop {
   segmentId: string
@@ -16,6 +16,12 @@ export interface BusStop {
   /** The country it is in, and its place in that country (for the flag-colour accents). */
   country: Country
   indexInCountry: number
+  /** The building behind the shelter. */
+  building: Building
+  /** The same for every stop of one company (so its building keeps its colours): the company, else the segment id. */
+  company: string
+  /** The country's flag colours. */
+  flag: readonly [string, string, string]
 }
 
 /** A border on the road between two countries: crossing x enters `country`. */
@@ -67,6 +73,12 @@ export const STOP_REACH = 4
 export const CHECKPOINT_REACH = 3
 /** The vehicle changes this far before the stop, so arriving at the stop (fast travel) is past it. */
 export const CHANGE_OFFSET = 2.5
+/** The shelter stands just behind the far kerb (z < 0); its back is about 0.7 behind this. */
+export const SHELTER_Z = -(ROAD.width / 2 + 1.4)
+/** The front of each stop's building, behind the shelter. */
+export const BUILDING_FRONT_Z = SHELTER_Z - 1.2
+/** The grass along the road reaches this far either side of its centre line. */
+export const VERGE_HALF_DEPTH = 14
 /** Height of the invisible walls along both kerbs and across both ends: well above the highest jump. */
 export const WALL_HEIGHT = 4
 /** The grass along the road reaches this far past a country's first and last stops. */
@@ -96,6 +108,9 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
         vehicle: segment.vehicle,
         country: leg.country,
         indexInCountry: i,
+        building: segment.building,
+        company: (segment.jobId && jobById(segment.jobId)?.company) || segment.id,
+        flag: leg.flagColours,
       })
       if (previous && previous !== segment.vehicle) {
         vehicleChanges.push({ segmentId: segment.id, x: x - CHANGE_OFFSET, vehicle: segment.vehicle, previous })
@@ -120,6 +135,20 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
     spawn: [first - 2, 1.5, 0],
   }
 }
+
+/**
+ * Where a stop's building stands: centred on the stop along the road, its front at BUILDING_FRONT_Z, on the grass.
+ * `depth` is the building's footprint depth (see BUILDING_FOOTPRINT in buildings.ts).
+ */
+export function buildingPosition(stop: BusStop, depth: number): Vec3 {
+  return [stop.x, GRASS_TOP, BUILDING_FRONT_Z - depth / 2]
+}
+
+/** A stop's accent colour (the shelter's stripe, the building's canopy): its country's flag colours in turn. */
+export const stopAccent = (stop: BusStop) => stop.flag[stop.indexInCountry % 3]
+
+/** The top of the grass: a little below the road, so the two never share a plane. */
+export const GRASS_TOP = -0.05
 
 /** One country on its own (used by tests). */
 export const buildLevel = (leg: Leg, startX = 0) => buildWorld([leg], startX)

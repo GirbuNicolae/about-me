@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { type Building, type BuildingKind, journey } from '../../content.ts'
+import { BUILDING_FOOTPRINT, buildingGeometry, buildingParts, type BuildingStyle } from './buildings.ts'
+
+const style: BuildingStyle = { seed: 'test', flag: ['#0046ae', '#ffd200', '#cc092f'], accent: '#ffd200' }
+const kinds: BuildingKind[] = ['home', 'office', 'studio', 'school', 'post']
+const samples: Building[] = [
+  ...kinds.map((kind) => ({ kind })),
+  ...[1, 2, 3, 4, 5, 6].flatMap((floors) => [
+    { kind: 'office' as const, floors },
+    { kind: 'office' as const, floors, glass: true },
+  ]),
+  ...journey.flatMap((leg) => leg.segments.map((s) => s.building)),
+]
+
+describe('bus stop buildings', () => {
+  for (const building of samples) {
+    describe(JSON.stringify(building), () => {
+      const geometry = buildingGeometry(building, style)
+      const box = geometry.boundingBox!
+
+      it('stands on the ground and fits its footprint, front on the front edge', () => {
+        expect(box.min.y).toBeCloseTo(0, 5)
+        expect(box.max.x - box.min.x).toBeLessThanOrEqual(BUILDING_FOOTPRINT.width)
+        expect(box.min.x).toBeGreaterThanOrEqual(-BUILDING_FOOTPRINT.width / 2)
+        expect(box.max.x).toBeLessThanOrEqual(BUILDING_FOOTPRINT.width / 2)
+        expect(box.max.z).toBeCloseTo(BUILDING_FOOTPRINT.depth / 2, 5)
+        expect(box.min.z).toBeGreaterThanOrEqual(-BUILDING_FOOTPRINT.depth / 2)
+      })
+
+      it('is one cheap geometry with its colours in it (one draw call, no textures)', () => {
+        expect(geometry.getAttribute('position')).toBeDefined()
+        expect(geometry.getAttribute('normal')).toBeDefined()
+        expect(geometry.getAttribute('color').count).toBe(geometry.getAttribute('position').count)
+        expect(geometry.getAttribute('uv')).toBeUndefined()
+        expect(geometry.groups).toEqual([])
+        expect(geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(400)
+      })
+    })
+  }
+
+  it('grows with the floors, and the same building is built once', () => {
+    const height = (floors: number) => buildingGeometry({ kind: 'office', floors }, style).boundingBox!.max.y
+    expect(height(5)).toBeGreaterThan(height(3))
+    expect(buildingGeometry({ kind: 'school' }, style)).toBe(buildingGeometry({ kind: 'school' }, style))
+  })
+
+  it("uses the stop's accent and, at a school, the whole flag", () => {
+    const colours = (b: Building) => buildingParts(b, style).map((p) => p.colour)
+    for (const kind of kinds) expect(colours({ kind }), kind).toContain(style.accent)
+    expect(colours({ kind: 'school' })).toEqual(expect.arrayContaining([...style.flag]))
+  })
+
+  it('keeps the same walls for the same company', () => {
+    const walls = (seed: string) => buildingParts({ kind: 'office', floors: 3 }, { ...style, seed })[0].colour
+    expect(walls('amdaris')).toBe(walls('amdaris'))
+  })
+})
