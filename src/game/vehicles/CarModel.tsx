@@ -1,36 +1,57 @@
-import { useMemo } from 'react'
-import type { Group, Mesh } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { type RefObject, useMemo, useRef } from 'react'
+import type { Group, Mesh, Object3D } from 'three'
 import { useStore } from 'zustand'
 import { carVariant, modelStore } from './modelLoader.ts'
 import { vehicles } from '../../content.ts'
-import { type CarId, carShapes } from './shapes.ts'
+import { type CarId, carShapes, wheelSpin } from './shapes.ts'
 
 const GLASS = '#1f2937'
 const TYRE = '#111111'
+const SPOKE = '#9ca3af'
 
 /**
  * A low-poly car standing on y = 0, facing +z. It starts as the simple box-and-cylinder car and becomes the
  * detailed .glb model once that has downloaded (see modelLoader.ts). No text on or above it, and never a
  * manufacturer logo.
  */
-export function CarModel({ id }: { id: CarId }) {
+export function CarModel({ id, speed }: { id: CarId; speed?: RefObject<number> }) {
   const scenes = useStore(modelStore, (s) => s.scenes)
-  return carVariant(id, scenes) === 'detailed' ? <DetailedCar scene={scenes[id]!} /> : <PrimitiveCar id={id} />
+  return carVariant(id, scenes) === 'detailed' ? (
+    <DetailedCar id={id} scene={scenes[id]!} speed={speed} />
+  ) : (
+    <PrimitiveCar id={id} speed={speed} />
+  )
 }
 
-function DetailedCar({ scene }: { scene: Group }) {
-  const object = useMemo(() => {
+/** Turns the wheels (objects centred on their axles) as far as the car rolled this frame: distance ÷ radius. */
+function useWheelSpin(id: CarId, speed: RefObject<number> | undefined, wheels: () => Object3D[]) {
+  const angle = useRef(0)
+  useFrame((_, dt) => {
+    if (!speed) return
+    angle.current = wheelSpin(angle.current, speed.current, carShapes[id].wheelRadius, dt)
+    for (const w of wheels()) w.rotation.x = angle.current
+  })
+}
+
+function DetailedCar({ id, scene, speed }: { id: CarId; scene: Group; speed?: RefObject<number> }) {
+  const { object, wheels } = useMemo(() => {
     const copy = scene.clone(true)
+    const found: Object3D[] = []
     copy.traverse((o) => {
       if ((o as Mesh).isMesh) o.castShadow = true
+      if (o.name.startsWith('wheel-')) found.push(o)
     })
-    return copy
+    return { object: copy, wheels: found }
   }, [scene])
+  useWheelSpin(id, speed, () => wheels)
   return <primitive object={object} />
 }
 
 /** The same car built from boxes and cylinders: no download needed. */
-function PrimitiveCar({ id }: { id: CarId }) {
+function PrimitiveCar({ id, speed }: { id: CarId; speed?: RefObject<number> }) {
+  const wheels = useRef<(Group | null)[]>([])
+  useWheelSpin(id, speed, () => wheels.current.filter((w): w is Group => w !== null))
   const shape = carShapes[id]
   const vehicle = vehicles[id]
   const { length, width, bodyHeight, clearance, wheelRadius, cabin } = shape
@@ -56,12 +77,25 @@ function PrimitiveCar({ id }: { id: CarId }) {
         <meshStandardMaterial color={vehicle.colourHex} flatShading metalness={0.3} roughness={0.5} />
       </mesh>
       {/* Wheels */}
-      {[-1, 1].flatMap((side) =>
-        [-1, 1].map((end) => (
-          <mesh key={`${side}${end}`} position={[side * wheelX, wheelRadius, end * wheelZ]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[wheelRadius, wheelRadius, 0.26, 10]} />
-            <meshStandardMaterial color={TYRE} />
-          </mesh>
+      {/* Wheels, each turning on its axle, with a spoke so the turning shows */}
+      {[-1, 1].flatMap((side, i) =>
+        [-1, 1].map((end, j) => (
+          <group
+            key={`${side}${end}`}
+            ref={(g) => {
+              wheels.current[i * 2 + j] = g
+            }}
+            position={[side * wheelX, wheelRadius, end * wheelZ]}
+          >
+            <mesh rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[wheelRadius, wheelRadius, 0.26, 10]} />
+              <meshStandardMaterial color={TYRE} />
+            </mesh>
+            <mesh position={[side * 0.135, 0, 0]}>
+              <boxGeometry args={[0.02, wheelRadius * 1.3, wheelRadius * 0.28]} />
+              <meshStandardMaterial color={SPOKE} />
+            </mesh>
+          </group>
         )),
       )}
       {/* Head- and tail-lights */}

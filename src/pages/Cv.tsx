@@ -1,11 +1,31 @@
+import { useEffect, useRef, useState } from 'react'
+import { openChat } from '../chat/store.ts'
 import { ContactLinks } from '../components/ContactLinks.tsx'
 import { JobEntry } from '../components/JobEntry.tsx'
 import { certifications, education, experience, languages, profile, skills } from '../content.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../cv.css'
 
+/** The headline's parts ("Senior Frontend Engineer | React & TypeScript | …"), shown as tags. */
+const headlineParts = profile.headline.split(' | ').map((part) => part.trim())
+
+/** True once `target` has scrolled out of view (false where IntersectionObserver is missing). */
+function useScrolledPast(target: React.RefObject<HTMLElement | null>) {
+  const [past, setPast] = useState(false)
+  useEffect(() => {
+    const el = target.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setPast(!entry.isIntersecting && entry.boundingClientRect.top < 0))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [target])
+  return past
+}
+
 export default function Cv() {
   usePageTitle('CV')
+  const header = useRef<HTMLElement>(null)
+  const pastHeader = useScrolledPast(header)
   return (
     <article className="cv" aria-labelledby="cv-name">
       <div className="cv-actions">
@@ -14,7 +34,20 @@ export default function Cv() {
         </button>
       </div>
 
-      <header className="cv-header">
+      {/* Once the header (with its Print button) has scrolled away, a slim bar keeps the actions at hand. */}
+      <div className="cv-sticky" hidden={!pastHeader}>
+        <span className="cv-sticky-name" aria-hidden="true">
+          {profile.name}
+        </span>
+        <button type="button" className="button button-small" onClick={() => window.print()}>
+          Print / Save as PDF
+        </button>
+        <button type="button" className="button button-small" aria-haspopup="dialog" onClick={openChat}>
+          Ask me
+        </button>
+      </div>
+
+      <header className="cv-header" ref={header}>
         <img
           className="cv-photo"
           src={`${import.meta.env.BASE_URL}${profile.photo.src}`}
@@ -24,7 +57,11 @@ export default function Cv() {
         />
         <div>
           <h1 id="cv-name">{profile.name}</h1>
-          <p className="cv-headline">{profile.headline}</p>
+          <ul className="cv-headline" aria-label="Headline" role="list">
+            {headlineParts.map((part) => (
+              <li key={part}>{part}</li>
+            ))}
+          </ul>
           <p>{profile.location}</p>
           <ContactLinks className="cv-contact" />
         </div>
@@ -33,6 +70,20 @@ export default function Cv() {
       <section aria-labelledby="cv-summary">
         <h2 id="cv-summary">Summary</h2>
         <p>{profile.about}</p>
+      </section>
+
+      <section aria-labelledby="cv-skills">
+        <h2 id="cv-skills">Skills</h2>
+        <ul className="cv-tags" aria-label="Top skills" role="list">
+          {skills.top.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+        <ul className="cv-tags" aria-label="Technologies" role="list">
+          {skills.stack.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="cv-experience">
@@ -53,20 +104,6 @@ export default function Cv() {
             <li key={e.school}>
               <strong>{e.school}</strong>: {e.degree}, {e.field} ({e.start}–{e.end})
             </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="cv-skills">
-        <h2 id="cv-skills">Skills</h2>
-        <ul className="cv-tags" aria-label="Top skills" role="list">
-          {skills.top.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-        <ul className="cv-tags" aria-label="Technologies" role="list">
-          {skills.stack.map((s) => (
-            <li key={s}>{s}</li>
           ))}
         </ul>
       </section>

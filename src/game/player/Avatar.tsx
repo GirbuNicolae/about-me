@@ -52,7 +52,7 @@ export function Avatar({ vehicle, feetY, speed }: { vehicle: VehicleId; feetY: n
         </group>
       ) : (
         <group position={[0, feetY, 0]}>
-          <CarModel id={vehicle} />
+          <CarModel id={vehicle} speed={speed} />
         </group>
       )}
     </group>

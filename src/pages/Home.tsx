@@ -1,5 +1,5 @@
 import { type FocusEvent, type KeyboardEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useStore } from 'zustand'
 import { CheckpointDetails } from '../components/CheckpointDetails.tsx'
 import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
@@ -65,6 +65,16 @@ function Stage({ moved }: { moved: boolean }) {
   useEffect(() => {
     area?.focus({ preventScroll: true })
   }, [area])
+
+  // A link to a stop (/?stop=<id>, e.g. "See this stop in 3D" on the timeline): start there, then drop the
+  // parameter so a reload or the back button doesn't travel again.
+  const [params, setParams] = useSearchParams()
+  const stop = params.get('stop')
+  useEffect(() => {
+    if (!stop) return
+    if (playableSegments.some((s) => s.id === stop)) travelTo(stop)
+    setParams({}, { replace: true })
+  }, [stop, setParams])
 
   return <Game area={area} setArea={setArea} moved={moved} />
 }

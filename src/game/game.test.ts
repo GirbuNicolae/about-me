@@ -3,7 +3,7 @@ import { cameraGoal, damp } from './camera.ts'
 import { gameKeys, moveVector } from './controls.ts'
 import { DRIVE_BRAKE, DRIVE_SPEED, driveVelocity, turnToward } from './driving.ts'
 import { swapScale } from './player/swap.ts'
-import { carHeight, carShapes } from './vehicles/shapes.ts'
+import { carHeight, carShapes, wheelSpin } from './vehicles/shapes.ts'
 import { type VehicleId, vehicles } from '../content.ts'
 
 
@@ -98,5 +98,15 @@ describe('vehicles', () => {
     expect(swapScale(0)).toBeCloseTo(0)
     expect(Math.max(...[0.6, 0.7, 0.8, 0.9].map(swapScale))).toBeGreaterThan(1)
     expect(swapScale(1)).toBe(1)
+  })
+})
+
+describe('wheelSpin', () => {
+  it('turns the wheels by the distance rolled over the radius', () => {
+    expect(wheelSpin(0, 2, 0.5, 0.1)).toBeCloseTo(0.4)
+    expect(wheelSpin(1, 0, 0.3, 0.1)).toBe(1)
+  })
+  it('stays within one turn', () => {
+    expect(wheelSpin(6, 10, 0.3, 0.1)).toBeLessThan(Math.PI * 2)
   })
 })

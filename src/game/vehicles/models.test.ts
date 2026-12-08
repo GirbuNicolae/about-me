@@ -9,6 +9,8 @@ interface Gltf {
   meshes: { name?: string; primitives: { attributes: { POSITION: number }; material: number }[] }[]
   accessors: { min?: number[]; max?: number[] }[]
   materials: { name?: string; pbrMetallicRoughness?: { baseColorFactor?: number[] } }[]
+  nodes: { name?: string; mesh?: number; children?: number[]; translation?: number[]; matrix?: number[] }[]
+  scenes: { nodes: number[] }[]
   images?: unknown[]
   textures?: unknown[]
 }
@@ -21,18 +23,28 @@ function readGlb(id: CarId): Gltf {
   return JSON.parse(file.subarray(20, 20 + jsonLength).toString('utf8')) as Gltf
 }
 
+/** A node's offset: its translation, or the translation part of its matrix (the nodes are not rotated). */
+const offsetOf = (node: Gltf['nodes'][number]) => node.translation ?? node.matrix?.slice(12, 15) ?? [0, 0, 0]
+
+/** The car's bounding box, following each node's offset (the wheels are nodes placed on their axles). */
 function bounds(gltf: Gltf) {
   const min = [Infinity, Infinity, Infinity]
   const max = [-Infinity, -Infinity, -Infinity]
-  for (const mesh of gltf.meshes) {
-    for (const p of mesh.primitives) {
-      const a = gltf.accessors[p.attributes.POSITION]
-      for (let i = 0; i < 3; i++) {
-        min[i] = Math.min(min[i], a.min![i])
-        max[i] = Math.max(max[i], a.max![i])
+  const visit = (index: number, offset: number[]) => {
+    const node = gltf.nodes[index]
+    const at = offset.map((o, i) => o + offsetOf(node)[i])
+    if (node.mesh !== undefined) {
+      for (const p of gltf.meshes[node.mesh].primitives) {
+        const a = gltf.accessors[p.attributes.POSITION]
+        for (let i = 0; i < 3; i++) {
+          min[i] = Math.min(min[i], a.min![i] + at[i])
+          max[i] = Math.max(max[i], a.max![i] + at[i])
+        }
       }
     }
+    for (const child of node.children ?? []) visit(child, at)
   }
+  for (const root of gltf.scenes[0].nodes) visit(root, [0, 0, 0])
   return { min, max }
 }
 
@@ -52,6 +64,12 @@ describe('generated car models (npm run models)', () => {
         expect(max[0] - min[0]).toBeLessThan(shape.width + 0.12) // mirrors
         expect(max[2] - min[2]).toBeGreaterThan(shape.length - 0.05)
         expect(max[2] - min[2]).toBeLessThan(shape.length + 0.15)
+      })
+
+      it('has four wheels of its own, on their axles, so they can spin', () => {
+        const wheels = gltf.nodes.filter((n) => n.name?.startsWith('wheel-'))
+        expect(wheels).toHaveLength(4)
+        for (const w of wheels) expect(offsetOf(w)[1]).toBeCloseTo(shape.wheelRadius)
       })
 
       it('is painted in the colour from content.ts', () => {

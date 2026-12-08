@@ -61,6 +61,28 @@ describe('the chat', () => {
     expect(await axeViolations(container)).toEqual([])
   })
 
+  it('folds the suggestions away after the first question, without the ones already asked', async () => {
+    const { user, dialog, container } = await openChat()
+    const asked = chatFaq[0].question
+    await user.click(within(dialog).getByRole('button', { name: asked }))
+    await waitFor(() => expect(liveRegion(dialog)).toHaveTextContent(answerFor(asked)), { timeout: 5000 })
+    expect(within(dialog).queryByRole('list', { name: 'Try asking' })).not.toBeInTheDocument()
+    await user.click(within(dialog).getByText('More questions'))
+    const more = within(dialog).getByRole('list', { name: 'More questions' })
+    expect(within(more).getAllByRole('button')).toHaveLength(4)
+    expect(within(more).queryByRole('button', { name: asked })).not.toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+  })
+
+  it('clears the conversation and goes back to the question box', async () => {
+    const { user, dialog } = await openChat()
+    await user.type(within(dialog).getByLabelText('Your question'), 'Where is he based?{Enter}')
+    await user.click(within(dialog).getByRole('button', { name: 'Clear conversation' }))
+    expect(within(dialog).queryByRole('list', { name: 'Conversation' })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('list', { name: 'Try asking' })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Your question')).toHaveFocus()
+  })
+
   it('answers a typed question with Enter, and never guesses', async () => {
     const { user, dialog } = await openChat()
     const input = within(dialog).getByLabelText('Your question')

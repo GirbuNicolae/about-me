@@ -66,3 +66,11 @@ export const carShapes: Record<CarId, CarShape> = {
 
 /** Overall height of a car from the ground to its roof. */
 export const carHeight = (s: CarShape) => s.clearance + s.bodyHeight + s.cabin.height
+
+/**
+ * The wheels' next angle (radians, about the axle) after rolling at `speed` (m/s) for `dt` s: the distance over the
+ * radius. Kept within one turn, so it never grows big enough to lose precision.
+ */
+export function wheelSpin(angle: number, speed: number, radius: number, dt: number): number {
+  return (angle + (speed * dt) / radius) % (Math.PI * 2)
+}

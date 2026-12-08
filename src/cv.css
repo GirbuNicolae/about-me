@@ -30,7 +30,39 @@
   flex-shrink: 0;
 }
 
-.cv-headline { font-weight: 600; }
+/* The headline as tags */
+.cv-headline { list-style: none; margin: 0.4rem 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cv-headline li {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(29 78 216 / 0.1);
+  color: var(--link);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+/* Slim bar along the top once the header has scrolled away */
+.cv-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0 -0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: var(--bg);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+}
+.cv-sticky[hidden] { display: none; }
+.cv-sticky-name { margin-right: auto; font-weight: 700; }
+.cv-sticky .button { min-height: 44px; }
+@media (max-width: 30rem) {
+  .cv-sticky-name { display: none; }
+}
 
 .cv-contact {
   list-style: none;
@@ -81,7 +113,8 @@
 @media print {
   :root { color: #000; background: #fff; }
   main { padding: 0; }
-  .cv-actions, .cv .button { display: none; }
+  .cv-actions, .cv-sticky, .cv .button { display: none; }
+  .cv-headline li { background: none; color: #000; border: 1px solid #000; }
   .cv a { color: #000; }
   /* The PDF has no clickable links, so print where they go. */
   .cv-contact a[href^="http"]::after { content: " (" attr(href) ")"; }

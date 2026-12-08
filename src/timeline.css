@@ -1,26 +1,53 @@
 .timeline { max-width: 48rem; margin: 0 auto; }
 .timeline-intro { font-size: 1.1rem; }
 .timeline-leg { margin-top: 2.5rem; }
-.timeline-leg h2 { border-bottom: 2px solid currentColor; padding-bottom: 0.25rem; }
-
-.timeline-stops {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 1.5rem;
-  border-left: 3px solid currentColor;
-}
-.timeline-stop { position: relative; padding: 0 0 1.75rem; }
-.timeline-stop::before {
+/* The country's flag colours as a stripe under its heading */
+.timeline-leg h2 { padding-bottom: 0.35rem; margin-bottom: 1rem; position: relative; }
+.timeline-leg h2::after {
   content: '';
   position: absolute;
-  left: calc(-1.5rem - 9px);
-  top: 0.35rem;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--link);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--flag-a) 0 33.3%, var(--flag-b) 33.3% 66.6%, var(--flag-c) 66.6%);
 }
-.timeline-stop h3 { margin: 0; font-size: 1.15rem; }
-.timeline-stop p { margin: 0.25rem 0; }
+
+.timeline-stops { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+/* A card per stop: the dates on the left, the stop on the right (stacked on phones) */
+.timeline-card {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 0.25rem 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid rgb(100 116 139 / 0.45);
+  border-left: 5px solid var(--flag-a);
+  border-radius: 0.75rem;
+}
+.timeline-card:nth-child(3n + 2) { border-left-color: var(--flag-b); }
+.timeline-card:nth-child(3n) { border-left-color: var(--flag-c); }
+.timeline-date { margin: 0.2rem 0 0; font-weight: 600; font-size: 0.95rem; }
+.timeline-body { min-width: 0; grid-column: 2; }
+.timeline-card h3 { margin: 0; font-size: 1.15rem; }
+.timeline-card p { margin: 0.25rem 0; }
 .timeline-meta { opacity: 0.85; }
-.timeline-stop .button { margin-top: 0.5rem; }
+.timeline-details summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--link);
+  font-weight: 600;
+}
+.timeline-details summary { list-style: none; gap: 0.4rem; }
+.timeline-details summary::-webkit-details-marker { display: none; }
+.timeline-details summary::before { content: '▸'; }
+.timeline-details[open] summary::before { content: '▾'; }
+.timeline-details-body { padding: 0.25rem 0 0.5rem; }
+.timeline-details-body h4 { margin: 0.25rem 0; font-size: 1.05rem; }
+.timeline-3d { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 36rem) {
+  .timeline-card { grid-template-columns: 1fr; }
+  .timeline-body { grid-column: 1; }
+}

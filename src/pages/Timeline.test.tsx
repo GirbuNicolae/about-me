@@ -28,22 +28,23 @@ describe('Timeline page', () => {
     expect(screen.queryByText(/\b(car|cars|ride|VW|Lexus|Hyundai|Renault)\b/i)).not.toBeInTheDocument()
   })
 
-  it('opens a stop in a dialog and returns focus to its button on close', async () => {
+  it('opens the details of a stop inline, and links to the stop in 3D', async () => {
     const user = userEvent.setup()
     renderTimeline()
-    const button = screen.getByRole('button', { name: 'Details: Collibra' })
-    await user.click(button)
-    const dialog = screen.getByRole('dialog', { name: 'Collibra' })
-    expect(within(dialog).getByRole('heading', { level: 3 })).toHaveTextContent('Software Engineer')
-    await user.click(within(dialog).getByRole('button', { name: 'Close Collibra' }))
-    expect(button).toHaveFocus()
+    const card = screen.getByRole('heading', { level: 3, name: 'Collibra' }).closest('li')!
+    const details = card.querySelector('details')!
+    expect(details.open).toBe(false)
+    await user.click(within(card).getByText('Details'))
+    expect(details.open).toBe(true)
+    expect(within(card).getByRole('heading', { level: 4 })).toHaveTextContent('Software Engineer')
+    expect(within(card).getByRole('link', { name: 'See this stop in 3D: Collibra' })).toHaveAttribute('href', '/?stop=collibra')
   })
 
   it('has no accessibility violations, closed or open', async () => {
     const user = userEvent.setup()
     const { container } = renderTimeline()
     expect(await axeViolations(container)).toEqual([])
-    await user.click(screen.getByRole('button', { name: 'Details: Finish: contact' }))
+    for (const summary of screen.getAllByText('Details')) await user.click(summary)
     expect(await axeViolations(container)).toEqual([])
   })
 })
