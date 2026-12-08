@@ -4,7 +4,7 @@ import { Physics } from '@react-three/rapier'
 import { useEffect, useMemo, useState } from 'react'
 import { keyMap } from './controls.ts'
 import { FollowCamera } from './FollowCamera.tsx'
-import { CountryLevel } from './levels/CountryLevel.tsx'
+import { JourneyLevel } from './levels/JourneyLevel.tsx'
 import { playableLegs } from './levels/built.ts'
 import { buildWorld } from './levels/layout.ts'
 import { GRAVITY } from './physics.ts'
@@ -13,6 +13,7 @@ import { type Quality, qualitySettings } from './quality.ts'
 import { RenderStats } from './RenderStats.tsx'
 import { prefersReducedMotion } from './support.ts'
 import { Sun } from './Sun.tsx'
+import { startLoadingModels } from './vehicles/modelLoader.ts'
 import { Walker } from './player/Walker.tsx'
 
 function useTabVisible() {
@@ -40,8 +41,10 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
     setQuality(q)
     gameStore.setState({ quality: q })
   }
-  // Leaving Home ends the game: the next visit starts fresh at the start island.
+  // Leaving Home ends the game: the next visit starts fresh at the start of the road.
   useEffect(() => resetGame, [])
+  // The detailed car models download after the world is playable; until then the simple cars stand in.
+  useEffect(() => startLoadingModels(), [])
 
   return (
     <KeyboardControls map={keyMap} domElement={keyTarget}>
@@ -65,13 +68,13 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
           onFallback={() => changeQuality('low')}
         />
         <Sun shadows={settings.shadows} />
-        {/* Water far below the islands */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[level.endX / 2, -7, 0]}>
-          <planeGeometry args={[level.endX + 200, 200]} />
+        {/* Water far below the road */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(level.road.fromX + level.road.toX) / 2, -7, 0]}>
+          <planeGeometry args={[level.road.toX - level.road.fromX + 200, 200]} />
           <meshStandardMaterial color="#5aa9d6" />
         </mesh>
         <Physics gravity={[0, -GRAVITY, 0]}>
-          <CountryLevel level={level} />
+          <JourneyLevel level={level} />
           <Walker level={level} />
         </Physics>
         <FollowCamera calm={calm} />

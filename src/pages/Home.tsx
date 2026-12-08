@@ -210,7 +210,7 @@ export default function Home() {
             <kbd>Space</kbd>: jump
           </li>
           <li>
-            <kbd>E</kbd> or <kbd>Enter</kbd> on an island: open that stop (or use the Open button)
+            <kbd>E</kbd> or <kbd>Enter</kbd> at a bus stop: open that stop (or use the Open button)
           </li>
           <li>
             <strong>Fast travel</strong>: jump to any stop; <strong>Full screen</strong>: fill the screen (<kbd>Esc</kbd> to
@@ -219,7 +219,7 @@ export default function Home() {
           <li>
             <kbd>Tab</kbd>: leave the game
           </li>
-          <li>On touch screens: drag the joystick to walk or drive; tap Open on an island</li>
+          <li>On touch screens: drag the joystick to walk or drive; tap Open at a bus stop</li>
         </ul>
       </section>
     </div>

@@ -2,25 +2,23 @@ import type { Country, Leg, VehicleId } from '../../content.ts'
 
 export type Vec3 = [number, number, number]
 
-export interface Platform {
-  id: string
-  kind: 'island' | 'road'
-  /** Centre of the box. */
-  position: Vec3
-  /** Full width (x), height (y), depth (z). */
-  size: Vec3
-  /** The journey segment an island stands for. */
-  segmentId?: string
-  /** Its name, shown on the island's sign. */
-  label?: string
-  /** Islands: the vehicle for this stop of the journey ('walk' = on foot). */
-  vehicle?: VehicleId
-  /** Islands: the country it is in, and its place in that country (for the flag-colour accents). */
-  country?: Country
-  indexInCountry?: number
+/**
+ * A bus stop: one per journey segment, along the road. The shelter (with the stop's name) stands beside the
+ * road; each stop will get its own building behind it in a later step.
+ */
+export interface BusStop {
+  segmentId: string
+  label: string
+  /** Where along the road (x) the stop is. */
+  x: number
+  /** The vehicle for this part of the journey ('walk' = on foot). */
+  vehicle: VehicleId
+  /** The country it is in, and its place in that country (for the flag-colour accents). */
+  country: Country
+  indexInCountry: number
 }
 
-/** A border on a bridge between two countries: crossing x enters `country`. */
+/** A border on the road between two countries: crossing x enters `country`. */
 export interface Border {
   x: number
   country: Country
@@ -28,213 +26,152 @@ export interface Border {
 }
 
 /**
- * Where the vehicle changes: the point of the journey (on the island of the job where you got it) at which the figure
- * turns into `vehicle`, or back into `previous` when you go the other way. Nothing marks it in the world.
+ * Where the vehicle changes: just before the stop of the job where it started, the figure turns into `vehicle`
+ * (or back into `previous` when you go the other way). Nothing marks it in the world.
  */
 export interface VehicleChange {
   segmentId: string
-  /** x where the vehicle changes (across the whole width of the island). */
   x: number
   vehicle: VehicleId
   previous: VehicleId
 }
 
+/** A stretch of grass along the road: one per country (the road crosses water between countries). */
+export interface Verge {
+  country: Country
+  fromX: number
+  toX: number
+}
+
 export interface Level {
-  platforms: Platform[]
-  islands: Platform[]
+  /** The single straight road, from the start to the finish: x from `road.fromX` to `road.toX`, top at y = 0. */
+  road: { fromX: number; toX: number }
+  stops: BusStop[]
+  verges: Verge[]
   vehicleChanges: VehicleChange[]
   borders: Border[]
   spawn: Vec3
-  /** x of the far edge of the last island. */
-  endX: number
 }
 
-export const ISLAND = { width: 10, depth: 10, thickness: 1 }
-/** Distance between island centres. */
-export const ISLAND_SPACING = 18
-export const ROAD = { width: 5, thickness: 0.4, overlap: 0.3 }
-/** The vehicle changes this far before the island's centre, so arriving at the centre (fast travel) is past it. */
+/** The road: width (z) and thickness; its top surface is y = 0. */
+export const ROAD = { width: 6, thickness: 0.4 }
+/** Distance between two stops in the same country. */
+export const STOP_SPACING = 12
+/** Distance between the last stop of one country and the first stop of the next (over the water). */
+export const BORDER_SPACING = 20
+/** How much road there is before the first stop and after the last. */
+export const ROAD_END = 6
+/** A stop's checkpoint covers this far either side of it along the road. */
+export const STOP_REACH = 4
+/** How far above the road a checkpoint still counts (so a jump doesn't flicker the prompt). */
+export const CHECKPOINT_REACH = 3
+/** The vehicle changes this far before the stop, so arriving at the stop (fast travel) is past it. */
 export const CHANGE_OFFSET = 2.5
-
-/** Distance between the last island of one country and the first of the next: a long border bridge. */
-export const BRIDGE_SPACING = 40
-
-/** Top surface y of a platform. */
-export const topOf = (p: Platform) => p.position[1] + p.size[1] / 2
-
-const road = (id: string, fromX: number, toX: number): Platform => ({
-  id,
-  kind: 'road',
-  position: [(fromX + toX) / 2, -ROAD.thickness / 2, 0],
-  size: [toX - fromX - ISLAND.width + 2 * ROAD.overlap, ROAD.thickness, ROAD.width],
-})
+/** Height of the invisible walls along both kerbs and across both ends: well above the highest jump. */
+export const WALL_HEIGHT = 4
+/** The grass along the road reaches this far past a country's first and last stops. */
+const VERGE_END = 6
 
 /**
- * Lays out the journey along one continuous road (+x): an island per segment, joined by roads, and a long road
- * bridge with the border in the middle between countries. There are no gaps: walls along every edge keep you on
- * the road, so you can't fall. All geometry is derived from the data, so a new job in content.ts adds an island.
+ * Lays out the journey along one straight road (+x): a bus stop per segment, STOP_SPACING apart within a
+ * country and BORDER_SPACING across a border (the border is halfway). All of it is derived from the data, so a new
+ * job in content.ts adds a stop.
  */
 export function buildWorld(legs: Leg[], startX = 0): Level {
-  const platforms: Platform[] = []
-  const islands: Platform[] = []
+  const stops: BusStop[] = []
+  const verges: Verge[] = []
   const vehicleChanges: VehicleChange[] = []
   const borders: Border[] = []
   let x = startX
   let previous: VehicleId | undefined
 
   legs.forEach((leg, legIndex) => {
+    const fromX = x
     leg.segments.forEach((segment, i) => {
-      const island: Platform = {
-        id: `island-${segment.id}`,
-        kind: 'island',
-        position: [x, -ISLAND.thickness / 2, 0],
-        size: [ISLAND.width, ISLAND.thickness, ISLAND.depth],
+      if (i > 0) x += STOP_SPACING
+      stops.push({
         segmentId: segment.id,
         label: segment.label,
+        x,
         vehicle: segment.vehicle,
         country: leg.country,
         indexInCountry: i,
-      }
-      islands.push(island)
-      platforms.push(island)
-
+      })
       if (previous && previous !== segment.vehicle) {
         vehicleChanges.push({ segmentId: segment.id, x: x - CHANGE_OFFSET, vehicle: segment.vehicle, previous })
       }
       previous = segment.vehicle
-
-      const lastInLeg = i === leg.segments.length - 1
-      if (lastInLeg && legIndex < legs.length - 1) {
-        // Border bridge to the next country.
-        const next = x + BRIDGE_SPACING
-        platforms.push(road(`bridge-${segment.id}`, x, next))
-        borders.push({ x: (x + next) / 2, country: legs[legIndex + 1].country, previous: leg.country })
-        x = next
-      } else if (!lastInLeg) {
-        const next = x + ISLAND_SPACING
-        platforms.push(road(`road-${segment.id}`, x, next))
-        x = next
-      }
     })
+    verges.push({ country: leg.country, fromX: fromX - VERGE_END, toX: x + VERGE_END })
+    const next = legs[legIndex + 1]
+    if (next) {
+      borders.push({ x: x + BORDER_SPACING / 2, country: next.country, previous: leg.country })
+      x += BORDER_SPACING
+    }
   })
 
-  const first = islands[0]
-  const last = islands[islands.length - 1]
+  const first = stops[0].x
   return {
-    platforms,
-    islands,
+    road: { fromX: first - ROAD_END, toX: stops[stops.length - 1].x + ROAD_END },
+    stops,
+    verges,
     vehicleChanges,
     borders,
-    spawn: [first.position[0] - ISLAND.width / 4, 1.5, 0],
-    endX: last.position[0] + ISLAND.width / 2,
+    spawn: [first - 2, 1.5, 0],
   }
 }
 
 /** One country on its own (used by tests). */
 export const buildLevel = (leg: Leg, startX = 0) => buildWorld([leg], startX)
 
-/** Horizontal gaps (negative = overlap) and height differences between consecutive platforms along the road. */
-export function crossings(level: Level): { gap: number; rise: number }[] {
-  const sorted = [...level.platforms].sort((a, b) => a.position[0] - b.position[0])
-  return sorted.slice(1).map((p, i) => {
-    const prev = sorted[i]
-    return {
-      gap: p.position[0] - p.size[0] / 2 - (prev.position[0] + prev.size[0] / 2),
-      rise: topOf(p) - topOf(prev),
-    }
-  })
+/** The road as one box: centre and full size. */
+export function roadBox(level: Level): { position: Vec3; size: Vec3 } {
+  const { fromX, toX } = level.road
+  return { position: [(fromX + toX) / 2, -ROAD.thickness / 2, 0], size: [toX - fromX, ROAD.thickness, ROAD.width] }
 }
-
-/** Where to put the player when they fast-travel to an island: just above its centre. */
-export function arrivalPoint(level: Level, segmentId: string): Vec3 | undefined {
-  const island = level.islands.find((i) => i.segmentId === segmentId)
-  return island && [island.position[0], 1.5, 0]
-}
-
-/** How far above an island's surface its checkpoint still counts (so a jump doesn't flicker the prompt). */
-export const CHECKPOINT_REACH = 3
-
-/** The checkpoint (segment id) whose island the player is standing on or just above, if any. */
-export function checkpointAt(level: Level, [x, y, z]: Vec3): string | null {
-  for (const island of level.islands) {
-    const [cx, , cz] = island.position
-    const [w, , d] = island.size
-    const top = topOf(island)
-    if (Math.abs(x - cx) <= w / 2 && Math.abs(z - cz) <= d / 2 && y >= top && y <= top + CHECKPOINT_REACH) {
-      return island.segmentId ?? null
-    }
-  }
-  return null
-}
-
-/**
- * The vehicle at road position x: the vehicle of the last island reached, except before that island's change point,
- * where it is still the previous one. Fast travel lands past it.
- */
-export function vehicleAt(level: Level, x: number): VehicleId {
-  const reached = level.islands.filter((i) => i.position[0] - ISLAND.width / 2 <= x)
-  const island = reached[reached.length - 1] ?? level.islands[0]
-  const change = level.vehicleChanges.find((c) => c.segmentId === island.segmentId)
-  if (change && x < change.x) return change.previous
-  return island.vehicle ?? 'walk'
-}
-
-/** Height of the invisible walls along every edge: well above the highest jump, so nothing can go over them. */
-export const WALL_HEIGHT = 4
-const WALL_HALF_THICKNESS = 0.1
 
 export interface Wall {
   position: Vec3
   halfExtents: Vec3
 }
 
-/**
- * The two invisible walls along a road's kerbs. They stop where the road meets the islands, so they never stick
- * out onto them.
- */
-export function kerbWalls(road: Platform): Wall[] {
-  const [l, h, w] = road.size
-  const [x, y, z] = road.position
-  return [-1, 1].map((side) => ({
-    position: [x, y + h / 2 + WALL_HEIGHT / 2, z + side * (w / 2 - WALL_HALF_THICKNESS)],
-    halfExtents: [l / 2 - ROAD.overlap, WALL_HEIGHT / 2, WALL_HALF_THICKNESS],
-  }))
-}
+const WALL_HALF_THICKNESS = 0.1
 
-/**
- * The invisible walls round an island: along its front and back, and across its ends, leaving an opening the
- * width of the road where a road joins it (the first and last islands are closed at their outer end).
- */
-export function islandWalls(level: Level): Wall[] {
-  const walls: Wall[] = []
+/** The invisible walls that keep everyone on the road: along both kerbs, and across both ends. */
+export function roadWalls(level: Level): Wall[] {
+  const { fromX, toX } = level.road
   const t = WALL_HALF_THICKNESS
   const y = WALL_HEIGHT / 2
-  level.islands.forEach((island, i) => {
-    const [cx, , cz] = island.position
-    const [w, , d] = island.size
-    const base = topOf(island)
-    for (const side of [-1, 1]) {
-      walls.push({ position: [cx, base + y, cz + side * (d / 2 - t)], halfExtents: [w / 2, y, t] })
-    }
-    for (const end of [-1, 1]) {
-      const ex = cx + end * (w / 2 - t)
-      const joined = end === -1 ? i > 0 : i < level.islands.length - 1
-      if (!joined) {
-        walls.push({ position: [ex, base + y, cz], halfExtents: [t, y, d / 2] })
-        continue
-      }
-      // Either side of the road's opening.
-      const half = (d / 2 - ROAD.width / 2) / 2
-      for (const side of [-1, 1]) {
-        walls.push({ position: [ex, base + y, cz + side * (ROAD.width / 2 + half)], halfExtents: [t, y, half] })
-      }
-    }
-  })
-  return walls
+  const length = toX - fromX
+  const mid = (fromX + toX) / 2
+  return [
+    ...[-1, 1].map((side) => ({ position: [mid, y, side * (ROAD.width / 2 - t)] as Vec3, halfExtents: [length / 2, y, t] as Vec3 })),
+    ...[fromX + t, toX - t].map((ex) => ({ position: [ex, y, 0] as Vec3, halfExtents: [t, y, ROAD.width / 2] as Vec3 })),
+  ]
+}
+
+/** The stop the player is at (standing on the road within STOP_REACH of it), if any. */
+export function checkpointAt(level: Level, [x, y, z]: Vec3): string | null {
+  if (Math.abs(z) > ROAD.width / 2 || y < 0 || y > CHECKPOINT_REACH) return null
+  const stop = level.stops.find((s) => Math.abs(x - s.x) <= STOP_REACH)
+  return stop?.segmentId ?? null
+}
+
+/** Where to put the player when they fast-travel to a stop: on the road at the stop. */
+export function arrivalPoint(level: Level, segmentId: string): Vec3 | undefined {
+  const stop = level.stops.find((s) => s.segmentId === segmentId)
+  return stop && [stop.x, 1.5, 0]
+}
+
+/** The vehicle at road position x: set by the last change point passed (so going back undoes it). */
+export function vehicleAt(level: Level, x: number): VehicleId {
+  const changes = level.vehicleChanges.filter((c) => c.x <= x)
+  if (changes.length > 0) return changes[changes.length - 1].vehicle
+  return level.stops[0].vehicle
 }
 
 /** The country at road position x: the one whose border you last crossed. */
 export function countryAt(level: Level, x: number): Country {
   const crossed = level.borders.filter((b) => b.x <= x)
-  return crossed.length > 0 ? crossed[crossed.length - 1].country : (level.islands[0].country as Country)
+  return crossed.length > 0 ? crossed[crossed.length - 1].country : level.stops[0].country
 }
