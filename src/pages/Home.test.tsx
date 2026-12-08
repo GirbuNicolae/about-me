@@ -88,10 +88,10 @@ describe('Home (the 3D road trip)', () => {
     const user = userEvent.setup()
     const { container } = renderHome()
     const area = gameArea()
-    expect(within(area).queryByRole('button', { name: /^Open/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Open/ })).not.toBeInTheDocument()
 
     act(() => gameStore.setState({ nearby: second.id }))
-    expect(within(area).getByText(second.label, { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.getByText(second.label, { selector: 'strong' })).toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
 
     area.focus()
@@ -107,7 +107,10 @@ describe('Home (the 3D road trip)', () => {
     expect(screen.getByRole('dialog', { name: second.label })).toBeInTheDocument()
     await user.keyboard('{Escape}')
 
-    await user.click(within(area).getByRole('button', { name: `Open ${second.label}` }))
+    // The Open button is outside the game area, so keys pressed on it never move the player.
+    const open = screen.getByRole('button', { name: `Open ${second.label}` })
+    expect(area).not.toContainElement(open)
+    await user.click(open)
     expect(screen.getByRole('dialog', { name: second.label })).toBeInTheDocument()
   })
 
@@ -115,7 +118,7 @@ describe('Home (the 3D road trip)', () => {
     const user = userEvent.setup()
     renderHome()
     gameArea().focus()
-    await user.keyboard('{Enter}e')
+    await user.keyboard('{Enter}e{NumpadEnter}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 

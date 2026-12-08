@@ -84,7 +84,7 @@ test.describe('checkpoints', () => {
   test('prompts at a checkpoint and opens its panel with Enter; Esc returns to the game', async ({ page }) => {
     const { area } = await openGame(page)
     await expect.poll(() => nearby(page)).toBe('start')
-    await expect(area.getByText('Start: about me', { exact: true })).toBeVisible()
+    await expect(page.locator('.play-prompt').getByText('Start: about me', { exact: true })).toBeVisible()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Start: about me' })
     await expect(dialog).toBeVisible()
@@ -118,6 +118,20 @@ test.describe('checkpoints', () => {
     const x = (await player(page))![0]
     await page.waitForTimeout(600)
     expect((await player(page))![0]).toBeCloseTo(x, 1)
+  })
+
+  test('keys pressed on the Open button do not move the player', async ({ page }) => {
+    await openGame(page)
+    await expect.poll(() => nearby(page)).toBe('start')
+    const open = page.getByRole('button', { name: 'Open Start: about me' })
+    await page.keyboard.press('Tab')
+    await expect(open).toBeFocused()
+    const x = (await player(page))![0]
+    await page.keyboard.down('ArrowRight')
+    await page.waitForTimeout(600)
+    await page.keyboard.up('ArrowRight')
+    expect((await player(page))![0]).toBeCloseTo(x, 1)
+    await expect(open).toBeFocused()
   })
 
   test('goes full screen and back', async ({ page }) => {
