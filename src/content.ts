@@ -51,7 +51,7 @@ export interface JourneySegment {
 export interface Leg {
   country: Country
   flag: string
-  /** The flag's three vertical stripes, left to right (border gates and island signs in the 3D world). */
+  /** The flag's three vertical stripes, left to right (border gates and bus stop signs in the 3D world). */
   flagColours: [string, string, string]
   segments: JourneySegment[]
 }

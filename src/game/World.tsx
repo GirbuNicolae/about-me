@@ -41,7 +41,7 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
     setQuality(q)
     gameStore.setState({ quality: q })
   }
-  // Leaving Home ends the game: the next visit starts fresh at the start island.
+  // Leaving Home ends the game: the next visit starts fresh at the start of the road.
   useEffect(() => resetGame, [])
   // The detailed car models download after the world is playable; until then the simple cars stand in.
   useEffect(() => startLoadingModels(), [])
