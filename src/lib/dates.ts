@@ -40,3 +40,12 @@ export function duration(start: string, end: string = currentMonth()): string {
   if (months) parts.push(`${months} mo${months > 1 ? 's' : ''}`)
   return parts.join(' ')
 }
+
+/** For rendering: like duration(), but returns '' instead of throwing (e.g. a visitor's clock set in the past). */
+export function safeDuration(start: string, end?: string): string {
+  try {
+    return duration(start, end)
+  } catch {
+    return ''
+  }
+}

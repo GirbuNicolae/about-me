@@ -10,16 +10,31 @@ export function EmailReveal() {
   const linkRef = useRef<HTMLAnchorElement>(null)
   const address = shown ? `${contact.email.user}@${contact.email.domain}` : ''
 
+  const focusOnReveal = useRef(false)
+
   useEffect(() => {
-    if (shown) linkRef.current?.focus()
+    if (shown && focusOnReveal.current) linkRef.current?.focus()
   }, [shown])
+
+  // A printed / saved-as-PDF CV must include the email, so reveal it before printing.
+  useEffect(() => {
+    const reveal = () => setShown(true)
+    window.addEventListener('beforeprint', reveal)
+    return () => window.removeEventListener('beforeprint', reveal)
+  }, [])
+
+  function announce(message: string) {
+    // Clear first so a repeated message (second copy) is announced again.
+    setStatus('')
+    setTimeout(() => setStatus(message), 50)
+  }
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(address)
-      setStatus('Email copied to clipboard.')
+      announce('Email copied to clipboard.')
     } catch {
-      setStatus('Could not copy. Select the address and copy it manually.')
+      announce('Could not copy. Select the address and copy it manually.')
     }
   }
 
@@ -35,7 +50,10 @@ export function EmailReveal() {
           </button>
         </>
       ) : (
-        <button type="button" className="button" onClick={() => setShown(true)}>
+        <button type="button" className="button" onClick={() => {
+            focusOnReveal.current = true
+            setShown(true)
+          }}>
           Show email
         </button>
       )}

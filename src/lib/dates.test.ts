@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentMonth, duration, formatMonth, formatRange } from './dates.ts'
+import { currentMonth, duration, formatMonth, formatRange, safeDuration } from './dates.ts'
 
 describe('dates', () => {
   it('formats a month', () => {
@@ -21,6 +21,11 @@ describe('dates', () => {
 
   it('returns the current month', () => {
     expect(currentMonth(new Date(2026, 11, 8))).toBe('2026-12')
+  })
+
+  it('never throws when rendering a duration', () => {
+    expect(safeDuration('2026-01', '2025-06')).toBe('')
+    expect(safeDuration('2021-10', '2025-10')).toBe('4 yrs 1 mo')
   })
 
   it('rejects bad input', () => {

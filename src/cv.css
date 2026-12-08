@@ -90,6 +90,8 @@
   main { padding: 0; }
   .cv-actions, .cv .button { display: none; }
   .cv a { color: #000; }
+  /* The PDF has no clickable links, so print where they go. */
+  .cv-contact a[href^="http"]::after { content: " (" attr(href) ")"; }
   .cv-job { break-inside: avoid; }
   .cv-meta { opacity: 1; }
 }

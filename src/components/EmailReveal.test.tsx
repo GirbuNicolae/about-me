@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { contact } from '../content.ts'
@@ -31,6 +31,19 @@ describe('EmailReveal', () => {
     await user.click(screen.getByRole('button', { name: 'Show email' }))
     await user.click(screen.getByRole('button', { name: 'Copy email' }))
     expect(writeText).toHaveBeenCalledWith(address)
-    expect(screen.getByRole('status')).toHaveTextContent('Email copied to clipboard.')
+    expect(await screen.findByText('Email copied to clipboard.')).toBeInTheDocument()
+
+    // A second copy clears and re-sets the message so screen readers announce it again.
+    await user.click(screen.getByRole('button', { name: 'Copy email' }))
+    expect(screen.getByRole('status')).toHaveTextContent('')
+    expect(await screen.findByText('Email copied to clipboard.')).toBeInTheDocument()
+  })
+
+  it('reveals the email before printing, without stealing focus', async () => {
+    render(<EmailReveal />)
+    act(() => {
+      window.dispatchEvent(new Event('beforeprint'))
+    })
+    expect(screen.getByRole('link', { name: address })).not.toHaveFocus()
   })
 })

@@ -314,6 +314,6 @@ export const chatFaq: { question: string; answer: string }[] = [
   },
   {
     question: 'How can I contact him?',
-    answer: 'Use the Contact section of this site to reveal his email, or reach him on LinkedIn.',
+    answer: 'Open the CV page and select "Show email", or reach him on LinkedIn.',
   },
 ]
