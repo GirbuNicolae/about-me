@@ -2,7 +2,7 @@ import type { Job } from '../content.ts'
 import { formatMonth, safeDuration } from '../lib/dates.ts'
 
 /** One role: title, company, dates, location and highlights. Used by the CV and the checkpoint panels. */
-export function JobEntry({ job, headingLevel: H = 'h3' }: { job: Job; headingLevel?: 'h2' | 'h3' }) {
+export function JobEntry({ job, headingLevel: H = 'h3' }: { job: Job; headingLevel?: 'h2' | 'h3' | 'h4' }) {
   return (
     <>
       <H className="job-title">

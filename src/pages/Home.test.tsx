@@ -219,6 +219,22 @@ describe('Home (the 3D road trip)', () => {
     expect(screen.queryByText(/Polo/)).not.toBeInTheDocument()
   })
 
+  it('starts at the stop named in ?stop= (links from the timeline), and ignores unknown ones', () => {
+    render(
+      <MemoryRouter initialEntries={[`/?stop=${second.id}`]}>
+        <Home />
+      </MemoryRouter>,
+    )
+    expect(gameStore.getState().travel?.segmentId).toBe(second.id)
+    act(() => resetGame())
+    render(
+      <MemoryRouter initialEntries={['/?stop=nowhere']}>
+        <Home />
+      </MemoryRouter>,
+    )
+    expect(gameStore.getState().travel).toBeNull()
+  })
+
   it('lists the controls as text', () => {
     renderHome()
     const controls = screen.getByRole('region', { name: 'Controls' })

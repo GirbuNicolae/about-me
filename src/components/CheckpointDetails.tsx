@@ -4,7 +4,7 @@ import { ContactLinks } from './ContactLinks.tsx'
 import { JobEntry } from './JobEntry.tsx'
 
 /** What a checkpoint shows: the about card, a job, or contact. Shared by the timeline and the 3D game. */
-export function CheckpointDetails({ segment }: { segment: JourneySegment }) {
+export function CheckpointDetails({ segment, headingLevel }: { segment: JourneySegment; headingLevel?: 'h3' | 'h4' }) {
   if (segment.kind === 'about') {
     return (
       <>
@@ -25,5 +25,5 @@ export function CheckpointDetails({ segment }: { segment: JourneySegment }) {
   }
   const job = segment.jobId ? jobById(segment.jobId) : undefined
   if (!job) return null
-  return <JobEntry job={job} />
+  return <JobEntry job={job} headingLevel={headingLevel} />
 }

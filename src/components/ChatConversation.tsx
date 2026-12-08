@@ -12,7 +12,7 @@ const SUGGESTIONS = 4
  * readers hear each answer once it is complete (from a separate live region), not token by token.
  */
 export default function ChatConversation() {
-  const { messages, sendMessage, status, stop, error } = useChat({ chat })
+  const { messages, sendMessage, setMessages, status, stop, error } = useChat({ chat })
   const [question, setQuestion] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const inputId = useId()
@@ -38,6 +38,36 @@ export default function ChatConversation() {
     ask(question)
   }
 
+  function clear() {
+    void stop()
+    setMessages([])
+    input.current?.focus()
+  }
+
+  // Suggest the questions not asked yet.
+  const asked = new Set(messages.filter((m) => m.role === 'user').map(messageText))
+  const suggestions = chatFaq.filter((f) => !asked.has(f.question)).slice(0, SUGGESTIONS)
+  const suggestionList = (
+    <ul className="chat-suggestions" aria-labelledby={suggestionsId} role="list">
+      {suggestions.map((f) => (
+        <li key={f.question}>
+          <button type="button" className="chat-suggestion" onClick={() => ask(f.question)}>
+            {f.question}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+  const photo = (
+    <img
+      className="chat-avatar"
+      src={`${import.meta.env.BASE_URL}${profile.photo.src}`}
+      alt=""
+      width={profile.photo.width}
+      height={profile.photo.height}
+    />
+  )
+
   const last = messages.at(-1)
   const finished = !busy && last?.role === 'assistant' ? last : undefined
 
@@ -54,13 +84,21 @@ export default function ChatConversation() {
         <ol className="chat-log" aria-label="Conversation">
           {messages.map((m) => (
             <li key={m.id} className={m.role === 'user' ? 'chat-message chat-question' : 'chat-message chat-answer'}>
-              <span className="visually-hidden">{m.role === 'user' ? 'You: ' : 'Answer: '}</span>
-              {messageText(m)}
+              {m.role === 'assistant' && photo}
+              <span className="chat-bubble">
+                <span className="visually-hidden">{m.role === 'user' ? 'You: ' : 'Answer: '}</span>
+                {messageText(m)}
+              </span>
             </li>
           ))}
           {status === 'submitted' && (
-            <li className="chat-message chat-answer chat-thinking" aria-hidden="true">
-              …
+            <li className="chat-message chat-answer" aria-hidden="true">
+              {photo}
+              <span className="chat-bubble chat-typing">
+                <span />
+                <span />
+                <span />
+              </span>
             </li>
           )}
         </ol>
@@ -70,20 +108,27 @@ export default function ChatConversation() {
         {finished && <p key={finished.id}>{messageText(finished)}</p>}
       </div>
       {error && <p role="alert">Sorry, the answer could not be loaded. Please try again.</p>}
-      <div className="chat-suggestions-box">
-        <p id={suggestionsId} className="chat-suggestions-title">
-          Try asking
-        </p>
-        <ul className="chat-suggestions" aria-labelledby={suggestionsId} role="list">
-          {chatFaq.slice(0, SUGGESTIONS).map((f) => (
-            <li key={f.question}>
-              <button type="button" className="chat-suggestion" onClick={() => ask(f.question)}>
-                {f.question}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {messages.length === 0 ? (
+        <div className="chat-suggestions-box">
+          <p id={suggestionsId} className="chat-suggestions-title">
+            Try asking
+          </p>
+          {suggestionList}
+        </div>
+      ) : (
+        // After the first question the suggestions fold away, so the conversation has the room.
+        <div className="chat-suggestions-box chat-more-box">
+          {suggestions.length > 0 && (
+            <details className="chat-more">
+              <summary id={suggestionsId}>More questions</summary>
+              {suggestionList}
+            </details>
+          )}
+          <button type="button" className="chat-clear" onClick={clear}>
+            Clear conversation
+          </button>
+        </div>
+      )}
       <form className="chat-form" onSubmit={onSubmit}>
         <label htmlFor={inputId}>Your question</label>
         <div className="chat-form-row">

@@ -1,6 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { chatStore, closeChat } from '../chat/store.ts'
 import { contact, experience, profile } from '../content.ts'
 import { axeViolations } from '../test/axe.ts'
 import Cv from './Cv.tsx'
@@ -19,7 +21,7 @@ describe('CV page', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1, name: profile.name })).toBeInTheDocument()
     const h2s = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(h2s).toEqual(['Summary', 'Experience', 'Education', 'Skills', 'Languages & certifications'])
+    expect(h2s).toEqual(['Summary', 'Skills', 'Experience', 'Education', 'Languages & certifications'])
   })
 
   it('lists every role from content.ts', () => {
@@ -38,6 +40,39 @@ describe('CV page', () => {
     const contactList = screen.getByRole('list', { name: 'Contact' })
     expect(within(contactList).getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', contact.linkedin)
     expect(container.innerHTML).not.toContain(`${contact.email.user}@${contact.email.domain}`)
+  })
+
+  it('shows the headline as tags', () => {
+    renderCv()
+    const tags = within(screen.getByRole('list', { name: 'Headline' })).getAllByRole('listitem')
+    expect(tags.map((t) => t.textContent)).toEqual(profile.headline.split(' | '))
+  })
+
+  it('shows a bar with Print and Ask me once the header has scrolled away', async () => {
+    let report: (entries: Partial<IntersectionObserverEntry>[]) => void = () => {}
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof report) {
+          report = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const user = userEvent.setup()
+    const { container } = renderCv()
+    expect(screen.getAllByRole('button', { name: 'Print / Save as PDF' })).toHaveLength(1)
+    act(() => report([{ isIntersecting: false, boundingClientRect: { top: -200 } as DOMRect }]))
+    expect(screen.getAllByRole('button', { name: 'Print / Save as PDF' })).toHaveLength(2)
+    expect(await axeViolations(container)).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Ask me' }))
+    expect(chatStore.getState().open).toBe(true)
+    act(() => closeChat())
+    // Back at the top: the bar goes again.
+    act(() => report([{ isIntersecting: true, boundingClientRect: { top: 100 } as DOMRect }]))
+    expect(screen.getAllByRole('button', { name: 'Print / Save as PDF' })).toHaveLength(1)
+    vi.unstubAllGlobals()
   })
 
   it('marks the current role as Present', () => {

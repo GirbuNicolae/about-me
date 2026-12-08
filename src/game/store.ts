@@ -46,10 +46,10 @@ export const gameStore = createStore<GameState>(() => initialState)
 export const MOVED_DISTANCE = 1.5
 
 /**
- * A jump this long (m) between two updates is a fast travel, not a move: even driving (11 m/s) on a very slow frame
- * covers less.
+ * A jump this long (m) between two updates is a fast travel, not a move: even driving (16 m/s) on a very slow frame
+ * (0.5 s) covers less, and stops are further apart than this.
  */
-const TELEPORT_JUMP = 5
+const TELEPORT_JUMP = 10
 
 // Notes where the player first lands, then when they have moved MOVED_DISTANCE from there. Fast travel does not count
 // (it starts again from where the player arrives): the visitor has not learnt to move yet.

@@ -49,6 +49,8 @@ test.describe('the chat (preview answers)', () => {
     await expect(announced(page)).toContainText('Amdaris')
     const answer = (await announced(page).textContent()) ?? ''
     // Ask another one and stop it part-way.
+    // The suggestions are folded away after the first question.
+    await dialog.getByText('More questions').click()
     await dialog.getByRole('button', { name: 'What is his tech stack?' }).click()
     await dialog.getByRole('button', { name: 'Stop' }).click()
     await expect(dialog.getByRole('button', { name: 'Stop' })).toBeHidden()

@@ -255,9 +255,12 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
      colour that fast-travels, and a marker for the player (on narrow screens just the bar); a first-visit "how to move"
      hint (remembered in `localStorage`, `aria-hidden`: the Controls section says the same); a loading bar with the
      download size and a link to the timeline.
-   - **B, chat, timeline, CV:** tidier chat (suggestions folded after the first question, typing indicator, Clear),
-     timeline as cards with inline details and "See this stop in 3D" (`/?stop=<id>`), CV chips, skills higher, a sticky
-     Print / Ask me bar.
+   - **B, chat, timeline, CV:** tidier chat (suggestions folded under "More questions" after the first question,
+     without the ones already asked; typing dots; the photo beside answers; Clear conversation), timeline as cards with
+     a date column, flag-coloured accents, inline `<details>` and "See this stop in 3D" (`/?stop=<id>`, which Home reads
+     once), CV headline chips, skills after the summary, a sticky Print / Ask me bar once the header scrolls away.
+     Also (asked for during B): faster walking (8 m/s) and driving (16 m/s), and wheels that spin with the speed; each
+     wheel of the detailed models is its own node (`wheel-…`), made by `npm run models`.
    - **C, site-wide:** Inter for headings, Open Graph / Twitter preview image, footer call to action, `<noscript>` fix.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 

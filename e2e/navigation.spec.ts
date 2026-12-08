@@ -26,37 +26,23 @@ test('skip links appear on focus and lead to the CV and the main content', async
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 })
 
-test('timeline details open in a modal dialog that keeps focus and closes with Esc', async ({ page }) => {
+test('timeline details open inline from the keyboard, and "See this stop in 3D" lands at that stop', async ({ page }) => {
   await open(page, './timeline')
-  const details = page.getByRole('button', { name: 'Details: Amdaris', exact: true })
-  await details.focus()
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name: 'Amdaris', exact: true }) })
+  const summary = card.locator('summary')
+  await summary.focus()
   await page.keyboard.press('Enter')
-
-  const dialog = page.getByRole('dialog', { name: 'Amdaris' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('heading', { level: 3 })).toContainText('Senior Front End Developer')
-
-  // Focus stays inside the dialog however far you tab. Chrome cycles between the modal dialog and the
-  // browser UI (document.activeElement is <body> while focus is in the toolbar), never page content.
-  let insideDialog = 0
-  for (let i = 0; i < 6; i++) {
-    await page.keyboard.press('Tab')
-    const where = await page.evaluate(() => {
-      const el = document.activeElement
-      if (el?.closest('dialog')) return 'dialog'
-      return el === document.body ? 'browser-ui' : 'page'
-    })
-    expect(where).not.toBe('page')
-    if (where === 'dialog') insideDialog++
-  }
-  expect(insideDialog).toBeGreaterThan(0)
-
-  const results = await new AxeBuilder({ page }).include('dialog').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+  await expect(card.getByRole('heading', { level: 4 })).toContainText('Senior Front End Developer')
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+  await page.keyboard.press('Enter')
+  await expect(card.getByRole('heading', { level: 4 })).toBeHidden()
 
-  await page.keyboard.press('Escape')
-  await expect(dialog).toBeHidden()
-  await expect(details).toBeFocused()
+  await card.getByRole('link', { name: 'See this stop in 3D: Amdaris' }).click()
+  await expect(page).toHaveURL(/\/about-me\/$/)
+  await expect
+    .poll(() => page.evaluate(() => window.__aboutMeGame?.nearby() ?? null), { timeout: 20_000 })
+    .toBe('amdaris-start')
 })
 
 test('Home opens with focus in the game; the skip links are one Shift+Tab sequence away', async ({ page }) => {

@@ -238,6 +238,7 @@ function buildCar(id: CarId) {
   const s: CarShape = carShapes[id]
   const st = styles[id]
   const parts = new Parts()
+  const mats = materials(vehicles[id].colourHex, st.rimColour)
   const L2 = s.length / 2
   const W2 = s.width / 2
   const H0 = s.clearance
@@ -338,20 +339,28 @@ function buildCar(id: CarId) {
   // Mirrors.
   parts.both('paint', new BoxGeometry(0.13, 0.09, 0.15), [cabinOuter + 0.06, belt + 0.08, baseFront - 0.14])
 
-  // --- Wheels: tyre, rim with five dark slots, hub ---
-  for (const side of [-1, 1]) {
-    for (const end of [-1, 1]) {
-      const at: Vec3 = [side * wheelX, wr, end * wheelZ]
-      parts.add('tyre', new CylinderGeometry(wr, wr, 0.24, 18), at, [0, 0, Math.PI / 2])
-      parts.add('rim', new CylinderGeometry(wr * 0.64, wr * 0.64, 0.25, 18), at, [0, 0, Math.PI / 2])
-      const face = side * (wheelX + 0.127)
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2
-        parts.box('trim', [0.008, wr * 0.13, wr * 0.26], [face, wr + Math.sin(a) * wr * 0.38, at[2] + Math.cos(a) * wr * 0.38], [a, 0, 0])
-      }
-      parts.add('trim', new CylinderGeometry(wr * 0.14, wr * 0.14, 0.26, 10), at, [0, 0, Math.PI / 2])
+  // --- Wheels: tyre, rim with five dark slots, hub. Each wheel is its own node ("wheel-…"), centred on its axle,
+  // so the game can spin it; the left and right wheels share their geometry (slots on the outer face). ---
+  const wheelOf = (side: number) => {
+    const w = new Parts()
+    w.add('tyre', new CylinderGeometry(wr, wr, 0.24, 18), [0, 0, 0], [0, 0, Math.PI / 2])
+    w.add('rim', new CylinderGeometry(wr * 0.64, wr * 0.64, 0.25, 18), [0, 0, 0], [0, 0, Math.PI / 2])
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2
+      w.box('trim', [0.008, wr * 0.13, wr * 0.26], [side * 0.127, Math.sin(a) * wr * 0.38, Math.cos(a) * wr * 0.38], [a, 0, 0])
     }
+    w.add('trim', new CylinderGeometry(wr * 0.14, wr * 0.14, 0.26, 10), [0, 0, 0], [0, 0, Math.PI / 2])
+    return w
   }
+  const wheels = [-1, 1].flatMap((side) => {
+    const template = wheelOf(side).toGroup('wheel', mats)
+    return [-1, 1].map((end) => {
+      const wheel = template.clone(true)
+      wheel.name = `wheel-${side < 0 ? 'right' : 'left'}-${end < 0 ? 'rear' : 'front'}`
+      wheel.position.set(side * wheelX, wr, end * wheelZ)
+      return wheel
+    })
+  })
 
   // --- Front ---
   const front = L2 + bevel + 0.01
@@ -467,7 +476,9 @@ function buildCar(id: CarId) {
     parts.box('paint', [0.006, 0.12, 0.12], [W2 + 0.006, belt - 0.14, -wheelZ - 0.06])
   }
 
-  return parts.toGroup(id, materials(vehicles[id].colourHex, st.rimColour))
+  const car = parts.toGroup(id, mats)
+  car.add(...wheels)
+  return car
 }
 
 // GLTFExporter writes binary output through FileReader, which Node does not have.

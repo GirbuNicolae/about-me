@@ -1,10 +1,10 @@
 // Pure maths for driving: cars speed up and slow down smoothly and turn towards where they're going.
 
-export const DRIVE_SPEED = 11
+export const DRIVE_SPEED = 16
 /** Speeding up (units/s²). */
-export const DRIVE_ACCEL = 14
+export const DRIVE_ACCEL = 20
 /** Slowing down when no key is held (units/s²). */
-export const DRIVE_BRAKE = 22
+export const DRIVE_BRAKE = 32
 /** How fast the body turns to face its heading (1/s). */
 export const TURN_RATE = 10
 
