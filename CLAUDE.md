@@ -17,7 +17,7 @@ is in `docs/website-plan.md`. Read it before starting a step.
    `/cv`). The `<canvas>` is `aria-hidden`.
 3. **Accessibility is part of "done"** (target WCAG 2.2 AA):
    - every new component or page gets a Vitest test that calls `axeViolations()` from `src/test/axe.ts` and expects `[]`;
-   - every new route is added to `e2e/routes.ts`;
+   - every new page is added to `src/routes.ts` (it then gets a static entry for GitHub Pages and the e2e a11y checks);
    - keyboard: everything works without a mouse, focus is visible, dialogs trap focus, Esc closes them and focus returns;
    - respect `prefers-reduced-motion`; contrast ≥ 4.5:1; touch targets ≥ 44px; no horizontal scroll at 320px.
 4. **Performance:** the 3D world (three, @react-three/*) is loaded with `React.lazy`, never imported from the initial bundle.

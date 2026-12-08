@@ -16,10 +16,9 @@ describe('content.ts', () => {
   })
 
   it('lists experience newest first', () => {
-    const starts = experience.map((j) => j.start)
-    const sorted = [...starts].sort().reverse()
-    // IT School overlaps Amdaris; allow it to sit after the job it overlapped with.
-    expect(starts[0]).toBe(sorted[0])
+    // Ordered by end date, current roles first (LinkedIn's order; IT School overlaps Amdaris).
+    const ends = experience.map((j) => j.end ?? '9999-12')
+    expect(ends).toEqual([...ends].sort().reverse())
   })
 
   it('journey points only at existing jobs and vehicles', () => {

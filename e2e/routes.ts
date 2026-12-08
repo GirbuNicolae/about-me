@@ -1,2 +1,4 @@
-// Every public route. Add new pages here so they get the accessibility checks automatically.
-export const routes = ['./', './cv', './this-page-does-not-exist']
+import { pagePaths } from '../src/routes.ts'
+
+// Relative to the /about-me/ base URL. Pages come from src/routes.ts, plus the not-found page.
+export const routes = [...pagePaths.map((p) => `.${p}`), './this-page-does-not-exist']

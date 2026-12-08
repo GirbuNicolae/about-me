@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { EmailReveal } from '../components/EmailReveal.tsx'
 import { certifications, contact, education, experience, languages, profile, skills } from '../content.ts'
-import { duration, formatMonth } from '../lib/dates.ts'
+import { formatMonth, safeDuration } from '../lib/dates.ts'
 import '../cv.css'
 
 export default function Cv() {
@@ -26,7 +26,7 @@ export default function Cv() {
           <h1 id="cv-name">{profile.name}</h1>
           <p className="cv-headline">{profile.headline}</p>
           <p>{profile.location}</p>
-          <ul className="cv-contact" aria-label="Contact">
+          <ul className="cv-contact" aria-label="Contact" role="list">
             <li>
               <EmailReveal />
             </li>
@@ -47,7 +47,7 @@ export default function Cv() {
 
       <section aria-labelledby="cv-experience">
         <h2 id="cv-experience">Experience</h2>
-        <ol className="cv-jobs">
+        <ol className="cv-jobs" role="list">
           {experience.map((job) => (
             <li key={job.id} className="cv-job">
               <h3>
@@ -57,10 +57,7 @@ export default function Cv() {
                 <time dateTime={job.start}>{formatMonth(job.start)}</time>
                 {' – '}
                 {job.end ? <time dateTime={job.end}>{formatMonth(job.end)}</time> : 'Present'}
-                {' · '}
-                {duration(job.start, job.end)}
-                {' · '}
-                {job.location}
+                {[safeDuration(job.start, job.end), job.location].filter(Boolean).map((part) => ` · ${part}`)}
               </p>
               <ul>
                 {job.highlights.map((h) => (
@@ -85,12 +82,12 @@ export default function Cv() {
 
       <section aria-labelledby="cv-skills">
         <h2 id="cv-skills">Skills</h2>
-        <ul className="cv-tags" aria-label="Top skills">
+        <ul className="cv-tags" aria-label="Top skills" role="list">
           {skills.top.map((s) => (
             <li key={s}>{s}</li>
           ))}
         </ul>
-        <ul className="cv-tags" aria-label="Technologies">
+        <ul className="cv-tags" aria-label="Technologies" role="list">
           {skills.stack.map((s) => (
             <li key={s}>{s}</li>
           ))}

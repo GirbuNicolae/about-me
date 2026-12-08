@@ -131,7 +131,7 @@ jobs:
             Check it against CLAUDE.md and docs/website-plan.md for:
             - correctness bugs;
             - project rules: content only in src/content.ts, nothing canvas-only, an axe test per new component,
-              new routes in e2e/routes.ts, lazy-loaded 3D and the bundle budget, no manufacturer logos;
+              new pages in src/routes.ts, lazy-loaded 3D and the bundle budget, no manufacturer logos;
             - accessibility (WCAG 2.2 AA): keyboard, focus, labels, contrast, reduced motion, touch targets.
             Only report issues you have verified in the code. Post ONE review with inline comments using
             `gh api repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.number }}/reviews` with event COMMENT
