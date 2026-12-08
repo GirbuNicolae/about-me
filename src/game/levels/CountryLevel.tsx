@@ -3,6 +3,7 @@ import { Text } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Suspense } from 'react'
 import { checkpoints, type Country, journey, vehicles } from '../../content.ts'
+import { welcomeText } from '../../components/rideText.ts'
 import { type Border, type GaragePad, kerbWalls, type Level, PAD, type Platform } from './layout.ts'
 
 const GRASS = '#6fae4f'
@@ -165,6 +166,11 @@ function BorderGate({ border }: { border: Border }) {
         <meshStandardMaterial color="#1f2937" />
       </mesh>
       <group position={[-3.3, 3.2, 0.09]}>
+        {/* A light frame, so a black stripe (Belgium) still stands out on the dark board */}
+        <mesh position={[0, 0, -0.02]}>
+          <boxGeometry args={[1.7, 1.2, 0.04]} />
+          <meshStandardMaterial color="#f8fafc" />
+        </mesh>
         <Tricolour colours={colours} width={1.5} height={1} />
       </group>
       <Suspense fallback={null}>
@@ -176,7 +182,7 @@ function BorderGate({ border }: { border: Border }) {
           anchorY="middle"
           color="#ffffff"
         >
-          {`Welcome to ${border.country}`}
+          {welcomeText(border.country)}
         </Text>
       </Suspense>
     </group>
@@ -241,7 +247,7 @@ export function CountryLevel({ level }: { level: Level }) {
         <Pad key={pad.segmentId} pad={pad} />
       ))}
       {level.borders.map((border) => (
-        <BorderGate key={border.country} border={border} />
+        <BorderGate key={border.x} border={border} />
       ))}
       {level.islands
         .filter((island) => island.segmentId === finishId)

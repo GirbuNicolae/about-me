@@ -109,7 +109,7 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
       if (lastInLeg && legIndex < legs.length - 1) {
         // Border bridge to the next country.
         const next = x + BRIDGE_SPACING
-        platforms.push({ ...road(`bridge-${segment.id}`, x, next), kind: 'road' })
+        platforms.push(road(`bridge-${segment.id}`, x, next))
         borders.push({ x: (x + next) / 2, country: legs[legIndex + 1].country, previous: leg.country })
         x = next
       } else if (!lastInLeg) {
