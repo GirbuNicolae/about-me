@@ -37,10 +37,10 @@ export default function Home() {
             </Link>
           </li>
           <li>
-            <div className="start-option start-option-soon">
+            <Link className="start-option" to="/play">
               <span className="start-option-title">3D road trip</span>
-              <span>Drive through my career. Coming soon.</span>
-            </div>
+              <span>Walk and jump through my career, island by island.</span>
+            </Link>
           </li>
         </ul>
       </section>

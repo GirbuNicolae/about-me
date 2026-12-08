@@ -6,6 +6,10 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: '/about-me/',
   plugins: [react()],
+  build: {
+    // The lazy 3D chunk (three.js + Rapier's wasm) is big by nature; real budgets live in scripts/check-bundle.mjs.
+    chunkSizeWarningLimit: 4000,
+  },
   define: {
     // Shown on the /accessibility page as "last checked".
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),

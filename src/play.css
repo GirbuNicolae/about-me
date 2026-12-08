@@ -1,0 +1,79 @@
+.play { max-width: 72rem; margin: 0 auto; }
+.play-intro { max-width: 48rem; }
+
+.play-stage {
+  position: relative;
+  height: clamp(20rem, 65vh, 42rem);
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #bfe3ff;
+  border: 2px solid transparent;
+}
+.play-stage:focus { outline: none; }
+.play-stage:focus-visible,
+.play-stage:focus-within { border-color: #f59e0b; outline: 3px solid #f59e0b; outline-offset: 2px; }
+.play-stage canvas { display: block; }
+
+.play-hint {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.85);
+  color: #fff;
+  font-size: 0.95rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.play-stage:focus .play-hint { display: none; }
+
+.play-start {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+  color: #0f172a;
+  background: linear-gradient(#bfe3ff, #e0f2fe 60%, #6fae4f 60%, #5a9a3f);
+}
+.play-start p { max-width: 28rem; margin: 0; font-size: 1.1rem; font-weight: 600; }
+.play-start .button { font-size: 1.15rem; padding: 0.75rem 1.5rem; }
+
+.play-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #0f172a;
+  font-size: 1.1rem;
+}
+
+.play-card {
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 2px dashed currentColor;
+  border-radius: 1rem;
+}
+.play-card h2 { margin-top: 0; }
+.play-card-actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; }
+.play-card-actions a:not(.button) { min-height: 44px; display: inline-flex; align-items: center; }
+.play-card-actions .button { text-decoration: none; display: inline-flex; align-items: center; }
+
+.play-controls { margin-top: 2rem; }
+.play-controls li + li { margin-top: 0.35rem; }
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.4em;
+  border: 1px solid currentColor;
+  border-bottom-width: 2px;
+  border-radius: 0.3em;
+  font: inherit;
+  font-size: 0.9em;
+  text-align: center;
+}

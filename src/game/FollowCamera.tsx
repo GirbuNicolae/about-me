@@ -1,0 +1,37 @@
+import { useFrame, useThree } from '@react-three/fiber'
+import { useRef } from 'react'
+import { Vector3 } from 'three'
+import { cameraGoal, damp } from './camera.ts'
+import { gameStore } from './store.ts'
+
+/** Smoothly follows the player from a fixed 3/4 angle. */
+export function FollowCamera({ rate = 4 }: { rate?: number }) {
+  const camera = useThree((s) => s.camera)
+  const look = useRef(new Vector3())
+  const ready = useRef(false)
+
+  useFrame((_, dt) => {
+    const goal = cameraGoal(gameStore.getState().player)
+    const step = Math.min(dt, 0.1)
+    if (!ready.current) {
+      // Snap on the first frame instead of flying in from the origin.
+      camera.position.set(...goal.position)
+      look.current.set(...goal.lookAt)
+      ready.current = true
+    } else {
+      camera.position.set(
+        damp(camera.position.x, goal.position[0], rate, step),
+        damp(camera.position.y, goal.position[1], rate, step),
+        damp(camera.position.z, goal.position[2], rate, step),
+      )
+      look.current.set(
+        damp(look.current.x, goal.lookAt[0], rate, step),
+        damp(look.current.y, goal.lookAt[1], rate, step),
+        damp(look.current.z, goal.lookAt[2], rate, step),
+      )
+    }
+    camera.lookAt(look.current)
+  })
+
+  return null
+}
