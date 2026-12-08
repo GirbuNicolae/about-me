@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { type Building, type BuildingKind, journey } from '../../content.ts'
-import { BUILDING_FOOTPRINT, buildingGeometry, buildingParts, type BuildingStyle } from './buildings.ts'
+import { BUILDING_FOOTPRINT, buildingGeometry, buildingParts, type BuildingStyle, fitFontSize, frontShift, signSpot } from './buildings.ts'
 
 const style: BuildingStyle = { seed: 'test', flag: ['#0046ae', '#ffd200', '#cc092f'], accent: '#ffd200' }
-const kinds: BuildingKind[] = ['home', 'office', 'studio', 'school', 'post']
+const kinds: BuildingKind[] = ['home', 'office', 'studio', 'school', 'college', 'university', 'post']
 const samples: Building[] = [
   ...kinds.map((kind) => ({ kind })),
   ...[1, 2, 3, 4, 5, 6].flatMap((floors) => [
@@ -28,6 +28,16 @@ describe('bus stop buildings', () => {
         expect(box.min.z).toBeGreaterThanOrEqual(-BUILDING_FOOTPRINT.depth / 2)
       })
 
+      it('has a name board over the entrance, within its width and in front of or on top of it', () => {
+        const spot = signSpot(building)
+        const z = spot.position[2] + frontShift(building, style)
+        expect(spot.width).toBeLessThanOrEqual(box.max.x - box.min.x)
+        expect(Math.abs(spot.position[0]) + spot.width / 2).toBeLessThanOrEqual(BUILDING_FOOTPRINT.width / 2)
+        expect(z).toBeLessThanOrEqual(BUILDING_FOOTPRINT.depth / 2)
+        expect(z).toBeGreaterThan(-BUILDING_FOOTPRINT.depth / 2)
+        expect(spot.position[1] - spot.height / 2).toBeGreaterThan(2)
+      })
+
       it('is one cheap geometry with its colours in it (one draw call, no textures)', () => {
         expect(geometry.getAttribute('position')).toBeDefined()
         expect(geometry.getAttribute('normal')).toBeDefined()
@@ -49,6 +59,18 @@ describe('bus stop buildings', () => {
     const colours = (b: Building) => buildingParts(b, style).map((p) => p.colour)
     for (const kind of kinds) expect(colours({ kind }), kind).toContain(style.accent)
     expect(colours({ kind: 'school' })).toEqual(expect.arrayContaining([...style.flag]))
+  })
+
+  it('lines the front up the same way as the merged geometry', () => {
+    for (const kind of kinds) {
+      const raw = Math.max(...buildingParts({ kind }, style).map((p) => p.position[2] + p.size[2] / 2))
+      expect(raw + frontShift({ kind }, style), kind).toBeCloseTo(BUILDING_FOOTPRINT.depth / 2, 5)
+    }
+  })
+
+  it('fits a name on one line, up to a largest size', () => {
+    expect(fitFontSize('Home', 2.6, 0.3)).toBe(0.3)
+    expect(fitFontSize('College of Finance and Banking', 3, 0.5)).toBeCloseTo(3 / (30 * 0.6), 5)
   })
 
   it('keeps the same walls for the same company', () => {

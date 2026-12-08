@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
-import { type JourneySegment, jobById, profile } from '../content.ts'
+import { educationById, type JourneySegment, jobById, profile } from '../content.ts'
 import { ContactLinks } from './ContactLinks.tsx'
 import { JobEntry } from './JobEntry.tsx'
 
-/** What a checkpoint shows: the about card, a job, or contact. Shared by the timeline and the 3D game. */
+/** What a checkpoint shows: the about card, a job, a school, or contact. Shared by the timeline and the 3D game. */
 export function CheckpointDetails({ segment, headingLevel }: { segment: JourneySegment; headingLevel?: 'h3' | 'h4' }) {
   if (segment.kind === 'about') {
     return (
@@ -20,6 +20,21 @@ export function CheckpointDetails({ segment, headingLevel }: { segment: JourneyS
       <>
         <p>Thanks for coming along on the journey. The best ways to reach me:</p>
         <ContactLinks />
+      </>
+    )
+  }
+  if (segment.kind === 'education') {
+    const school = segment.educationId ? educationById(segment.educationId) : undefined
+    if (!school) return null
+    const H = headingLevel ?? 'h3'
+    return (
+      <>
+        <H className="job-title">
+          {school.degree} <span className="job-company">· {school.school}</span>
+        </H>
+        <p className="job-meta">
+          {school.field} · {school.start} – {school.end}
+        </p>
       </>
     )
   }

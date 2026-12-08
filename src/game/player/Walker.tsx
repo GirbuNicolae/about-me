@@ -63,8 +63,9 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     const grounded = hit !== null
 
     const state = gameStore.getState()
-    // While a checkpoint panel is open the player stands still (and a jump pressed meanwhile is dropped).
-    const paused = state.openSegment !== null
+    // While going into, being in or leaving a building the player stands still (and a jump pressed meanwhile is
+    // dropped). On foot, the figure walking to the door stands in for this one.
+    const paused = state.inside !== null
     const dir = paused ? { x: 0, z: 0 } : inputDirection(keys, state.stick)
     const driving = state.vehicle !== 'walk'
     let vy = v.y
@@ -87,6 +88,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
 
     // Face the direction of travel.
     const f = figure.current
+    if (f) f.visible = !(state.inside && !driving)
     if (f && driving && Math.hypot(ground.x, ground.z) > 0.5) {
       f.rotation.y = turnToward(f.rotation.y, Math.atan2(ground.x, ground.z), TURN_RATE, dt)
     } else if (f && !driving && (dir.x !== 0 || dir.z !== 0)) {

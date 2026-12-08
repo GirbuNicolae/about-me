@@ -1,5 +1,6 @@
 // The building behind each bus stop: built from a few coloured boxes and roofs, merged into one geometry with
-// vertex colours so a whole building is a single draw call. Decoration only: no text and no logos.
+// vertex colours so a whole building is a single draw call. No logos; the name board over the entrance (its text
+// drawn by Building.tsx) is placed by `signSpot`.
 import { BoxGeometry, type BufferGeometry, Color, ConeGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape, Vector2 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Building } from '../../content.ts'
@@ -120,6 +121,50 @@ function school(style: BuildingStyle): Part[] {
   ]
 }
 
+function college(style: BuildingStyle): Part[] {
+  const [w, d] = [8.4, 4.6]
+  const h = 2 * FLOOR_HEIGHT + 0.6
+  return [
+    box([w, h, d], [0, h / 2, 0], '#a9583e'),
+    // White stone trim: base, a band between the floors and the cornice
+    box([w + 0.1, 0.3, d + 0.1], [0, 0.15, 0], '#f1ede4'),
+    box([w + 0.1, 0.12, d + 0.1], [0, FLOOR_HEIGHT + 0.1, 0], '#f1ede4'),
+    box([w + 0.3, 0.3, d + 0.3], [0, h + 0.15, 0], '#f1ede4'),
+    ...windowRow(w, d / 2, 0.95, 4, true),
+    ...windowRow(w, d / 2, FLOOR_HEIGHT + 0.85, 4),
+    // Clock tower at one end of the roof (the name board takes the rest)
+    box([1.8, 1.6, 1.8], [2.9, h + 1.1, 0.6], '#a9583e'),
+    { shape: 'pyramid', size: [2.1, 1.1, 2.1], position: [2.9, h + 1.9, 0.6], colour: '#334155' },
+    box([1, 1, 0.06], [2.9, h + 1.1, 1.53], '#f8fafc'),
+    box([0.08, 0.4, 0.04], [2.9, h + 1.25, 1.58], '#111827'),
+    box([0.3, 0.08, 0.04], [3.02, h + 1.1, 1.58], '#111827'),
+    box([1.4, 1.9, 0.08], [0, 0.95, d / 2 + 0.04], DOOR),
+    box([2.2, 0.14, 0.8], [0, 2.05, d / 2 + 0.4], style.accent),
+  ]
+}
+
+function university(style: BuildingStyle): Part[] {
+  const [w, h, d] = [8.6, 3.6, 4]
+  const [a, b, c] = style.flag
+  const front = d / 2
+  return [
+    box([w, h, d], [0, h / 2, 0], '#e7e0d2'),
+    box([w + 0.3, 0.3, d + 0.3], [0, h + 0.15, 0], '#cfc6b4'),
+    // Portico: steps, six columns, an architrave and a pediment in front of the door
+    box([6.4, 0.15, 1.8], [0, 0.075, front + 0.9], '#d6d3d1'),
+    box([6, 0.15, 1.5], [0, 0.225, front + 0.75], '#e7e5e4'),
+    ...[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((x) => box([0.32, 2.6, 0.32], [x, 0.3 + 1.3, front + 1.1], '#f8fafc')),
+    box([6, 0.7, 1.4], [0, 3.25, front + 0.7], '#f1ede4'),
+    { shape: 'gable', size: [6.2, 0.9, 1.5], position: [0, 3.6, front + 0.7], colour: '#f1ede4' },
+    box([1.5, 2.2, 0.08], [0, 1.4, front + 0.04], DOOR),
+    ...[-1, 1].map((side) => box([1, 1.5, 0.08], [side * 3.7, 1.8, front + 0.04], WINDOW)),
+    box([6.2, 0.12, 0.1], [0, 2.86, front + 1.43], style.accent),
+    // Flag on the roof
+    box([0.1, 2, 0.1], [3.5, h + 1.3, 0], '#e5e7eb'),
+    ...[a, b, c].map((colour, i) => box([0.3, 0.7, 0.05], [3.5 + 0.21 + i * 0.3, h + 1.9, 0], colour)),
+  ]
+}
+
 function post(style: BuildingStyle): Part[] {
   const [w, h, d] = [5.6, 3, 4.4]
   return [
@@ -133,8 +178,22 @@ function post(style: BuildingStyle): Part[] {
   ]
 }
 
-/** The parts of a building, standing on y = 0, centred on its footprint, front towards +z. */
+/** The name board itself (dark, with a stripe in the stop's colour, on legs on a roof); its text is drawn on top. */
+function signParts(building: Building, style: BuildingStyle): Part[] {
+  const { position: [x, y, z], width, height, legs } = signSpot(building)
+  return [
+    box([width, height, 0.1], [x, y, z], '#111827'),
+    box([width, 0.08, 0.1], [x, y - height / 2 - 0.04, z + 0.01], style.accent),
+    ...(legs === undefined ? [] : [-1, 1].map((side) => box([0.12, legs, 0.12], [x + side * (width / 2 - 0.4), y - height / 2 - legs / 2, z - 0.05], FRAME))),
+  ]
+}
+
+/** The parts of a building, standing on y = 0, centred on its footprint, front towards +z, with its name board. */
 export function buildingParts(building: Building, style: BuildingStyle): Part[] {
+  return [...bodyParts(building, style), ...signParts(building, style)]
+}
+
+function bodyParts(building: Building, style: BuildingStyle): Part[] {
   switch (building.kind) {
     case 'home':
       return home(style)
@@ -144,9 +203,49 @@ export function buildingParts(building: Building, style: BuildingStyle): Part[] 
       return studio(style)
     case 'school':
       return school(style)
+    case 'college':
+      return college(style)
+    case 'university':
+      return university(style)
     case 'post':
       return post(style)
   }
+}
+
+/** Where a building's name board goes, in the same coordinates as `buildingParts`: its centre and size. */
+export interface SignSpot {
+  position: Vec3
+  width: number
+  height: number
+  /** On the roof, standing on two legs this tall (otherwise flat on the front wall). */
+  legs?: number
+}
+
+/** The name board: on the front wall over the door where there is room, else standing on the roof. */
+export function signSpot(building: Building): SignSpot {
+  switch (building.kind) {
+    case 'home':
+      return { position: [0, 2.48, 2.2 + 0.07], width: 2.6, height: 0.5 }
+    case 'studio':
+      return { position: [0, 2.95, 2.2 + 0.07], width: 5.4, height: 0.42 }
+    case 'post':
+      return { position: [0, 2.3, 2.2 + 0.1], width: 3.6, height: 0.36 }
+    case 'university':
+      return { position: [0, 3.26, 2 + 1.47], width: 5.7, height: 0.56 }
+    case 'college':
+      return { position: [-1.3, 2 * FLOOR_HEIGHT + 0.6 + 0.3 + 0.3 + 0.5, 1.6], width: 5.4, height: 1, legs: 0.3 }
+    case 'office':
+      // Between the ground floor and the first floor's windows, over the canopy (a tall tower's roof is out of view).
+      return { position: [0, 2.85, 2.3 + 0.07], width: 5.6, height: 0.5 }
+    case 'school':
+      return { position: [0, 2 * FLOOR_HEIGHT + 0.5 + 0.25 + 0.3 + 0.5, 1.6], width: 6.4, height: 1, legs: 0.3 }
+  }
+}
+
+/** How far the building is moved back so its front lines up with its footprint's (see `buildingGeometry`). */
+export function frontShift(building: Building, style: BuildingStyle): number {
+  const front = Math.max(...buildingParts(building, style).map((p) => p.position[2] + p.size[2] / 2))
+  return BUILDING_FOOTPRINT.depth / 2 - front
 }
 
 function partGeometry(part: Part): BufferGeometry {
@@ -178,6 +277,41 @@ function partGeometry(part: Part): BufferGeometry {
 
 const cache = new Map<string, BufferGeometry>()
 
+/** Parts merged into one geometry with vertex colours (one draw call), cached under `key`. */
+export function partsGeometry(key: string, parts: () => Part[]): BufferGeometry {
+  const cached = cache.get(key)
+  if (cached) return cached
+  const pieces = parts().map(partGeometry)
+  const merged = mergeGeometries(pieces)
+  for (const p of pieces) p.dispose()
+  merged.computeBoundingBox()
+  merged.computeBoundingSphere()
+  cache.set(key, merged)
+  return merged
+}
+
+/**
+ * A bus shelter's solid parts (posts, roof, bench, name board and its stripe in the stop's colour), around its
+ * centre on the ground; the glass back and the name are drawn separately.
+ */
+export function shelterParts(accent: string, signWidth: number): Part[] {
+  return [
+    ...[-1, 1].map((side) => box([0.12, 2.4, 0.12], [side * 2.2, 1.2, 0.4], '#cbd5e1')),
+    box([4.9, 0.14, 1.3], [0, 2.45, 0], '#334155'),
+    box([3, 0.1, 0.4], [0, 0.45, -0.15], '#a16207'),
+    box([signWidth, 0.8, 0.12], [0, 3.0, 0], '#1f2937'),
+    box([signWidth, 0.1, 0.12], [0, 3.0 - 0.45, 0.02], accent),
+  ]
+}
+
+/** The yellow bus bay on the road at a stop: its two ends and the line along the far kerb, around the stop's x. */
+export function bayParts(kerbZ: number): Part[] {
+  return [
+    ...[-1, 1].map((end) => box([0.15, 0.02, 1.4], [end * 3, 0.012, kerbZ + 0.9], '#facc15')),
+    box([6.15, 0.02, 0.15], [0, 0.012, kerbZ + 1.55], '#facc15'),
+  ]
+}
+
 /** The whole building as one geometry with vertex colours (cached: the same building is built once). */
 export function buildingGeometry(building: Building, style: BuildingStyle): BufferGeometry {
   const key = JSON.stringify([building, style])
@@ -194,4 +328,27 @@ export function buildingGeometry(building: Building, style: BuildingStyle): Buff
   merged.computeBoundingSphere()
   cache.set(key, merged)
   return merged
+}
+
+/** Inter Bold's average letter width, in ems: enough to fit a name on one line. */
+const LETTER_WIDTH = 0.6
+
+/** A font size that fits `text` on one line in `width`, at most `max`. */
+export function fitFontSize(text: string, width: number, max: number): number {
+  return Math.min(max, width / Math.max(text.length * LETTER_WIDTH, 1))
+}
+
+/**
+ * The text for a name board of `width` × `height`: on one line, or on two (split at the space nearest the middle)
+ * when that makes it bigger. Returns the text (with a line break) and its font size.
+ */
+export function boardText(text: string, width: number, height: number): { text: string; fontSize: number } {
+  const room = width - 0.4
+  const one = fitFontSize(text, room, height * 0.62)
+  const spaces = [...text.matchAll(/ /g)].map((m) => m.index)
+  if (spaces.length === 0) return { text, fontSize: one }
+  const split = spaces.reduce((best, i) => (Math.abs(i - text.length / 2) < Math.abs(best - text.length / 2) ? i : best))
+  const lines = [text.slice(0, split), text.slice(split + 1)]
+  const two = fitFontSize(lines[0].length > lines[1].length ? lines[0] : lines[1], room, height * 0.36)
+  return two > one * 1.15 ? { text: lines.join('\n'), fontSize: two } : { text, fontSize: one }
 }

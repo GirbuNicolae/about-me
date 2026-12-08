@@ -267,6 +267,14 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
      `npm run og` draws `public/og-image.png` (1200×630), `apple-touch-icon.png` and the `favicon.svg` (replacing
      Vite's logo) from `content.ts`; footer buttons: Show email, LinkedIn, Ask me, "Save the CV as PDF" (`/cv?print=1`
      opens the print dialog once), and GitHub; `<noscript>` points to LinkedIn instead of the missing `cv.pdf`.
+9c. **Buildings** (asked for after 9b): every building shows its name on a board (company, school, "Home",
+   "Contact"; text drawn on a board merged into the building's geometry, so a building is two draw calls); smaller bus
+   shelters, beside the stop so the way to the door is clear; at a stop, E / Enter / **Go in** walks the figure from the
+   road to the door (the car stays parked), the screen fades, and you are in **one shared room** (`Interior.tsx`, the
+   stop's accent colour and name on the back wall) with the stop's details in an HTML card beside it: not a dialog,
+   focused on arrival, Esc or **Leave the building** fades back out to the road (with reduced motion: straight cuts).
+   Two **education stops** at the start of the road: College of Finance and Banking (`college`) and Academy of Economic
+   Studies (`university`), `kind: 'education'` with an `educationId`.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 
 Later:

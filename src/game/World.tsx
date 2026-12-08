@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { useEffect, useMemo, useState } from 'react'
 import { keyMap } from './controls.ts'
+import { BuildingEntry } from './BuildingEntry.tsx'
 import { FollowCamera } from './FollowCamera.tsx'
 import { JourneyLevel } from './levels/JourneyLevel.tsx'
 import { playableLegs } from './levels/built.ts'
@@ -77,7 +78,8 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
           <JourneyLevel level={level} />
           <Walker level={level} />
         </Physics>
-        <FollowCamera calm={calm} />
+        <BuildingEntry level={level} calm={calm} />
+        <FollowCamera level={level} calm={calm} />
         <RenderStats />
       </Canvas>
     </KeyboardControls>

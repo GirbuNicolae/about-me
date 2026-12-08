@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { checkpoints, journey } from '../content.ts'
+import { checkpoints, education, journey } from '../content.ts'
 import { axeViolations } from '../test/axe.ts'
 import Timeline from './Timeline.tsx'
 
@@ -21,6 +21,16 @@ describe('Timeline page', () => {
       journey.map((l) => expect.stringContaining(l.country)),
     )
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(checkpoints.length)
+  })
+
+  it('starts with the schools, with their degree and years', () => {
+    renderTimeline()
+    for (const entry of education) {
+      const stop = checkpoints.find((c) => c.educationId === entry.id)!
+      const card = screen.getByRole('heading', { level: 3, name: stop.label }).closest('li')!
+      expect(card).toHaveTextContent(`${entry.start} – ${entry.end}`)
+      expect(card).toHaveTextContent(`${entry.degree}, ${entry.field}`)
+    }
   })
 
   it('says nothing about cars', () => {

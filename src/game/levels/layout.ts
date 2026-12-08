@@ -1,4 +1,4 @@
-import { type Building, type Country, jobById, type Leg, type VehicleId } from '../../content.ts'
+import { type Building, type Country, type JourneySegment, jobById, type Leg, type VehicleId } from '../../content.ts'
 
 export type Vec3 = [number, number, number]
 
@@ -22,6 +22,17 @@ export interface BusStop {
   company: string
   /** The country's flag colours. */
   flag: readonly [string, string, string]
+  /** The name over the building's entrance. */
+  sign: string
+}
+
+/**
+ * The name over a stop's building: its own sign, else the company, else the stop's label (for a school, its name as
+ * people say it: "Academy of Economic Studies").
+ */
+export function buildingSign(segment: JourneySegment): string {
+  if (segment.building.sign) return segment.building.sign
+  return (segment.jobId && jobById(segment.jobId)?.company) || segment.label
 }
 
 /** A border on the road between two countries: crossing x enters `country`. */
@@ -86,6 +97,8 @@ export const CHECKPOINT_REACH = 3
 export const CHANGE_OFFSET = 2.5
 /** The shelter stands just behind the far kerb (z < 0); its back is about 0.7 behind this. */
 export const SHELTER_Z = -(ROAD.width / 2 + 1.4)
+/** The shelter stands this far along the road from its stop (x), so the way to the building's door is clear. */
+export const SHELTER_OFFSET_X = -2.6
 /** The front of each stop's building, behind the shelter. */
 export const BUILDING_FRONT_Z = SHELTER_Z - 1.2
 /** The grass along the road reaches this far either side of its centre line. */
@@ -122,6 +135,7 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
         building: segment.building,
         company: (segment.jobId && jobById(segment.jobId)?.company) || segment.id,
         flag: leg.flagColours,
+        sign: buildingSign(segment),
       })
       if (previous && previous !== segment.vehicle) {
         vehicleChanges.push({ segmentId: segment.id, x: x - CHANGE_OFFSET, vehicle: segment.vehicle, previous })
