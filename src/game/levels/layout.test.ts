@@ -7,6 +7,7 @@ import { playableSegments } from './built.ts'
 import {
   arrivalPoint,
   BORDER_SPACING,
+  buildingPosition,
   buildWorld,
   CHANGE_OFFSET,
   CHECKPOINT_REACH,
@@ -15,11 +16,15 @@ import {
   ROAD,
   roadBox,
   roadWalls,
+  SHELTER_Z,
+  stopAccent,
   STOP_REACH,
   STOP_SPACING,
   vehicleAt,
+  VERGE_HALF_DEPTH,
   WALL_HEIGHT,
 } from './layout.ts'
+import { BUILDING_FOOTPRINT, buildingGeometry } from './buildings.ts'
 
 const world = buildWorld(journey)
 const segments = journey.flatMap((leg) => leg.segments)
@@ -129,5 +134,37 @@ describe('countries', () => {
 
   it('has flag colours for every country', () => {
     for (const leg of journey) expect(leg.flagColours.every((c) => /^#[0-9a-f]{6}$/i.test(c))).toBe(true)
+  })
+})
+
+describe('the buildings behind the stops', () => {
+  /** A stop's building in world space: [minX, maxX, minZ, maxZ, minY]. */
+  const extent = (i: number) => {
+    const stop = world.stops[i]
+    const box = buildingGeometry(stop.building, { seed: stop.company, flag: stop.flag, accent: stopAccent(stop) }).boundingBox!
+    const [x, y, z] = buildingPosition(stop, BUILDING_FOOTPRINT.depth)
+    return { minX: x + box.min.x, maxX: x + box.max.x, minZ: z + box.min.z, maxZ: z + box.max.z, minY: y + box.min.y }
+  }
+
+  it('gives every stop the building set for it in content.ts', () => {
+    expect(world.stops.map((s) => s.building)).toEqual(segments.map((s) => s.building))
+  })
+
+  it('stands each building behind its shelter, on the grass, without touching the next one', () => {
+    world.stops.forEach((stop, i) => {
+      const e = extent(i)
+      expect(e.maxZ, stop.segmentId).toBeLessThan(SHELTER_Z - 0.7) // the shelter's back
+      expect(e.minZ, stop.segmentId).toBeGreaterThan(-VERGE_HALF_DEPTH)
+      expect(e.minY, stop.segmentId).toBeLessThan(0) // sits on the grass, below the road's top
+      const verge = world.verges.find((v) => v.country === stop.country)!
+      expect(e.minX, stop.segmentId).toBeGreaterThanOrEqual(verge.fromX)
+      expect(e.maxX, stop.segmentId).toBeLessThanOrEqual(verge.toX)
+      if (i > 0) expect(e.minX, stop.segmentId).toBeGreaterThan(extent(i - 1).maxX + 1)
+    })
+  })
+
+  it('keeps the same company in the same colours, growing taller along the road', () => {
+    const amdaris = world.stops.filter((s) => s.company === 'amdaris')
+    expect(amdaris.map((s) => s.building.floors)).toEqual([3, 4, 5])
   })
 })

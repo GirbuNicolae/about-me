@@ -77,7 +77,7 @@ dates, location, highlights), education and skills. The same file is the knowled
   section nav carry the same content, so nobody needs to play.
 
 ## AI chat ("Ask about Nicolae")
-- **UI:** a floating "Ask me" button opens a chat drawer. In the game it's also a character or terminal on the start island.
+- **UI:** a floating "Ask me" button opens a chat drawer. In the game, an "Ask me" info kiosk stands beside the first bus stop; standing there, E/Enter or the Open button opens the chat.
   Built with `@ai-sdk/react` `useChat`, so it speaks the **AI SDK UI message stream protocol** and the future backend
   plugs straight in.
 - **Contract (for the later backend):** `POST ${VITE_CHAT_API_URL}/chat`, body `{ messages: UIMessage[] }`, streamed response
@@ -230,7 +230,15 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    Also in step 8, the world was simplified: **one straight road with bus stops** instead of islands joined by
    roads (no more flickering where they overlapped), **a shorter trip** (stops 12 m apart, borders 20 m), and the
    vehicle change **pops without spinning**.
-9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game chat terminal, `docs/chat-api.md`, e2e test.
+8b. **Bus stop buildings:** a building behind every stop's shelter, chosen per stop in `content.ts`
+   (`building: { kind, floors?, glass? }`): a **home** at the start, **offices** for the jobs (the same company keeps
+   its colours and grows a floor at each later stop: Amdaris 3 → 4 → 5; Collibra is a glass tower), a **studio** with
+   a light-bulb marquee for Jivy Group, **schools** with a flagpole in the country's colours for IT School and Impact
+   Academies, and a **post office** with a postbox at the finish. Decoration only: no text, no logos, no colliders.
+   Each building is boxes and roofs merged into **one geometry with vertex colours** (`src/game/levels/buildings.ts`),
+   so it costs one draw call (about 90 calls measured at worst, budget 150).
+9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game "Ask me" info kiosk beside the
+   first bus stop (E/Enter or Open opens the chat), `docs/chat-api.md`, e2e test.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 
 Later:

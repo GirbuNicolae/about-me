@@ -4,15 +4,24 @@ import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Suspense } from 'react'
 import { checkpoints, type Country, journey } from '../../content.ts'
 import { welcomeText } from '../../components/countryText.ts'
-import { type Border, type BusStop, type Level, ROAD, roadBox, roadWalls, type Verge } from './layout.ts'
+import { Building } from './Building.tsx'
+import {
+  type Border,
+  type BusStop,
+  GRASS_TOP,
+  type Level,
+  ROAD,
+  roadBox,
+  roadWalls,
+  SHELTER_Z,
+  stopAccent,
+  type Verge,
+  VERGE_HALF_DEPTH,
+} from './layout.ts'
 
 const GRASS = '#6fae4f'
 const EARTH = '#8a7a66'
 const ASPHALT = '#3f4652'
-/** How far the grass reaches either side of the road. */
-const VERGE_DEPTH = 26
-/** The shelter stands just behind the far kerb; each stop's building will go behind it. */
-const SHELTER_Z = -(ROAD.width / 2 + 1.4)
 const SIGN_WIDTH = 7
 
 const flagColours = (country: Country | undefined) =>
@@ -57,12 +66,12 @@ function VergeLand({ verge }: { verge: Verge }) {
   const length = verge.toX - verge.fromX
   return (
     <group position={[(verge.fromX + verge.toX) / 2, 0, 0]}>
-      <mesh position={[0, -0.3, 0]} receiveShadow>
-        <boxGeometry args={[length, 0.5, VERGE_DEPTH]} />
+      <mesh position={[0, GRASS_TOP - 0.25, 0]} receiveShadow>
+        <boxGeometry args={[length, 0.5, VERGE_HALF_DEPTH * 2]} />
         <meshStandardMaterial color={GRASS} flatShading />
       </mesh>
       <mesh position={[0, -1.6, 0]}>
-        <boxGeometry args={[length - 1, 2.1, VERGE_DEPTH - 1]} />
+        <boxGeometry args={[length - 1, 2.1, VERGE_HALF_DEPTH * 2 - 1]} />
         <meshStandardMaterial color={EARTH} flatShading />
       </mesh>
     </group>
@@ -71,7 +80,7 @@ function VergeLand({ verge }: { verge: Verge }) {
 
 /** A bus stop: a yellow bay on the road and a shelter behind the far kerb, with the stop's name on its roof. */
 function Stop({ stop }: { stop: BusStop }) {
-  const accent = flagColours(stop.country)[stop.indexInCountry % 3]
+  const accent = stopAccent(stop)
   return (
     <group position={[stop.x, 0, 0]}>
       {/* Bus bay: a yellow box marked along the far kerb */}
@@ -230,6 +239,9 @@ export function JourneyLevel({ level }: { level: Level }) {
       ))}
       {level.stops.map((stop) => (
         <Stop key={stop.segmentId} stop={stop} />
+      ))}
+      {level.stops.map((stop) => (
+        <Building key={stop.segmentId} stop={stop} />
       ))}
       {level.borders.map((border) => (
         <BorderGate key={border.x} border={border} />

@@ -27,6 +27,8 @@ describe('content.ts', () => {
         if (seg.jobId) expect(jobIds.has(seg.jobId), seg.jobId).toBe(true)
         expect(vehicles[seg.vehicle], seg.vehicle).toBeDefined()
         if (seg.from) expect(seg.from).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/)
+        expect(['home', 'office', 'studio', 'school', 'post'], seg.id).toContain(seg.building.kind)
+        if (seg.building.glass) expect(seg.building.kind, seg.id).toBe('office')
       }
     }
   })

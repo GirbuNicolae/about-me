@@ -35,6 +35,17 @@ export interface Education {
   end: number
 }
 
+/** The kind of building behind a stop in the 3D world (decoration: no text, no logos). */
+export type BuildingKind = 'home' | 'office' | 'studio' | 'school' | 'post'
+
+export interface Building {
+  kind: BuildingKind
+  /** Storeys (offices grow with the career: the same company's next stop is taller). Default 2. */
+  floors?: number
+  /** A glass tower rather than a block with windows (offices only). */
+  glass?: boolean
+}
+
 export interface JourneySegment {
   /** Unique, stable id: used for keys, fast travel and deep links. */
   id: string
@@ -43,6 +54,8 @@ export interface JourneySegment {
   /** Experience entry this checkpoint opens (kind 'job' only). */
   jobId?: string
   vehicle: VehicleId
+  /** The building behind this stop in the 3D world. */
+  building: Building
   /** Month the vehicle was in use from (milestone for the swap). */
   from?: string // YYYY-MM
   label: string
@@ -261,11 +274,11 @@ export const journey: Leg[] = [
     flag: '🇲🇩',
     flagColours: ['#0046ae', '#ffd200', '#cc092f'],
     segments: [
-      { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk' },
-      { id: 'indrivo-drupal', kind: 'job', jobId: 'indrivo-drupal', vehicle: 'walk', from: '2017-04', label: 'INDRIVO: Drupal developer' },
-      { id: 'indrivo-frontend', kind: 'job', jobId: 'indrivo-frontend', vehicle: 'polo-2010', from: '2019-07', label: 'INDRIVO: Frontend developer' },
-      { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo' },
-      { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group' },
+      { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk', building: { kind: 'home' } },
+      { id: 'indrivo-drupal', kind: 'job', jobId: 'indrivo-drupal', vehicle: 'walk', from: '2017-04', label: 'INDRIVO: Drupal developer', building: { kind: 'office', floors: 2 } },
+      { id: 'indrivo-frontend', kind: 'job', jobId: 'indrivo-frontend', vehicle: 'polo-2010', from: '2019-07', label: 'INDRIVO: Frontend developer', building: { kind: 'office', floors: 3 } },
+      { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo', building: { kind: 'office', floors: 3 } },
+      { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group', building: { kind: 'studio' } },
     ],
   },
   {
@@ -273,10 +286,10 @@ export const journey: Leg[] = [
     flag: '🇷🇴',
     flagColours: ['#002b7f', '#fcd116', '#ce1126'],
     segments: [
-      { id: 'amdaris-start', kind: 'job', jobId: 'amdaris', vehicle: 'megane-sw-2010', from: '2021-10', label: 'Amdaris' },
-      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School' },
-      { id: 'amdaris-lead', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris: team lead years' },
-      { id: 'amdaris-last', kind: 'job', jobId: 'amdaris', vehicle: 'tucson-2021', from: '2025-01', label: 'Amdaris: last stretch' },
+      { id: 'amdaris-start', kind: 'job', jobId: 'amdaris', vehicle: 'megane-sw-2010', from: '2021-10', label: 'Amdaris', building: { kind: 'office', floors: 3 } },
+      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School', building: { kind: 'school' } },
+      { id: 'amdaris-lead', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris: team lead years', building: { kind: 'office', floors: 4 } },
+      { id: 'amdaris-last', kind: 'job', jobId: 'amdaris', vehicle: 'tucson-2021', from: '2025-01', label: 'Amdaris: last stretch', building: { kind: 'office', floors: 5 } },
     ],
   },
   {
@@ -284,9 +297,9 @@ export const journey: Leg[] = [
     flag: '🇧🇪',
     flagColours: ['#000000', '#fdda24', '#ef3340'],
     segments: [
-      { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra' },
-      { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now' },
-      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021' },
+      { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra', building: { kind: 'office', floors: 6, glass: true } },
+      { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now', building: { kind: 'school' } },
+      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021', building: { kind: 'post' } },
     ],
   },
 ]
