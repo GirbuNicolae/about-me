@@ -1,0 +1,51 @@
+# Quality gate: lint, unit + accessibility tests, build with bundle budget,
+# Playwright accessibility tests at phone/tablet/desktop sizes, and Lighthouse.
+# The "Fully responsive & accessible" badge on the site relies on this staying green.
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint, unit + a11y tests, build
+        run: npm run check
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end accessibility tests
+        run: npm run test:e2e
+
+      - name: Lighthouse
+        run: CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" npm run lhci
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: |
+            playwright-report
+            .lighthouseci
+          if-no-files-found: ignore
