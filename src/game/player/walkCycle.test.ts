@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AIR_POSE, mixPose, walkPose } from './walkCycle.ts'
+import { AIR_POSE, emptyPose, mixPose, walkPose } from './walkCycle.ts'
 
 describe('walkPose', () => {
   it('stands still with no stride', () => {
@@ -36,5 +36,12 @@ describe('mixPose', () => {
     expect(mixPose(standing, AIR_POSE, 0)).toEqual(standing)
     expect(mixPose(standing, AIR_POSE, 1).hipL).toBeCloseTo(AIR_POSE.hipL)
     expect(mixPose(standing, AIR_POSE, 0.5).kneeL).toBeCloseTo((standing.kneeL + AIR_POSE.kneeL) / 2)
+  })
+
+  it('can blend in place without allocating', () => {
+    const pose = walkPose(0.25, 1, emptyPose())
+    const expected = mixPose({ ...pose }, AIR_POSE, 0.5)
+    expect(mixPose(pose, AIR_POSE, 0.5, pose)).toBe(pose)
+    expect(pose).toEqual(expected)
   })
 })

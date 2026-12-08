@@ -6,7 +6,7 @@ import { damp } from '../camera.ts'
 import { WALK_SPEED } from '../physics.ts'
 import { gameStore } from '../store.ts'
 import { prefersReducedMotion } from '../support.ts'
-import { AIR_POSE, CYCLE_PER_METRE, mixPose, walkPose } from './walkCycle.ts'
+import { AIR_POSE, CYCLE_PER_METRE, emptyPose, mixPose, walkPose } from './walkCycle.ts'
 
 /** Height of the hip joints above the soles (m). */
 const HIP_Y = 0.82
@@ -47,6 +47,8 @@ export function Person({ speed }: { speed: RefObject<number> }) {
   const phase = useRef(0)
   const stride = useRef(0)
   const air = useRef(0)
+  /** Reused every frame. */
+  const scratch = useMemo(() => emptyPose(), [])
   const reduced = useMemo(() => prefersReducedMotion(), [])
 
   useFrame((_, dt) => {
@@ -55,7 +57,7 @@ export function Person({ speed }: { speed: RefObject<number> }) {
     phase.current = (phase.current + v * dt * CYCLE_PER_METRE) % 1
     stride.current = damp(stride.current, grounded ? Math.min(v / WALK_SPEED, 1) : 0, 12, dt)
     air.current = damp(air.current, grounded ? 0 : 1, 10, dt)
-    const pose = mixPose(walkPose(phase.current, stride.current), AIR_POSE, air.current)
+    const pose = mixPose(walkPose(phase.current, stride.current, scratch), AIR_POSE, air.current, scratch)
 
     // Positive pose angles mean "forward"; rotating about +x swings a hanging limb backwards, hence the signs.
     const set = (j: Joint, x: number) => {
