@@ -32,6 +32,16 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveFocus()
   })
 
+  it('makes "Skip to CV" jump to the content when already on the CV', () => {
+    renderAt('/cv')
+    expect(screen.getByRole('link', { name: 'Skip to CV' })).toHaveAttribute('href', '#main')
+  })
+
+  it('does not move focus on the first render', () => {
+    renderAt('/')
+    expect(document.body).toHaveFocus()
+  })
+
   it('marks the current page in the main navigation', () => {
     renderAt('/timeline')
     const nav = screen.getByRole('navigation', { name: 'Main' })

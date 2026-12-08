@@ -56,3 +56,16 @@ describe('Panel', () => {
     expect(opener).toHaveFocus()
   })
 })
+
+describe('Panel state sync', () => {
+  it('can be reopened after the browser closes it without a cancel event', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Open details' }))
+    // Simulate a native close (no cancel event), as Chrome's close watcher can do.
+    ;(screen.getByRole('dialog') as HTMLDialogElement).close()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Open details' }))
+    expect(screen.getByRole('dialog', { name: 'Amdaris' })).toBeInTheDocument()
+  })
+})

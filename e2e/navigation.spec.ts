@@ -35,11 +35,20 @@ test('timeline details open in a modal dialog that keeps focus and closes with E
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('heading', { level: 3 })).toContainText('Senior Front End Developer')
 
-  // Focus stays inside the dialog however far you tab.
+  // Focus stays inside the dialog however far you tab. Chrome cycles between the modal dialog and the
+  // browser UI (document.activeElement is <body> while focus is in the toolbar), never page content.
+  let insideDialog = 0
   for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Tab')
-    expect(await page.evaluate(() => document.activeElement?.closest('dialog') !== null || document.activeElement === document.body)).toBe(true)
+    const where = await page.evaluate(() => {
+      const el = document.activeElement
+      if (el?.closest('dialog')) return 'dialog'
+      return el === document.body ? 'browser-ui' : 'page'
+    })
+    expect(where).not.toBe('page')
+    if (where === 'dialog') insideDialog++
   }
+  expect(insideDialog).toBeGreaterThan(0)
 
   const results = await new AxeBuilder({ page }).include('dialog').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])

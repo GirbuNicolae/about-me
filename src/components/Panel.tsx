@@ -41,6 +41,11 @@ export function Panel({ open, title, onClose, children }: PanelProps) {
       ref={ref}
       className="panel"
       aria-labelledby={titleId}
+      onClose={() => {
+        // The browser can close a dialog without a cancelable `cancel` event (e.g. Chrome's close-watcher
+        // rules). Keep React state in step so the dialog can be opened again.
+        if (open) onClose()
+      }}
       onCancel={(e) => {
         // Esc: let React state drive closing so focus restore runs.
         e.preventDefault()

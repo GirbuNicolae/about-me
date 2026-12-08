@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { profile } from '../content.ts'
+import { journey, profile } from '../content.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 
 export default function Home() {
@@ -27,7 +27,7 @@ export default function Home() {
           <li>
             <Link className="start-option" to="/timeline">
               <span className="start-option-title">Career timeline</span>
-              <span>Moldova → Romania → Belgium, job by job (and car by car).</span>
+              <span>{journey.map((l) => l.country).join(' → ')}, job by job (and car by car).</span>
             </Link>
           </li>
           <li>

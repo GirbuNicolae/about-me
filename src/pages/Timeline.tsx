@@ -7,8 +7,6 @@ import { formatRange } from '../lib/dates.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../timeline.css'
 
-const flags: Record<string, string> = { Moldova: '🇲🇩', Romania: '🇷🇴', Belgium: '🇧🇪' }
-
 /** Checkpoint ids where the vehicle differs from the previous stop. */
 const newRideIds = new Set(checkpoints.filter((c, i) => i > 0 && c.vehicle !== checkpoints[i - 1].vehicle).map((c) => c.id))
 
@@ -26,7 +24,7 @@ export default function Timeline() {
       {journey.map((leg) => (
         <section key={leg.country} className="timeline-leg" aria-labelledby={`leg-${leg.country}`}>
           <h2 id={`leg-${leg.country}`}>
-            <span aria-hidden="true">{flags[leg.country]} </span>
+            <span aria-hidden="true">{leg.flag} </span>
             {leg.country}
           </h2>
           <ol className="timeline-stops" role="list">

@@ -7,13 +7,12 @@ import { useLocation } from 'react-router'
  */
 export function RouteFocus() {
   const { pathname } = useLocation()
-  const first = useRef(true)
+  // Previous pathname, not a "first render" flag: StrictMode runs effects twice on mount.
+  const previous = useRef(pathname)
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
+    if (previous.current === pathname) return
+    previous.current = pathname
     const h1 = document.querySelector<HTMLElement>('main h1')
     if (!h1) return
     h1.setAttribute('tabindex', '-1')

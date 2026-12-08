@@ -50,6 +50,7 @@ export interface JourneySegment {
 
 export interface Leg {
   country: Country
+  flag: string
   segments: JourneySegment[]
 }
 
@@ -244,6 +245,7 @@ export const vehicles: Record<VehicleId, Vehicle> = {
 export const journey: Leg[] = [
   {
     country: 'Moldova',
+    flag: '🇲🇩',
     segments: [
       { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk' },
       { id: 'indrivo-drupal', kind: 'job', jobId: 'indrivo-drupal', vehicle: 'walk', from: '2017-04', label: 'INDRIVO: Drupal developer' },
@@ -254,6 +256,7 @@ export const journey: Leg[] = [
   },
   {
     country: 'Romania',
+    flag: '🇷🇴',
     segments: [
       { id: 'amdaris-start', kind: 'job', jobId: 'amdaris', vehicle: 'megane-sw-2010', from: '2021-10', label: 'Amdaris' },
       { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School' },
@@ -263,6 +266,7 @@ export const journey: Leg[] = [
   },
   {
     country: 'Belgium',
+    flag: '🇧🇪',
     segments: [
       { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra' },
       { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now' },
