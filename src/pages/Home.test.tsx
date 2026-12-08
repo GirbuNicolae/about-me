@@ -230,7 +230,7 @@ describe('Home (the 3D road trip)', () => {
     const { container } = renderHome()
     await within(gameArea()).findByTestId('world')
     act(() => gameStore.setState({ nearby: ASK_KIOSK_ID }))
-    expect(screen.getByText(/anything about/)).toHaveTextContent(`Ask me anything about ${profile.name}`)
+    expect(screen.getByText(/Anything about/).closest('p')).toHaveTextContent(`Ask me Anything about ${profile.name}.`)
     expect(screen.queryByRole('button', { name: /^Open / })).not.toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
     gameArea().focus()

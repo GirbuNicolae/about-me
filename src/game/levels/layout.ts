@@ -221,3 +221,13 @@ export function countryAt(level: Level, x: number): Country {
   const crossed = level.borders.filter((b) => b.x <= x)
   return crossed.length > 0 ? crossed[crossed.length - 1].country : level.stops[0].country
 }
+
+/** How far along the road (0 to 1, between the first and last stop) x is, with the stops evenly spaced. */
+export function journeyFraction(level: Level, x: number): number {
+  const xs = level.stops.map((s) => s.x)
+  const last = xs.length - 1
+  if (last <= 0 || x <= xs[0]) return 0
+  if (x >= xs[last]) return 1
+  const i = xs.findIndex((sx, k) => x >= sx && x < xs[k + 1])
+  return (i + (x - xs[i]) / (xs[i + 1] - xs[i])) / last
+}

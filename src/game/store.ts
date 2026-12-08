@@ -20,6 +20,9 @@ export interface GameState {
   stick: { x: number; z: number }
   /** Rendering quality, lowered by the PerformanceMonitor on slow devices. */
   quality: Quality
+  /** Where (x, z) the player first landed, and whether they have set off from there (fast travel counts). */
+  origin: [number, number] | null
+  moved: boolean
 }
 
 const initialState: GameState = {
@@ -32,10 +35,25 @@ const initialState: GameState = {
   travel: null,
   stick: { x: 0, z: 0 },
   quality: 'high',
+  origin: null,
+  moved: false,
 }
 
 /** Game state shared between the 3D world and the HTML around it (prompt, panels, fast travel). */
 export const gameStore = createStore<GameState>(() => initialState)
+
+/** How far (m) from where the player first landed counts as having set off. */
+export const MOVED_DISTANCE = 1.5
+
+// Notes where the player first lands, then when they have moved MOVED_DISTANCE from there.
+gameStore.subscribe((s) => {
+  if (s.moved) return
+  if (!s.origin) {
+    if (s.grounded) gameStore.setState({ origin: [s.player[0], s.player[2]] })
+    return
+  }
+  if (Math.hypot(s.player[0] - s.origin[0], s.player[2] - s.origin[1]) > MOVED_DISTANCE) gameStore.setState({ moved: true })
+})
 
 export const openCheckpoint = (segmentId: string) => gameStore.setState({ openSegment: segmentId })
 export const closeCheckpoint = () => gameStore.setState({ openSegment: null })

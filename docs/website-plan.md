@@ -248,6 +248,17 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    (`ASK_KIOSK_ID` in the layout). It is a drawer built on `Panel` (`variant="drawer"`). Answers stream visually;
    screen readers hear each finished answer once, from a separate live region. Suggested questions, a Stop button and
    a labelled question box; the conversation stays when the chat is closed and reopened.
+9b. **UI polish** (three PRs, A → B → C, each merged before the next):
+   - **A, game UI:** the intro card folds to photo, name and an "Intro" button once the player has moved 1.5 m from
+     where they landed (`gameStore.moved`); the stop prompt is a card with the label, the job's role and dates (or the
+     short headline at the start) and Open; a **journey strip** above the toolbar with a dot per stop in its flag
+     colour that fast-travels, and a marker for the player (on narrow screens just the bar); a first-visit "how to move"
+     hint (remembered in `localStorage`, `aria-hidden`: the Controls section says the same); a loading bar with the
+     download size and a link to the timeline.
+   - **B, chat, timeline, CV:** tidier chat (suggestions folded after the first question, typing indicator, Clear),
+     timeline as cards with inline details and "See this stop in 3D" (`/?stop=<id>`), CV chips, skills higher, a sticky
+     Print / Ask me bar.
+   - **C, site-wide:** Inter for headings, Open Graph / Twitter preview image, footer call to action, `<noscript>` fix.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 
 Later:
