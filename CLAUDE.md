@@ -29,6 +29,12 @@ is in `docs/website-plan.md`. Read it before starting a step.
    so in the PR description.
 8. The site is served from `/about-me/` (Vite `base`). Use `import.meta.env.BASE_URL` for links to static files.
 
+## Branches and pull requests
+- Each step of `docs/website-plan.md` is one branch and **ends with a pull request into `main`**, with `npm run check`
+  green and the result in the PR description. Never merge, and never push to `main` directly.
+- Merged PR branches are deleted automatically (repo setting "Automatically delete head branches"). Start each new step
+  from the latest `main`.
+
 ## Note on the claude-pr workflows
 `.github/workflows/claude-task.yml` and `claude.yml` came from the claude-pr package and have small
 about-me additions (marked `# about-me:`): Node setup, `npm ci`, and running `npm run check` before the PR is opened.

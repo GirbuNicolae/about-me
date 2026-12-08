@@ -136,7 +136,20 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
 ```
 
 ## Steps
+
+### Workflow for every step: one branch, one PR, cleaned up after merge
+- Each step is done on its own branch and **ends with a pull request into `main`**. A step isn't finished
+  until its PR is open with `npm run check` green, and Claude never merges it.
+  - Steps run through `scripts/ask-claude.sh` get their PR (branch `claude/task-<run id>`) from `claude-task.yml` automatically.
+  - Steps done in an interactive Claude Code session (like step 1) push their branch and open the PR at the end.
+  - The PR description lists what changed, the check results, and anything Nicolae has to do (files to add, settings).
+- Nicolae reviews and merges. The next step starts from the updated `main`.
+- **Merged PR branches are deleted automatically:** Settings → General → **Automatically delete head branches** is on
+  (`gh api -X PATCH repos/GirbuNicolae/about-me -F delete_branch_on_merge=true`). Branches from before the setting was turned on, or
+  left behind by closed PRs, are cleaned up with `git push origin --delete <branch>` and `git fetch --prune`.
+
 ### 0. Prerequisites (Nicolae, once)
+- Turn on **Automatically delete head branches** (see above).
 - Merge the claude-pr files into the default branch.
 - Install the Claude GitHub App.
 - Set the `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` secret.
@@ -148,9 +161,9 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
 - Vite React-TS app with the dependencies: three, @react-three/fiber, drei, rapier, zustand, react-router, ai, @ai-sdk/react,
   and the dev tools (eslint-plugin-jsx-a11y, vitest, testing-library, vitest-axe, playwright, @axe-core/playwright, @lhci/cli).
 - Configs, `CLAUDE.md` and the workflow changes above.
-- `npm run check` passes on an empty app. One PR.
+- `npm run check` passes on an empty app. Ends with a PR into `main`.
 
-### 2–10. Features (one `scripts/ask-claude.sh "…"` each; merge before the next)
+### 2–10. Features (one `scripts/ask-claude.sh "…"` each → one PR; merge before the next)
 2. **Content:** fill `src/content.ts` from `content/linkedin.pdf`, including the `journey` table above; add `/cv`.
 3. **Shell & a11y skeleton:** SkipLink, SectionNav, Timeline page, Panel dialog, Footer, routes, StartCard; tests.
 4. **3D world base:** lazy `World.tsx`, physics, follow camera, Walker controller, the Moldova level platforms, the WebGL fallback.
