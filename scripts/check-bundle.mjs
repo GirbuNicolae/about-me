@@ -6,6 +6,7 @@ import { join } from 'node:path'
 
 const INITIAL_BUDGET_KB = 150 // gzip, scripts referenced by index.html
 const TOTAL_BUDGET_KB = 1500 // gzip, every JS chunk (3D scene budget from the plan)
+const MODELS_BUDGET_KB = 750 // raw, all car .glb files together (served as they are)
 
 const dist = 'dist'
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -18,6 +19,15 @@ const total = assets.reduce((kb, f) => kb + gz(join(dist, 'assets', f)), 0)
 const lazy = assets.filter((f) => !html.includes(f)).map((f) => [f, gz(join(dist, 'assets', f))]).sort((a, b) => b[1] - a[1])
 if (lazy.length) console.log(`Largest lazy chunk: ${lazy[0][0]} ${lazy[0][1].toFixed(1)} KB gzip`)
 console.log(`JS gzip: initial ${initial.toFixed(1)} KB / ${INITIAL_BUDGET_KB} KB, total ${total.toFixed(1)} KB / ${TOTAL_BUDGET_KB} KB`)
+const modelsDir = join(dist, 'models')
+const models = readdirSync(modelsDir).filter((f) => f.endsWith('.glb'))
+const modelsKb = models.reduce((kb, f) => kb + readFileSync(join(modelsDir, f)).length / 1024, 0)
+console.log(`Car models: ${models.length} files, ${modelsKb.toFixed(1)} KB / ${MODELS_BUDGET_KB} KB`)
+if (modelsKb > MODELS_BUDGET_KB) {
+  console.error('Car models are over budget. Simplify scripts/build-car-models.ts and run npm run models.')
+  process.exit(1)
+}
+
 if (initial > INITIAL_BUDGET_KB || total > TOTAL_BUDGET_KB) {
   console.error('Bundle budget exceeded. Lazy-load heavy code (see CLAUDE.md).')
   process.exit(1)
