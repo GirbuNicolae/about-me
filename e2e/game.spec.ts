@@ -164,6 +164,8 @@ test.describe('checkpoints', () => {
     await expect.poll(() => nearby(page)).toBe('planeo')
     await expect(dot).toHaveAttribute('aria-current', 'step')
     await expect(page.locator('.play-prompt')).toContainText('planeo')
+    // Fast travel is not "setting off": the intro stays open until the visitor moves.
+    await expect(page.getByRole('button', { name: 'Intro' })).toHaveAttribute('aria-expanded', 'true')
   })
 
   test('folds the intro card once the player sets off, and the Intro button opens it again', async ({ page }) => {

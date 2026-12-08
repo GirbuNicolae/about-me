@@ -45,13 +45,22 @@ export const gameStore = createStore<GameState>(() => initialState)
 /** How far (m) from where the player first landed counts as having set off. */
 export const MOVED_DISTANCE = 1.5
 
-// Notes where the player first lands, then when they have moved MOVED_DISTANCE from there.
-gameStore.subscribe((s) => {
+/**
+ * A jump this long (m) between two updates is a fast travel, not a move: even driving (11 m/s) on a very slow frame
+ * covers less.
+ */
+const TELEPORT_JUMP = 5
+
+// Notes where the player first lands, then when they have moved MOVED_DISTANCE from there. Fast travel does not count
+// (it starts again from where the player arrives): the visitor has not learnt to move yet.
+gameStore.subscribe((s, prev) => {
   if (s.moved) return
+  const anchor = () => gameStore.setState({ origin: [s.player[0], s.player[2]] })
   if (!s.origin) {
-    if (s.grounded) gameStore.setState({ origin: [s.player[0], s.player[2]] })
+    if (s.grounded) anchor()
     return
   }
+  if (Math.hypot(s.player[0] - prev.player[0], s.player[2] - prev.player[2]) > TELEPORT_JUMP) return anchor()
   if (Math.hypot(s.player[0] - s.origin[0], s.player[2] - s.origin[1]) > MOVED_DISTANCE) gameStore.setState({ moved: true })
 })
 

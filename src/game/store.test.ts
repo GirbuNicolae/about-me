@@ -16,6 +16,15 @@ describe('gameStore.moved', () => {
     expect(gameStore.getState().moved).toBe(true)
   })
 
+  it('does not count fast travel, and counts from where the player arrives', () => {
+    gameStore.setState({ player: [0, 1, 0], grounded: true })
+    gameStore.setState({ player: [80, 1, 0] })
+    expect(gameStore.getState().moved).toBe(false)
+    expect(gameStore.getState().origin).toEqual([80, 0])
+    gameStore.setState({ player: [80 + MOVED_DISTANCE + 0.1, 1, 0] })
+    expect(gameStore.getState().moved).toBe(true)
+  })
+
   it('is cleared by a reset', () => {
     gameStore.setState({ moved: true })
     resetGame()
