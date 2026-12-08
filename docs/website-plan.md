@@ -4,7 +4,7 @@
 Nicolae wants a personal website for **recruiters and clients**: show work, make contact easy.
 Decisions so far:
 - A **React web app (Vite)**.
-- A **3D platformer** in the spirit of nagyhunor.dev, themed as Nicolae's **career road trip** (Moldova → Romania, with the real cars).
+- A **3D platformer** in the spirit of nagyhunor.dev, themed as Nicolae's **career road trip** (Moldova → Romania → Belgium, with the real cars).
 - **Automated accessibility checks** and a visible **"Fully responsive & accessible"** mark.
 - An **AI chat that answers questions about Nicolae**. Its streaming backend comes later, so only the frontend and the API contract are built now.
 
@@ -24,7 +24,7 @@ Feature work is driven through it: one `ask-claude.sh` task → one PR.
 ## Content source: LinkedIn
 Profile: https://www.linkedin.com/in/nicolae-girbu/. It can't be fetched automatically: the host is outside
 this environment's network, LinkedIn shows a login wall to bots, and its terms forbid scraping.
-**Path:** Nicolae opens the profile, chooses **More → Save to PDF**, and commits the file as `content/linkedin.pdf`
+**Path:** Nicolae opens the profile, chooses **More → Save to PDF**, and commits the file as `content/Profile.pdf`
 (or pastes the text). Claude reads it and fills `src/content.ts`: headline, about, experience (company, role,
 dates, location, highlights), education and skills. The same file is the knowledge base for the AI chat.
 
@@ -46,9 +46,11 @@ dates, location, highlights), education and skills. The same file is the knowled
 | Border bridge ("Welcome to Romania") | | |
 | 2 · Romania 🇷🇴 | start | **Renault Mégane 2010 estate (SW), dark blue** |
 | | mid | **Lexus CT200h 2012, grey** |
-| | end → present | **Hyundai Tucson 2021, black** ("Now", with the Contact island at the finish) |
+| | end of Amdaris (2025) | **Hyundai Tucson 2021, black** |
+| Border bridge ("Welcome to Belgium") | | |
+| 3 · Belgium 🇧🇪 | Collibra → Impact Academies Bruxelles ("Now") | same Tucson, kept till now (Contact island at the finish) |
 
-- The Romanian employers and all dates come from the LinkedIn export.
+- Employers and dates come from the LinkedIn export (`content/Profile.pdf`); the exact segments live in `journey` in `src/content.ts`.
 - The journey is **data-driven** (`journey` in `src/content.ts`), so a new job or car is a single data edit.
 - **About** is the start island; **Contact** is the finish island.
 - **Cars:** low-poly models in the right body style and colour (hatchback, sedan, estate, compact hybrid, SUV), built from
@@ -114,11 +116,11 @@ package.json              scripts: dev, build, preview, lint, test, test:e2e, lh
 vite.config.ts            base path, manual chunk for three/r3f, vitest (jsdom)
 eslint.config.js          + eslint-plugin-jsx-a11y (errors)
 CLAUDE.md                 rules: content only in src/content.ts; a11y test per UI change; nothing canvas-only; 3D budget
-content/linkedin.pdf      LinkedIn export (Nicolae adds)
+content/Profile.pdf      LinkedIn export (Nicolae adds)
 src/content.ts            profile, experience[], journey[], projects[], contact, chatFaq[]
 src/App.tsx               routes: /, /timeline, /cv, /accessibility
 src/game/World.tsx        <Canvas>, Physics, lights, camera, lazy-loaded
-src/game/levels/          Moldova.tsx, Romania.tsx, BorderBridge.tsx
+src/game/levels/          Moldova.tsx, Romania.tsx, Belgium.tsx, BorderBridge.tsx
 src/game/player/          Walker.tsx, Vehicle.tsx, useControls.ts
 src/game/vehicles/        polo.tsx, jetta.tsx, meganeSw.tsx, ct200h.tsx, tucson.tsx (primitive models)
 src/game/Checkpoint.tsx   island + 3D sign + trigger → opens panel via zustand store
@@ -155,7 +157,7 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
 - Set the `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` secret.
 - Set Actions → Read & write and allow PR creation.
 - Set Pages → Source: GitHub Actions.
-- Commit `content/linkedin.pdf`, `public/photo.jpg` and optionally `public/cv.pdf`.
+- Commit the LinkedIn export (`content/Profile.pdf`) and the photo (`content/profile-picture.jpeg`). Done.
 
 ### 1. Scaffold (interactive Claude Code session; needs `npm install`)
 - Vite React-TS app with the dependencies: three, @react-three/fiber, drei, rapier, zustand, react-router, ai, @ai-sdk/react,
@@ -164,12 +166,12 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
 - `npm run check` passes on an empty app. Ends with a PR into `main`.
 
 ### 2–10. Features (one `scripts/ask-claude.sh "…"` each → one PR; merge before the next)
-2. **Content:** fill `src/content.ts` from `content/linkedin.pdf`, including the `journey` table above; add `/cv`.
+2. **Content:** fill `src/content.ts` from `content/Profile.pdf`, including the `journey` table above; add `/cv`.
 3. **Shell & a11y skeleton:** SkipLink, SectionNav, Timeline page, Panel dialog, Footer, routes, StartCard; tests.
 4. **3D world base:** lazy `World.tsx`, physics, follow camera, Walker controller, the Moldova level platforms, the WebGL fallback.
 5. **Checkpoints & panels:** Checkpoint islands driven by `journey`, the zustand store, panels opening from the game, FastTravel.
 6. **Vehicles:** the five primitive car models, garage-pad swap animation and toast, driving physics on the road sections.
-7. **Romania level & border bridge:** level transition and the finish island with Contact.
+7. **Romania & Belgium levels + border bridges:** level transitions and the finish island with Contact.
 8. **Mobile & motion:** touch joystick, `prefers-reduced-motion`, PerformanceMonitor quality scaling, and the 3D budget check.
 9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game chat terminal, `docs/chat-api.md`, e2e test.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.

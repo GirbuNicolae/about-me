@@ -1,38 +1,319 @@
 // Single source of truth for everything personal on the site: the game, panels, timeline,
-// CV page and the AI chat all read from here. Filled from content/linkedin.pdf in step 2.
+// CV page and the AI chat all read from here. Source: content/Profile.pdf (LinkedIn export).
+
+export type Country = 'Moldova' | 'Romania' | 'Belgium'
 
 export type VehicleId = 'walk' | 'polo-2010' | 'jetta-hybrid-2013' | 'megane-sw-2010' | 'ct200h-2012' | 'tucson-2021'
+
+export interface Vehicle {
+  /** Display name, e.g. "VW Polo". */
+  model: string
+  year?: number
+  colour: string
+  /** Paint colour used by the 3D model. */
+  colourHex: string
+  body: 'on foot' | 'hatchback' | 'sedan' | 'estate' | 'compact hybrid hatchback' | 'SUV'
+  note?: string
+}
 
 export interface Job {
   id: string
   company: string
   role: string
   location: string
+  country: Country
   start: string // YYYY-MM
   end?: string // YYYY-MM, omitted = present
   highlights: string[]
 }
 
+export interface Education {
+  school: string
+  degree: string
+  field: string
+  start: number
+  end: number
+}
+
 export interface JourneySegment {
+  /** Experience entry this checkpoint opens. Omitted for the start/finish islands. */
   jobId?: string
   vehicle: VehicleId
+  /** Month the vehicle was in use from (milestone for the swap). */
+  from?: string // YYYY-MM
   label: string
 }
 
 export interface Leg {
-  country: 'Moldova' | 'Romania'
+  country: Country
   segments: JourneySegment[]
 }
 
 export const profile = {
   name: 'Nicolae Girbu',
-  headline: 'Software engineer',
-  location: '',
-  about: '',
+  headline: 'Senior Frontend Engineer | React & TypeScript | AI-Driven Engineering | Co-Founder @ Impact Academies Bruxelles',
+  shortHeadline: 'Senior Frontend Engineer · React & TypeScript · AI-driven engineering',
+  location: 'Brussels, Belgium',
+  about:
+    "Frontend engineer with 10 years of experience building and shipping web products, from Drupal and Vue.js to senior React and TypeScript work and technical leadership. I lead developers, shape architecture, set coding standards and own releases on enterprise platforms, building reliable frontends for large and regulated customers such as banks. Recently I moved from AI-assisted coding to agentic engineering with Claude Code, Cursor, MCPs, skills and subagents, and added a custom package to my company's internal AI tool that automates a Jira ticket-to-pull-request workflow. I also co-founded an IT school for kids in Brussels, where I hire and manage teachers.",
+  photo: { src: 'photo.jpg', alt: 'Portrait of Nicolae Girbu', width: 800, height: 800 },
 }
 
-export const experience: Job[] = []
-export const journey: Leg[] = []
+export const experience: Job[] = [
+  {
+    id: 'impact-academies',
+    company: 'Impact Academies Bruxelles',
+    role: 'Co-Founder',
+    location: 'Brussels Metropolitan Area',
+    country: 'Belgium',
+    start: '2026-01',
+    highlights: [
+      'Opened an IT school for kids in April 2026: 72 students in 12 classes in under eight months.',
+      'Hired and manage three teachers (curriculum, onboarding), coaching them with clear boundaries and direct, kind feedback. Also hire sales staff and run accounting, scheduling and operations.',
+    ],
+  },
+  {
+    id: 'collibra',
+    company: 'Collibra',
+    role: 'Software Engineer',
+    location: 'Brussels, Belgium',
+    country: 'Belgium',
+    start: '2025-09',
+    end: '2026-11',
+    highlights: [
+      'Built React and TypeScript frontends with GraphQL for Data Marketplace, for large enterprise customers including banks and regulated companies, where a broken UI blocks critical work.',
+      'Built configuration-driven UIs end to end: an admin settings page where customers configure how items display, saving those settings, and card lists rendered from GraphQL data using a configuration fetched from another endpoint.',
+      'Covered features with accessibility work and unit, integration and end-to-end tests as part of daily work, catching bugs before the release branch.',
+      'Stayed agile in sprints while feeding strict monthly and quarterly releases, using feature flags and proper release procedures.',
+      'Supported self-hosted customers with strict firewalls, slower upgrade cycles and older versions, keeping customer-specific product versions backward compatible while meeting security and accessibility standards.',
+      'Worked across a large, interconnected product with multiple squads, within the technical boundaries of the platform: shared UI components, backward compatibility and cross-team coordination with backend, QA, product and infrastructure teams.',
+      'Presented Data Marketplace live on site to a pharmaceutical customer and received instant praise.',
+      'Diagnosed production issues across frontend, backend, database and infrastructure by tracing logs, release versions and dependencies.',
+      'Went from AI-assisted coding to agentic engineering: wrote custom Claude Code skills, then learned to manage subagents and context to get the most out of the tools.',
+      "Added a custom package to the company's internal AI tool (built by the AI team) that runs the full ticket-to-PR flow: read the Jira task, implement it, create an environment, run tests on it, check the acceptance criteria, resolve issues, open the PR and publish findings.",
+    ],
+  },
+  {
+    id: 'amdaris',
+    company: 'Amdaris',
+    role: 'Senior Front End Developer',
+    location: 'Timișoara, Romania',
+    country: 'Romania',
+    start: '2021-10',
+    end: '2025-10',
+    highlights: [
+      'Built the React and TypeScript frontend of a custom recruitment CRM that replaced a 20-year-old legacy system, in a multi-year rollout to offices in 31 countries.',
+      'Led a 4-person frontend group in a cross-functional team of up to 12 people: owned estimations and delivery, set daily priorities, was the final code reviewer, and stood in for the project manager, including Scrum Master ceremonies.',
+      'Refactored the application with the team over about six months: fixed components where one change broke others, split the UI into configuration-driven components, shared and module components, hooks and providers, and pushed for a single styling method.',
+      'Maintained a single shared codebase that served every region, with region-specific UI features guarded by feature flags, so offices could be onboarded in waves with low risk.',
+      'Owned the quarterly release deployments, keeping rollouts of new features smooth across regions.',
+      "Volunteered as a mentor on Amdaris's open mentoring platform: coached one developer through a hands-on project aimed at showing his seniority, and guided others with architecture-level hints and pseudo code.",
+      'Wrote unit tests with Jest and React Testing Library for each component and function as part of daily work.',
+      'Built complex GraphQL queries, implemented Server-Sent Events for real-time updates, and wrote a Chrome extension that improved work with a third-party integrated application.',
+      'Worked with business analysts who turned client requirements into tasks, and decided with the team how to implement them, in an Agile setting.',
+    ],
+  },
+  {
+    id: 'it-school',
+    company: 'IT School',
+    role: 'Web Development Instructor',
+    location: 'Romania',
+    country: 'Romania',
+    start: '2022-02',
+    end: '2023-04',
+    highlights: [
+      'Prepared high-quality presentations and exercises for each lesson.',
+      'Supported students who wanted to go further.',
+      'Explained concepts and theory through everyday analogies, making sure everyone understood.',
+      'Applied different teaching techniques to get the most attention and involvement from students.',
+      'Built starter projects together with students.',
+      'Passed the Romanian Ministry of Education trainer exam.',
+    ],
+  },
+  {
+    id: 'jivy-group',
+    company: 'Jivy Group',
+    role: 'Front End Developer',
+    location: 'Chișinău, Moldova',
+    country: 'Moldova',
+    start: '2021-02',
+    end: '2021-10',
+    highlights: [
+      'Created cross-browser live casino games in React.',
+      'Wrote well-structured code using TypeScript or Flow.',
+      'Used Git version control to keep the workflow clear.',
+      'Worked well independently and in a team to solve problems.',
+      'Took part in creating an efficient, readable and reliable architecture for the "core" of the games.',
+    ],
+  },
+  {
+    id: 'planeo',
+    company: 'planeo | F & P GmbH',
+    role: 'Frontend Web Developer',
+    location: 'Chișinău, Moldova',
+    country: 'Moldova',
+    start: '2020-09',
+    end: '2021-02',
+    highlights: [
+      'Refactored a large Magento e-commerce site step by step using Vue.js and Nuxt.',
+      'Wrote well-structured code using TypeScript.',
+      'Worked accurately and was actively involved in Git flow.',
+      'Executed tasks, described results in the changelog and tasks, and logged time to keep the work process transparent.',
+      'Worked well independently and in a team to solve problems.',
+      'Kept up with new standards, technologies and trends in web development.',
+      'Implemented software changes based on specific design specifications.',
+    ],
+  },
+  {
+    id: 'indrivo-frontend',
+    company: 'INDRIVO',
+    role: 'Frontend Developer',
+    location: 'Chișinău, Moldova',
+    country: 'Moldova',
+    start: '2019-07',
+    end: '2020-09',
+    highlights: [
+      'Implemented pixel-perfect user interfaces for .NET platforms using Vue.js.',
+      'Worked consistently with client satisfaction in mind.',
+      'Multitasked effectively and prioritised projects according to need.',
+      'Implemented software changes based on specific design specifications.',
+      'Worked independently while also being an effective and enthusiastic collaborator.',
+      'Helped achieve a consistent look and visual theme across the website by promoting uniform fonts, formatting, images and layout.',
+      'Identified, diagnosed and fixed website problems, including broken links, typographical errors and formatting issues.',
+    ],
+  },
+  {
+    id: 'indrivo-drupal',
+    company: 'INDRIVO',
+    role: 'Full stack Drupal developer',
+    location: 'Chișinău, Moldova',
+    country: 'Moldova',
+    start: '2017-04',
+    end: '2020-09',
+    highlights: [
+      'Created Drupal websites from scratch.',
+      'Delivered fully customisable websites to customers.',
+      'Fixed bugs across different Drupal websites.',
+      'Developed complex Drupal Views queries.',
+    ],
+  },
+]
+
+export const education: Education[] = [
+  { school: 'Academy of Economic Studies of Moldova', degree: 'Honours Bachelor Degree', field: 'Informatics', start: 2016, end: 2020 },
+  { school: 'College of Finance and Banking', degree: 'Professional bachelor', field: 'Informatics', start: 2013, end: 2017 },
+]
+
+export const skills = {
+  top: ['Team Leadership', 'Engineering', 'AI coding'],
+  stack: [
+    'React',
+    'TypeScript',
+    'GraphQL',
+    'Vue.js',
+    'Nuxt',
+    'Drupal',
+    'Jest',
+    'React Testing Library',
+    'Feature flags',
+    'Accessibility',
+    'Claude Code',
+    'Cursor',
+    'MCPs and subagents',
+  ],
+}
+
+export const languages = [{ name: 'French', level: 'Elementary' }]
+
+export const certifications = ['Building a Scalable Monorepo with JavaScript and TypeScript', 'Claude Academy: Claude Code 101']
+
+export const vehicles: Record<VehicleId, Vehicle> = {
+  walk: { model: 'On foot', colour: 'n/a', colourHex: '#f59e0b', body: 'on foot' },
+  'polo-2010': { model: 'VW Polo', year: 2010, colour: 'grey', colourHex: '#8a9099', body: 'hatchback', note: 'facelift' },
+  'jetta-hybrid-2013': { model: 'VW Jetta Hybrid', year: 2013, colour: 'grey', colourHex: '#7d838c', body: 'sedan' },
+  'megane-sw-2010': { model: 'Renault Mégane SW', year: 2010, colour: 'dark blue', colourHex: '#1e2f5c', body: 'estate' },
+  'ct200h-2012': { model: 'Lexus CT200h', year: 2012, colour: 'grey', colourHex: '#868b93', body: 'compact hybrid hatchback' },
+  'tucson-2021': { model: 'Hyundai Tucson', year: 2021, colour: 'black', colourHex: '#15171a', body: 'SUV' },
+}
+
+/** The career road trip. Car-swap months are approximate milestones; edit freely. */
+export const journey: Leg[] = [
+  {
+    country: 'Moldova',
+    segments: [
+      { label: 'Start: about me', vehicle: 'walk' },
+      { jobId: 'indrivo-drupal', vehicle: 'walk', from: '2017-04', label: 'INDRIVO: Drupal developer' },
+      { jobId: 'indrivo-frontend', vehicle: 'polo-2010', from: '2019-07', label: 'INDRIVO: Frontend developer' },
+      { jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo' },
+      { jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group' },
+    ],
+  },
+  {
+    country: 'Romania',
+    segments: [
+      { jobId: 'amdaris', vehicle: 'megane-sw-2010', from: '2021-10', label: 'Amdaris' },
+      { jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School' },
+      { jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris: team lead years' },
+      { jobId: 'amdaris', vehicle: 'tucson-2021', from: '2025-01', label: 'Amdaris: last stretch' },
+    ],
+  },
+  {
+    country: 'Belgium',
+    segments: [
+      { jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra' },
+      { jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now' },
+      { label: 'Finish: contact', vehicle: 'tucson-2021' },
+    ],
+  },
+]
+
 export const projects: { name: string; description: string; url?: string }[] = []
-export const contact = { email: '', linkedin: 'https://www.linkedin.com/in/nicolae-girbu/', github: 'https://github.com/GirbuNicolae' }
-export const chatFaq: { question: string; answer: string }[] = []
+
+export const contact = {
+  // Stored in two parts so the address never appears whole in the page source; see EmailReveal.
+  email: { user: 'girbu.kolea24', domain: 'gmail.com' },
+  linkedin: 'https://www.linkedin.com/in/nicolae-girbu/',
+  github: 'https://github.com/GirbuNicolae',
+}
+
+/** Pre-written answers for the chat preview (used until the AI backend exists). Facts only from the profile. */
+export const chatFaq: { question: string; answer: string }[] = [
+  {
+    question: 'What does Nicolae do?',
+    answer:
+      'Nicolae is a Senior Frontend Engineer working with React and TypeScript, and the co-founder of Impact Academies Bruxelles, an IT school for kids in Brussels.',
+  },
+  {
+    question: 'How much experience does he have?',
+    answer:
+      'About 10 years of building and shipping web products: Drupal and Vue.js first, then senior React and TypeScript work and technical leadership.',
+  },
+  {
+    question: 'What is his tech stack?',
+    answer:
+      'React, TypeScript and GraphQL day to day, with Jest and React Testing Library for tests. Earlier work used Vue.js, Nuxt and Drupal. He also works with Claude Code, Cursor, MCPs and subagents.',
+  },
+  {
+    question: 'Has he led teams?',
+    answer:
+      'Yes. At Amdaris he led a 4-person frontend group in a cross-functional team of up to 12: estimations, delivery, daily priorities, final code review, and standing in for the project manager. At Impact Academies he hires and manages three teachers.',
+  },
+  {
+    question: 'What has he done with AI?',
+    answer:
+      "He moved from AI-assisted coding to agentic engineering: custom Claude Code skills, managing subagents and context, and a package for his company's internal AI tool that takes a Jira ticket all the way to a pull request.",
+  },
+  {
+    question: 'Where is he based?',
+    answer: 'Brussels, Belgium. Before that he worked in Timișoara, Romania, and Chișinău, Moldova.',
+  },
+  {
+    question: 'What kind of products has he built?',
+    answer:
+      'Enterprise data products for banks and regulated companies (Collibra Data Marketplace), a recruitment CRM rolled out to offices in 31 countries (Amdaris), live casino games (Jivy Group) and e-commerce (planeo).',
+  },
+  {
+    question: 'How can I contact him?',
+    answer: 'Use the Contact section of this site to reveal his email, or reach him on LinkedIn.',
+  },
+]

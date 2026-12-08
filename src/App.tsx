@@ -1,11 +1,15 @@
-import { Route, Routes } from 'react-router'
+import { Link, Route, Routes } from 'react-router'
 import { profile } from './content.ts'
+import Cv from './pages/Cv.tsx'
 
 function Home() {
   return (
     <>
       <h1>{profile.name}</h1>
-      <p>{profile.headline}</p>
+      <p>{profile.shortHeadline}</p>
+      <p>
+        <Link to="/cv">View CV</Link>
+      </p>
       <p>The site is under construction. A 3D road trip through my career is on its way.</p>
     </>
   )
@@ -16,7 +20,7 @@ function NotFound() {
     <>
       <h1>Page not found</h1>
       <p>
-        <a href={import.meta.env.BASE_URL}>Go to the home page</a>
+        <Link to="/">Go to the home page</Link>
       </p>
     </>
   )
@@ -27,6 +31,7 @@ export default function App() {
     <main id="main">
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/cv" element={<Cv />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </main>

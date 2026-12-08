@@ -1,8 +1,9 @@
 # Source material
 
-Put the raw material the site is built from here. It is not served on the site.
+Raw material the site is built from. Files here are **not served** on the site.
 
-- `linkedin.pdf`: your LinkedIn profile → **More → Save to PDF**. Step 2 of `docs/website-plan.md` fills
-  `src/content.ts` from it, and the AI chat uses it as its knowledge base.
+- `Profile.pdf`: the LinkedIn export (LinkedIn → More → Save to PDF). `src/content.ts` is filled from it, and the
+  AI chat uses it as its knowledge base. When the profile changes, export it again and ask Claude to update `src/content.ts`.
+- `profile-picture.jpeg`: the original photo. A copy is served as `public/photo.jpg`.
 
-The photo and the downloadable CV go in `public/` (`public/photo.jpg`, `public/cv.pdf`), because they are served.
+The CV page (`/cv`) has a "Print / Save as PDF" button instead of a downloadable PDF, so the email stays hidden from spam bots.

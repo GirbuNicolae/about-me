@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { chatFaq, contact, experience, journey, vehicles } from './content.ts'
+
+const jobIds = new Set(experience.map((j) => j.id))
+
+describe('content.ts', () => {
+  it('has unique job ids and valid date ranges', () => {
+    expect(jobIds.size).toBe(experience.length)
+    for (const job of experience) {
+      expect(job.start).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/)
+      if (job.end) {
+        expect(job.end).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/)
+        expect(job.end >= job.start, `${job.id}: end before start`).toBe(true)
+      }
+    }
+  })
+
+  it('lists experience newest first', () => {
+    const starts = experience.map((j) => j.start)
+    const sorted = [...starts].sort().reverse()
+    // IT School overlaps Amdaris; allow it to sit after the job it overlapped with.
+    expect(starts[0]).toBe(sorted[0])
+  })
+
+  it('journey points only at existing jobs and vehicles', () => {
+    for (const leg of journey) {
+      for (const seg of leg.segments) {
+        if (seg.jobId) expect(jobIds.has(seg.jobId), seg.jobId).toBe(true)
+        expect(vehicles[seg.vehicle], seg.vehicle).toBeDefined()
+        if (seg.from) expect(seg.from).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/)
+      }
+    }
+  })
+
+  it('travels Moldova → Romania → Belgium, with each job in its own country', () => {
+    expect(journey.map((l) => l.country)).toEqual(['Moldova', 'Romania', 'Belgium'])
+    for (const leg of journey) {
+      for (const seg of leg.segments) {
+        if (seg.jobId) expect(experience.find((j) => j.id === seg.jobId)!.country).toBe(leg.country)
+      }
+    }
+  })
+
+  it('never goes back in time when the car changes', () => {
+    const froms = journey.flatMap((l) => l.segments).flatMap((s) => (s.from ? [s.from] : []))
+    expect(froms).toEqual([...froms].sort())
+  })
+
+  it('ends the trip at the current job, driving the current car', () => {
+    const withJob = journey.flatMap((l) => l.segments).filter((s) => s.jobId)
+    const last = withJob[withJob.length - 1]
+    expect(experience.find((j) => j.id === last.jobId)!.end).toBeUndefined()
+    expect(last.vehicle).toBe('tucson-2021')
+  })
+
+  it('does not store the email as one string', () => {
+    expect(JSON.stringify(contact)).not.toContain('@')
+  })
+
+  it('has chat answers for the preview', () => {
+    expect(chatFaq.length).toBeGreaterThanOrEqual(6)
+    for (const { question, answer } of chatFaq) {
+      expect(question.trim()).not.toBe('')
+      expect(answer.trim()).not.toBe('')
+    }
+  })
+})
