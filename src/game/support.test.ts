@@ -12,9 +12,12 @@ describe('canRun3D', () => {
     expect(canRun3D()).toEqual({ ok: false, reason: 'no-webgl' })
   })
 
-  it('says yes with WebGL', () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext)
+  it('says yes with WebGL, and releases the probe context', () => {
+    const loseContext = vi.fn()
+    const gl = { getExtension: (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null) }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl as unknown as RenderingContext)
     expect(canRun3D()).toEqual({ ok: true })
+    expect(loseContext).toHaveBeenCalledOnce()
   })
 
   it('respects Data Saver', () => {

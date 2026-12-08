@@ -25,6 +25,8 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
   const clock = useRef(0)
   const [subscribe, getKeys] = useKeyboardControls<ControlName>()
   const { world, rapier } = useRapier()
+  /** One ground ray, reused every frame (no per-frame allocation). */
+  const groundRay = useRef<InstanceType<typeof rapier.Ray> | null>(null)
 
   useEffect(
     () =>
@@ -46,7 +48,9 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     const v = rb.linvel()
 
     // Grounded: a short ray straight down from the body centre hits something other than the player.
-    const ray = new rapier.Ray({ x: p.x, y: p.y, z: p.z }, { x: 0, y: -1, z: 0 })
+    groundRay.current ??= new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 })
+    const ray = groundRay.current
+    ray.origin = { x: p.x, y: p.y, z: p.z }
     const hit = world.castRay(ray, GROUND_PROBE, true, undefined, undefined, undefined, rb)
     const grounded = hit !== null
 

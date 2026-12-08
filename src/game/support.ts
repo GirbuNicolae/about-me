@@ -8,6 +8,8 @@ export function canRun3D(): Support {
     const canvas = document.createElement('canvas')
     const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
     if (!gl) return { ok: false, reason: 'no-webgl' }
+    // Release the probe context: browsers only keep ~16 alive and would drop the game's first.
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
   } catch {
     return { ok: false, reason: 'no-webgl' }
   }

@@ -10,15 +10,18 @@ import '../play.css'
 const loadWorld = () => import('../game/World.tsx')
 const World = lazy(loadWorld)
 
-function Fallback({ reason }: { reason: 'no-webgl' | 'save-data' | 'error' }) {
+function Fallback({ reason, focus = false }: { reason: 'no-webgl' | 'save-data' | 'error'; focus?: boolean }) {
   const why = {
     'no-webgl': "3D isn't available on this device or browser.",
-    'save-data': 'Data saver is on, so the 3D world (a few MB) is not loaded.',
+    'save-data': 'Data saver is on, so the 3D world (about 1 MB) is not loaded.',
     error: 'The 3D world could not be loaded.',
   }[reason]
   return (
     <div className="play-card">
-      <h2>{why}</h2>
+      {/* When it replaces a game that just failed, move focus here so it isn't lost. */}
+      <h2 tabIndex={focus ? -1 : undefined} ref={(h) => void (focus && h?.focus())}>
+        {why}
+      </h2>
       <p>The same journey is available as a list, with every job and every car:</p>
       <p className="play-card-actions">
         <Link className="button" to="/timeline">
@@ -30,9 +33,9 @@ function Fallback({ reason }: { reason: 'no-webgl' | 'save-data' | 'error' }) {
   )
 }
 
-function Stage() {
+function Stage({ autoStart = false }: { autoStart?: boolean }) {
   const [area, setArea] = useState<HTMLDivElement | null>(null)
-  const [started, setStarted] = useState(false)
+  const [started, setStarted] = useState(autoStart)
 
   // Once started, put keyboard focus in the game so the arrow keys work straight away.
   useEffect(() => {
@@ -63,28 +66,29 @@ function Stage() {
   }
 
   return (
-    // role="application": a focusable game area. Screen readers pass keys straight to the game while it has
-    // focus, and Tab still leaves it. The linter doesn't count "application" as interactive, hence the exception.
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-    <div
-      ref={setArea}
-      className="play-stage"
-      role="application"
-      aria-label="3D road trip game"
-      aria-describedby="play-controls"
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      onKeyDown={onKeyDown}
-    >
-      <p className="play-hint" aria-hidden="true">
-        Click here or press Tab to get back into the game
-      </p>
-      <ErrorBoundary fallback={<Fallback reason="error" />}>
+    // On failure the fallback replaces the whole game area, so it is never read as part of the "application".
+    <ErrorBoundary fallback={<Fallback reason="error" focus />}>
+      {/* role="application": a focusable game area. Screen readers pass keys straight to the game while it has
+          focus, and Tab still leaves it. The linter doesn't count "application" as interactive, hence the exception. */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+      <div
+        ref={setArea}
+        className="play-stage"
+        role="application"
+        aria-label="3D road trip game"
+        aria-describedby="play-controls"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+      >
+        <p className="play-hint" aria-hidden="true">
+          Click here or press Tab to get back into the game
+        </p>
         <Suspense fallback={<output className="play-loading">Loading the 3D world…</output>}>
           {area && <World keyTarget={area} />}
         </Suspense>
-      </ErrorBoundary>
-    </div>
+      </div>
+    </ErrorBoundary>
   )
 }
 
@@ -111,7 +115,7 @@ export default function Play() {
       </div>
     )
   } else {
-    stage = <Stage />
+    stage = <Stage autoStart={playAnyway} />
   }
 
   return (
