@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.196",
+    "@fontsource/inter": "^5.3.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/rapier": "^2.2.0",

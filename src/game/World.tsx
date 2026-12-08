@@ -2,12 +2,13 @@ import { KeyboardControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { useEffect, useMemo, useState } from 'react'
-import { journey } from '../content.ts'
 import { keyMap } from './controls.ts'
 import { FollowCamera } from './FollowCamera.tsx'
 import { CountryLevel, type LevelTheme } from './levels/CountryLevel.tsx'
+import { playableLegs } from './levels/built.ts'
 import { buildLevel } from './levels/layout.ts'
 import { GRAVITY } from './physics.ts'
+import { resetGame } from './store.ts'
 import { Walker } from './player/Walker.tsx'
 
 // Moldova's flag colours for the island markers.
@@ -28,9 +29,11 @@ function useTabVisible() {
  * `keyTarget` is the focusable game area: keys only drive the game while it has focus.
  */
 export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
-  const moldova = journey.find((l) => l.country === 'Moldova')!
-  const level = useMemo(() => buildLevel(moldova), [moldova])
+  // Step 7 adds Romania and Belgium; for now the first built leg is the whole world.
+  const level = useMemo(() => buildLevel(playableLegs[0]), [])
   const visible = useTabVisible()
+  // Leaving Home ends the game: the next visit starts fresh at the start island.
+  useEffect(() => resetGame, [])
 
   return (
     <KeyboardControls map={keyMap} domElement={keyTarget}>

@@ -8,7 +8,8 @@ async function open(page: import('@playwright/test').Page, path: string) {
 }
 
 test('skip links appear on focus and lead to the CV and the main content', async ({ page }) => {
-  await open(page, './')
+  // (Home starts with focus in the game, so start from another page.)
+  await open(page, './timeline')
   await page.keyboard.press('Tab')
   const skipCv = page.getByRole('link', { name: 'Skip to CV' })
   await expect(skipCv).toBeFocused()
@@ -18,7 +19,7 @@ test('skip links appear on focus and lead to the CV and the main content', async
   await page.keyboard.press('Enter')
   await expect(page.locator('#main')).toBeFocused()
 
-  await open(page, './')
+  await open(page, './timeline')
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/about-me\/cv$/)
@@ -56,6 +57,13 @@ test('timeline details open in a modal dialog that keeps focus and closes with E
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(details).toBeFocused()
+})
+
+test('Home opens with focus in the game; the skip links are one Shift+Tab sequence away', async ({ page }) => {
+  await open(page, './timeline')
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click()
+  // Navigating back to Home also lands in the game, not on the h1.
+  await expect(page.getByRole('application', { name: '3D road trip game' })).toBeFocused()
 })
 
 test('main navigation works and marks the current page', async ({ page }) => {

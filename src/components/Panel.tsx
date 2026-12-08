@@ -5,6 +5,8 @@ interface PanelProps {
   title: string
   onClose: () => void
   children: ReactNode
+  /** Where focus goes after closing; defaults to whatever opened the panel. */
+  returnFocus?: () => HTMLElement | null | undefined
 }
 
 /**
@@ -12,7 +14,7 @@ interface PanelProps {
  * Native <dialog> + showModal(): the page behind becomes inert (focus can't leave), Esc closes it,
  * and focus returns to whatever opened it.
  */
-export function Panel({ open, title, onClose, children }: PanelProps) {
+export function Panel({ open, title, onClose, children, returnFocus }: PanelProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLElement | null>(null)
   const titleId = useId()
@@ -28,12 +30,17 @@ export function Panel({ open, title, onClose, children }: PanelProps) {
     }
   }, [open])
 
+  const returnFocusRef = useRef(returnFocus)
+  useEffect(() => {
+    returnFocusRef.current = returnFocus
+  })
+
   // Restore focus to the opener after closing (also when unmounted while open).
   useEffect(() => {
     if (open) return
     const el = opener.current
     opener.current = null
-    el?.focus()
+    if (el) (returnFocusRef.current?.() ?? el).focus()
   }, [open])
 
   return (

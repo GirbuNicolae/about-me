@@ -1,0 +1,196 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { profile } from '../content.ts'
+import { playableSegments } from '../game/levels/built.ts'
+import { gameStore, resetGame } from '../game/store.ts'
+import { axeViolations } from '../test/axe.ts'
+
+const support = vi.hoisted(() => ({
+  canRun3D: vi.fn(),
+  prefersReducedMotion: vi.fn(),
+}))
+vi.mock('../game/support.ts', () => support)
+// The real world needs WebGL; the page around it is what is tested here.
+const world = vi.hoisted(() => ({ fail: false }))
+vi.mock('../game/World.tsx', () => ({
+  default: () => {
+    if (world.fail) throw new Error('no world')
+    return <div data-testid="world" />
+  },
+}))
+
+const { default: Home } = await import('./Home.tsx')
+
+function renderHome() {
+  return render(
+    <MemoryRouter>
+      <Home />
+    </MemoryRouter>,
+  )
+}
+
+const gameArea = () => screen.getByRole('application', { name: '3D road trip game' })
+const [first, second] = playableSegments
+
+beforeEach(() => {
+  support.canRun3D.mockReturnValue({ ok: true })
+  support.prefersReducedMotion.mockReturnValue(false)
+  world.fail = false
+  resetGame()
+})
+
+describe('Home (the 3D road trip)', () => {
+  it('opens straight on the game, with focus in it', async () => {
+    const { container } = renderHome()
+    expect(screen.getByRole('heading', { level: 1, name: profile.name })).toBeInTheDocument()
+    const area = gameArea()
+    expect(area).toHaveAttribute('tabindex', '0')
+    expect(area).toHaveAccessibleDescription(/jump/)
+    expect(await within(area).findByTestId('world')).toBeInTheDocument()
+    expect(area).toHaveFocus()
+    expect(await axeViolations(container)).toEqual([])
+  })
+
+  it('links to the timeline and the CV for people who prefer reading', () => {
+    renderHome()
+    expect(screen.getByRole('link', { name: 'Career timeline' })).toHaveAttribute('href', '/timeline')
+    expect(screen.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/cv')
+  })
+
+  it('stops arrow keys and Space from scrolling the page while playing', async () => {
+    const user = userEvent.setup()
+    renderHome()
+    const area = gameArea()
+    area.focus()
+    const events: KeyboardEvent[] = []
+    area.addEventListener('keydown', (e) => events.push(e))
+    await user.keyboard('{ArrowRight}{ }{Tab}')
+    expect(events.map((e) => [e.code, e.defaultPrevented])).toEqual([
+      ['ArrowRight', true],
+      ['Space', true],
+      ['Tab', false],
+    ])
+  })
+
+  it('releases held game keys when the game loses focus', () => {
+    renderHome()
+    const area = gameArea()
+    area.focus()
+    const released: string[] = []
+    area.addEventListener('keyup', (e) => released.push(e.code))
+    area.blur()
+    expect(released).toEqual(expect.arrayContaining(['ArrowRight', 'KeyD', 'Space']))
+  })
+
+  it('prompts at a checkpoint and opens its panel with E, Enter or the Open button', async () => {
+    const user = userEvent.setup()
+    const { container } = renderHome()
+    const area = gameArea()
+    expect(within(area).queryByRole('button', { name: /^Open/ })).not.toBeInTheDocument()
+
+    act(() => gameStore.setState({ nearby: second.id }))
+    expect(within(area).getByText(second.label, { selector: 'strong' })).toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+
+    area.focus()
+    await user.keyboard('{Enter}')
+    const dialog = screen.getByRole('dialog', { name: second.label })
+    expect(dialog).toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+    await user.click(within(dialog).getByRole('button', { name: `Close ${second.label}` }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(area).toHaveFocus()
+
+    await user.keyboard('e')
+    expect(screen.getByRole('dialog', { name: second.label })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    await user.click(within(area).getByRole('button', { name: `Open ${second.label}` }))
+    expect(screen.getByRole('dialog', { name: second.label })).toBeInTheDocument()
+  })
+
+  it('ignores E and Enter away from checkpoints', async () => {
+    const user = userEvent.setup()
+    renderHome()
+    gameArea().focus()
+    await user.keyboard('{Enter}e')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('fast-travels to a checkpoint and puts focus back in the game', async () => {
+    const user = userEvent.setup()
+    const { container } = renderHome()
+    act(() => gameStore.setState({ nearby: first.id }))
+    await user.click(screen.getByRole('button', { name: 'Fast travel' }))
+    const dialog = screen.getByRole('dialog', { name: 'Fast travel' })
+    const stops = within(dialog).getAllByRole('button').filter((b) => b.closest('li'))
+    expect(stops.map((b) => b.textContent)).toEqual(
+      playableSegments.map((s) => (s.id === first.id ? `${s.label} (you are here)` : s.label)),
+    )
+    expect(within(dialog).getByRole('button', { name: new RegExp(first.label) })).toHaveAttribute('aria-current', 'location')
+    expect(await axeViolations(container)).toEqual([])
+
+    await user.click(within(dialog).getByRole('button', { name: second.label }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(gameStore.getState().travel).toEqual({ segmentId: second.id, seq: 1 })
+    expect(gameArea()).toHaveFocus()
+  })
+
+  it('returns focus to the Fast travel button when closed without travelling', async () => {
+    const user = userEvent.setup()
+    renderHome()
+    const button = screen.getByRole('button', { name: 'Fast travel' })
+    await user.click(button)
+    await user.keyboard('{Escape}')
+    expect(button).toHaveFocus()
+    expect(gameStore.getState().travel).toBeNull()
+  })
+
+  it('replaces the whole game with a focused fallback if the world fails', async () => {
+    world.fail = true
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { container } = renderHome()
+    const heading = await screen.findByRole('heading', { name: 'The 3D world could not be loaded.' })
+    expect(screen.queryByRole('application')).not.toBeInTheDocument()
+    expect(heading).toHaveFocus()
+    expect(await axeViolations(container)).toEqual([])
+    vi.restoreAllMocks()
+  })
+
+  it('falls back to the timeline and CV without WebGL', async () => {
+    support.canRun3D.mockReturnValue({ ok: false, reason: 'no-webgl' })
+    const { container } = renderHome()
+    expect(screen.queryByRole('application')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: "3D isn't available on this device or browser." })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View the career timeline' })).toHaveAttribute('href', '/timeline')
+    expect(screen.getByRole('link', { name: 'Read the CV' })).toHaveAttribute('href', '/cv')
+    expect(await axeViolations(container)).toEqual([])
+  })
+
+  it('respects Data Saver', () => {
+    support.canRun3D.mockReturnValue({ ok: false, reason: 'save-data' })
+    renderHome()
+    expect(screen.getByRole('heading', { name: /Data saver is on/ })).toBeInTheDocument()
+  })
+
+  it('asks before playing when reduced motion is preferred, then keeps focus in the game', async () => {
+    support.prefersReducedMotion.mockReturnValue(true)
+    const user = userEvent.setup()
+    const { container } = renderHome()
+    expect(screen.queryByRole('application')).not.toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Play anyway' }))
+    const area = gameArea()
+    expect(await within(area).findByTestId('world')).toBeInTheDocument()
+    expect(area).toHaveFocus()
+  })
+
+  it('lists the controls as text', () => {
+    renderHome()
+    const controls = screen.getByRole('region', { name: 'Controls' })
+    expect(within(controls).getAllByRole('listitem').length).toBeGreaterThanOrEqual(6)
+  })
+})

@@ -4,7 +4,6 @@
       "url": [
         "http://localhost:4174/about-me/",
         "http://localhost:4174/about-me/timeline",
-        "http://localhost:4174/about-me/play",
         "http://localhost:4174/about-me/cv"
       ],
       "numberOfRuns": 1,

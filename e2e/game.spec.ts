@@ -4,13 +4,15 @@ import { expect, type Page, test } from '@playwright/test'
 type Vec3 = [number, number, number]
 const player = (page: Page) => page.evaluate(() => window.__aboutMeGame?.player() as Vec3 | undefined)
 const grounded = (page: Page) => page.evaluate(() => window.__aboutMeGame?.grounded() ?? false)
+const nearby = (page: Page) => page.evaluate(() => window.__aboutMeGame?.nearby() ?? null)
 
 async function openGame(page: Page) {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
-  await page.goto('./play')
-  await page.getByRole('button', { name: 'Start the road trip' }).click()
+  // Everything (including the font for the island signs) must come from the site itself, not a CDN.
+  page.on('request', (r) => !r.url().startsWith('http://localhost') && !r.url().startsWith('data:') && !r.url().startsWith('blob:') && errors.push(`external request: ${r.url()}`))
+  await page.goto('./')
   const area = page.getByRole('application', { name: '3D road trip game' })
   await expect(area).toBeFocused()
   await expect(area.locator('canvas')).toBeVisible({ timeout: 20_000 })
@@ -24,8 +26,10 @@ test.describe('3D road trip', () => {
   test.describe.configure({ mode: 'serial' })
   test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
 
-  test('loads the world in an aria-hidden canvas without errors', async ({ page }) => {
+  test('opens on the world, in an aria-hidden canvas, without errors', async ({ page }) => {
     const { area, errors } = await openGame(page)
+    // Give the island signs time to load their font.
+    await page.waitForTimeout(1500)
     await expect(area.locator('canvas')).toHaveAttribute('aria-hidden', 'true')
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
@@ -73,12 +77,64 @@ test.describe('3D road trip', () => {
   })
 })
 
+test.describe('checkpoints', () => {
+  test.describe.configure({ mode: 'serial' })
+  test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
+
+  test('prompts at a checkpoint and opens its panel with Enter; Esc returns to the game', async ({ page }) => {
+    const { area } = await openGame(page)
+    await expect.poll(() => nearby(page)).toBe('start')
+    await expect(area.getByText('Start: about me', { exact: true })).toBeVisible()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Start: about me' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('link', { name: 'Read the full CV' })).toBeVisible()
+    const results = await new AxeBuilder({ page }).include('dialog').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(area).toBeFocused()
+  })
+
+  test('fast-travels to a job island and opens it with E', async ({ page }) => {
+    const { area } = await openGame(page)
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'planeo' }).click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => nearby(page)).toBe('planeo')
+    await expect(page.getByRole('button', { name: 'Open planeo' })).toBeVisible()
+    await page.keyboard.press('KeyE')
+    await expect(page.getByRole('dialog', { name: 'planeo' })).toBeVisible()
+  })
+
+  test('does not keep walking after a key is released inside a panel', async ({ page }) => {
+    await openGame(page)
+    await page.keyboard.down('ArrowRight')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog', { name: 'Start: about me' })).toBeVisible()
+    // Released while the panel has focus: the game never sees this keyup.
+    await page.keyboard.up('ArrowRight')
+    await page.keyboard.press('Escape')
+    const x = (await player(page))![0]
+    await page.waitForTimeout(600)
+    expect((await player(page))![0]).toBeCloseTo(x, 1)
+  })
+
+  test('goes full screen and back', async ({ page }) => {
+    await openGame(page)
+    await page.getByRole('button', { name: 'Full screen' }).click()
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className)).toBe('play-shell')
+    await page.getByRole('button', { name: 'Exit full screen' }).click()
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull()
+  })
+})
+
 test('shows the timeline and CV instead when WebGL is unavailable', async ({ page }) => {
   // Simulate a browser without WebGL.
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null
   })
-  await page.goto('./play')
+  await page.goto('./')
   await expect(page.getByRole('heading', { name: "3D isn't available on this device or browser." })).toBeVisible()
   await expect(page.getByRole('application')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'View the career timeline' })).toBeVisible()

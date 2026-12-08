@@ -12,6 +12,8 @@ export interface Platform {
   size: Vec3
   /** The journey segment an island stands for. */
   segmentId?: string
+  /** Its name, shown on the island's sign. */
+  label?: string
 }
 
 export interface Level {
@@ -48,6 +50,7 @@ export function buildLevel(leg: Leg, startX = 0): Level {
       position: [x, -ISLAND.thickness / 2, 0],
       size: [ISLAND.width, ISLAND.thickness, ISLAND.depth],
       segmentId: segment.id,
+      label: segment.label,
     }
     islands.push(island)
     platforms.push(island)
@@ -94,4 +97,26 @@ export function respawnPoint(level: Level, x: number): Vec3 {
   const reached = level.islands.filter((i) => i.position[0] - ISLAND.width / 2 <= x)
   const island = reached[reached.length - 1] ?? level.islands[0]
   return [island.position[0], 1.5, 0]
+}
+
+/** Where to put the player when they fast-travel to an island: just above its centre. */
+export function arrivalPoint(level: Level, segmentId: string): Vec3 | undefined {
+  const island = level.islands.find((i) => i.segmentId === segmentId)
+  return island && [island.position[0], 1.5, 0]
+}
+
+/** How far above an island's surface its checkpoint still counts (so a jump doesn't flicker the prompt). */
+export const CHECKPOINT_REACH = 3
+
+/** The checkpoint (segment id) whose island the player is standing on or just above, if any. */
+export function checkpointAt(level: Level, [x, y, z]: Vec3): string | null {
+  for (const island of level.islands) {
+    const [cx, , cz] = island.position
+    const [w, , d] = island.size
+    const top = topOf(island)
+    if (Math.abs(x - cx) <= w / 2 && Math.abs(z - cz) <= d / 2 && y >= top && y <= top + CHECKPOINT_REACH) {
+      return island.segmentId ?? null
+    }
+  }
+  return null
 }

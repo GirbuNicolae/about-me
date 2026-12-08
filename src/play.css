@@ -1,9 +1,15 @@
-.play { max-width: 72rem; margin: 0 auto; }
-.play-intro { max-width: 48rem; }
+.play { max-width: 80rem; margin: 0 auto; }
+/* Compact intro, so the game fills most of the first screen */
+.play-intro { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.play-intro h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.1rem); }
+.play-intro p { margin: 0.2rem 0; }
+.play-headline { font-weight: 600; }
+.play-photo { width: 4.5rem; height: 4.5rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 
 .play-stage {
   position: relative;
-  height: clamp(20rem, 65vh, 42rem);
+  /* Fill the rest of the first screen (header + intro + toolbar are about 17rem on desktop). */
+  height: clamp(20rem, calc(100dvh - 18rem), 56rem);
   border-radius: 1rem;
   overflow: hidden;
   background: #bfe3ff;
@@ -29,7 +35,7 @@
   pointer-events: none;
   white-space: nowrap;
 }
-.play-stage:focus .play-hint { display: none; }
+.play-stage:focus-within .play-hint { display: none; }
 
 .play-start {
   display: grid;
@@ -77,3 +83,51 @@ kbd {
   font-size: 0.9em;
   text-align: center;
 }
+
+/* Game shell: toolbar + game area. This is the element that goes full screen. */
+.play-shell { display: flex; flex-direction: column; gap: 0.5rem; }
+.play-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+.play-toolbar .button { min-height: 44px; }
+.play-shell:fullscreen { padding: 0.5rem; background: Canvas; color: CanvasText; }
+.play-shell:fullscreen .play-stage { flex: 1; height: auto; border-radius: 0.5rem; }
+
+/* Checkpoint prompt over the top of the game */
+.play-prompt {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  max-width: calc(100% - 1.5rem);
+}
+.play-prompt p:not(.visually-hidden) {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.88);
+  color: #fff;
+  text-align: center;
+}
+.play-prompt kbd { border-color: #fff; }
+.play-prompt .button { min-height: 44px; }
+
+.fast-travel-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.fast-travel-stop {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  text-align: left;
+  font: inherit;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.fast-travel-stop[aria-current] { font-weight: 700; border-width: 2px; }
+.fast-travel-stop:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
