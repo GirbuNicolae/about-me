@@ -164,3 +164,19 @@ export function vehicleAt(level: Level, x: number): VehicleId {
   if (pad && x < pad.x) return pad.previous
   return island.vehicle ?? 'walk'
 }
+
+/** Height of the invisible barrier along each kerb of a road. */
+export const KERB_WALL = 1.2
+
+/**
+ * The two invisible barriers along a road's kerbs (centre + half-extents), which keep cars on the road.
+ * They stop where the road meets the islands, so they never stick out onto them.
+ */
+export function kerbWalls(road: Platform): { position: Vec3; halfExtents: Vec3 }[] {
+  const [l, h, w] = road.size
+  const [x, y, z] = road.position
+  return [-1, 1].map((side) => ({
+    position: [x, y + h / 2 + KERB_WALL / 2, z + side * (w / 2 - 0.1)],
+    halfExtents: [l / 2 - ROAD.overlap, KERB_WALL / 2, 0.1],
+  }))
+}
