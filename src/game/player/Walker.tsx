@@ -101,13 +101,13 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     }
 
     const nearby = checkpointAt(level, position)
-    const ride = vehicleAt(level, position[0])
+    const vehicle = vehicleAt(level, position[0])
     const country = countryAt(level, position[0])
     gameStore.setState({
       player: position,
       grounded,
       ...(nearby !== state.nearby && { nearby }),
-      ...(ride !== state.vehicle && { vehicle: ride }),
+      ...(vehicle !== state.vehicle && { vehicle }),
       ...(country !== state.country && { country }),
     })
     onMove?.(position)

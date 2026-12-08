@@ -6,7 +6,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
 import { FastTravel } from '../components/FastTravel.tsx'
 import { FullscreenButton } from '../components/FullscreenButton.tsx'
 import { Panel } from '../components/Panel.tsx'
-import { RideStatus, RideToast } from '../components/RideStatus.tsx'
+import { CountryStatus, CountryToast } from '../components/CountryStatus.tsx'
 import { gameKeys } from '../game/controls.ts'
 import { playableSegments } from '../game/levels/built.ts'
 import { closeCheckpoint, gameStore, openCheckpoint, travelTo } from '../game/store.ts'
@@ -34,7 +34,7 @@ function Fallback({ reason, focus = false }: { reason: 'no-webgl' | 'save-data' 
       <h2 tabIndex={focus ? -1 : undefined} ref={heading}>
         {why}
       </h2>
-      <p>The same journey is available as a list, with every job and every car:</p>
+      <p>The same journey is available as a list, with every job:</p>
       <p className="play-card-actions">
         <Link className="button" to="/timeline">
           View the career timeline
@@ -64,7 +64,6 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
   const [shell, setShell] = useState<HTMLDivElement | null>(null)
   const nearby = useStore(gameStore, (s) => s.nearby)
   const openId = useStore(gameStore, (s) => s.openSegment)
-  const vehicle = useStore(gameStore, (s) => s.vehicle)
   const country = useStore(gameStore, (s) => s.country)
   const nearbySegment = playableSegments.find((s) => s.id === nearby)
   const openSegment = playableSegments.find((s) => s.id === openId)
@@ -119,7 +118,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
               {area && <World keyTarget={area} />}
             </Suspense>
           </div>
-          <RideToast country={country} vehicle={vehicle} />
+          <CountryToast country={country} />
           <div className="play-prompt">
             {/* Always rendered, so screen readers announce each new checkpoint. */}
             <p aria-live="polite" className={nearbySegment ? undefined : 'visually-hidden'}>
@@ -146,7 +145,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
           </div>
         </div>
         <div className="play-toolbar">
-          <RideStatus country={country} vehicle={vehicle} />
+          <CountryStatus country={country} />
           <FastTravel segments={playableSegments} current={nearby} onTravel={travelTo} afterTravel={() => area} />
           <FullscreenButton target={shell} />
         </div>
@@ -202,7 +201,7 @@ export default function Home() {
           <h1>{profile.name}</h1>
           <p className="play-headline">{profile.shortHeadline}</p>
           <p>
-            Walk, jump and drive through my career, {journey.map((l) => l.country).join(' → ')}. Prefer
+            Take a road trip through my career, {journey.map((l) => l.country).join(' → ')}. Prefer
             reading? <Link to="/timeline">Career timeline</Link> · <Link to="/cv">CV</Link>
           </p>
         </div>
@@ -214,15 +213,14 @@ export default function Home() {
         <h2 id="play-controls-title">Controls</h2>
         <ul id="play-controls">
           <li>
-            <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>: walk along the road
+            <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>: move along the road
           </li>
           <li>
             <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>: step towards or away from the camera
           </li>
           <li>
-            <kbd>Space</kbd>: jump (on foot; cars stay on the road)
+            <kbd>Space</kbd>: jump
           </li>
-          <li>Your ride changes as the journey goes on, from walking to each car I owned; in a car the same keys drive and steer</li>
           <li>
             <kbd>E</kbd> or <kbd>Enter</kbd> on an island: open that stop (or use the Open button)
           </li>

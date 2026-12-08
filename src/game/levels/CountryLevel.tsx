@@ -3,7 +3,7 @@ import { Text } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Suspense } from 'react'
 import { checkpoints, type Country, journey } from '../../content.ts'
-import { welcomeText } from '../../components/rideText.ts'
+import { welcomeText } from '../../components/countryText.ts'
 import { type Border, islandWalls, kerbWalls, type Level, type Platform } from './layout.ts'
 
 const GRASS = '#6fae4f'

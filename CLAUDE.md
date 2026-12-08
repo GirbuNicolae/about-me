@@ -14,7 +14,7 @@ is in `docs/website-plan.md`. Read it before starting a step.
 1. **Content lives only in `src/content.ts`.** Never hard-code names, jobs, dates, cars or contact details in components.
    The game, panels, timeline, `/cv` and the chat all read from it.
 2. **Nothing canvas-only.** Everything shown in the 3D game must also be reachable as real HTML (timeline, panels,
-   `/cv`). The `<canvas>` is `aria-hidden`.
+   `/cv`). The `<canvas>` is `aria-hidden`. (Exception: the car models are decoration, with no text; see rule 5.)
 3. **Accessibility is part of "done"** (target WCAG 2.2 AA):
    - every new component or page gets a Vitest test that calls `axeViolations()` from `src/test/axe.ts` and expects `[]`;
    - every new page is added to `src/routes.ts` (it then gets a static entry for GitHub Pages and the e2e a11y checks);
@@ -22,7 +22,8 @@ is in `docs/website-plan.md`. Read it before starting a step.
    - respect `prefers-reduced-motion`; contrast ≥ 4.5:1; touch targets ≥ 44px; no horizontal scroll at 320px.
 4. **Performance:** the 3D world (three, @react-three/*) is loaded with `React.lazy`, never imported from the initial bundle.
    Budgets are enforced by `scripts/check-bundle.mjs` (initial JS ≤ 150 KB gzip, all JS ≤ 1.5 MB gzip). Cap DPR at 1.5.
-5. **Cars:** low-poly models with the right body style and colour, labelled with the model name. No manufacturer logos.
+5. **Cars:** low-poly models with the right body style and colour, shown only as models on the road: no text about cars
+   anywhere (no labels, status, toasts, or car lines in the timeline, panels or CV). No manufacturer logos.
 6. **AI chat:** the frontend talks to `VITE_CHAT_API_URL` using the AI SDK UI message stream protocol (contract in
    `docs/chat-api.md`). With no URL set, it uses the mock transport and shows a "Preview" notice. Never invent facts about Nicolae.
 7. Don't add dependencies in GitHub Actions tasks: `npm install` isn't available there. If a step needs a new package, say

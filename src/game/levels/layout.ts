@@ -13,7 +13,7 @@ export interface Platform {
   segmentId?: string
   /** Its name, shown on the island's sign. */
   label?: string
-  /** Islands: the ride for this stop of the journey. */
+  /** Islands: the vehicle for this stop of the journey ('walk' = on foot). */
   vehicle?: VehicleId
   /** Islands: the country it is in, and its place in that country (for the flag-colour accents). */
   country?: Country
@@ -28,12 +28,12 @@ export interface Border {
 }
 
 /**
- * Where the ride changes: the point of the journey (on the island of the job where you got it) at which the figure
+ * Where the vehicle changes: the point of the journey (on the island of the job where you got it) at which the figure
  * turns into `vehicle`, or back into `previous` when you go the other way. Nothing marks it in the world.
  */
-export interface RideChange {
+export interface VehicleChange {
   segmentId: string
-  /** x where the ride changes (across the whole width of the island). */
+  /** x where the vehicle changes (across the whole width of the island). */
   x: number
   vehicle: VehicleId
   previous: VehicleId
@@ -42,7 +42,7 @@ export interface RideChange {
 export interface Level {
   platforms: Platform[]
   islands: Platform[]
-  rideChanges: RideChange[]
+  vehicleChanges: VehicleChange[]
   borders: Border[]
   spawn: Vec3
   /** x of the far edge of the last island. */
@@ -53,7 +53,7 @@ export const ISLAND = { width: 10, depth: 10, thickness: 1 }
 /** Distance between island centres. */
 export const ISLAND_SPACING = 18
 export const ROAD = { width: 5, thickness: 0.4, overlap: 0.3 }
-/** The ride changes this far before the island's centre, so arriving at the centre (fast travel) is past it. */
+/** The vehicle changes this far before the island's centre, so arriving at the centre (fast travel) is past it. */
 export const CHANGE_OFFSET = 2.5
 
 /** Distance between the last island of one country and the first of the next: a long border bridge. */
@@ -77,7 +77,7 @@ const road = (id: string, fromX: number, toX: number): Platform => ({
 export function buildWorld(legs: Leg[], startX = 0): Level {
   const platforms: Platform[] = []
   const islands: Platform[] = []
-  const rideChanges: RideChange[] = []
+  const vehicleChanges: VehicleChange[] = []
   const borders: Border[] = []
   let x = startX
   let previous: VehicleId | undefined
@@ -99,7 +99,7 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
       platforms.push(island)
 
       if (previous && previous !== segment.vehicle) {
-        rideChanges.push({ segmentId: segment.id, x: x - CHANGE_OFFSET, vehicle: segment.vehicle, previous })
+        vehicleChanges.push({ segmentId: segment.id, x: x - CHANGE_OFFSET, vehicle: segment.vehicle, previous })
       }
       previous = segment.vehicle
 
@@ -123,7 +123,7 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
   return {
     platforms,
     islands,
-    rideChanges,
+    vehicleChanges,
     borders,
     spawn: [first.position[0] - ISLAND.width / 4, 1.5, 0],
     endX: last.position[0] + ISLAND.width / 2,
@@ -168,13 +168,13 @@ export function checkpointAt(level: Level, [x, y, z]: Vec3): string | null {
 }
 
 /**
- * The ride at road position x: the vehicle of the last island reached, except before that island's change point,
+ * The vehicle at road position x: the vehicle of the last island reached, except before that island's change point,
  * where it is still the previous one. Fast travel lands past it.
  */
 export function vehicleAt(level: Level, x: number): VehicleId {
   const reached = level.islands.filter((i) => i.position[0] - ISLAND.width / 2 <= x)
   const island = reached[reached.length - 1] ?? level.islands[0]
-  const change = level.rideChanges.find((c) => c.segmentId === island.segmentId)
+  const change = level.vehicleChanges.find((c) => c.segmentId === island.segmentId)
   if (change && x < change.x) return change.previous
   return island.vehicle ?? 'walk'
 }

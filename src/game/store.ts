@@ -9,7 +9,7 @@ export interface GameState {
   nearby: string | null
   /** The checkpoint whose panel is open. While set, the player doesn't move. */
   openSegment: string | null
-  /** The current ride ('walk' = on foot). */
+  /** The current vehicle ('walk' = on foot). */
   vehicle: VehicleId
   /** The country the player is in. */
   country: Country

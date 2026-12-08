@@ -1,17 +1,14 @@
-import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
-import { Billboard, Text } from '@react-three/drei'
-import { Suspense } from 'react'
 import { vehicles } from '../../content.ts'
-import { carHeight, type CarId, carShapes } from './shapes.ts'
+import { type CarId, carShapes } from './shapes.ts'
 
 const GLASS = '#1f2937'
 const TYRE = '#111111'
 
 /**
  * A low-poly car built from boxes and cylinders, standing on y = 0, facing +z.
- * It carries a floating label with its model name (and never a manufacturer logo).
+ * No text on or above it, and never a manufacturer logo.
  */
-export function CarModel({ id, label = true }: { id: CarId; label?: boolean }) {
+export function CarModel({ id }: { id: CarId }) {
   const shape = carShapes[id]
   const vehicle = vehicles[id]
   const { length, width, bodyHeight, clearance, wheelRadius, cabin } = shape
@@ -58,23 +55,6 @@ export function CarModel({ id, label = true }: { id: CarId; label?: boolean }) {
           </mesh>
         </group>
       ))}
-      {label && (
-        <Suspense fallback={null}>
-          <Billboard position={[0, carHeight(shape) + 0.45, 0]}>
-            <Text
-              font={interBold}
-              fontSize={0.32}
-              anchorX="center"
-              anchorY="middle"
-              color="#ffffff"
-              outlineWidth={0.04}
-              outlineColor="#0f172a"
-            >
-              {`${vehicle.model} ${vehicle.year ?? ''}`.trim()}
-            </Text>
-          </Billboard>
-        </Suspense>
-      )}
     </group>
   )
 }

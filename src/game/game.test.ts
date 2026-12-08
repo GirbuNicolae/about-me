@@ -118,7 +118,7 @@ describe('playable levels', () => {
   })
 })
 
-describe('roads and ride changes', () => {
+describe('roads and vehicle changes', () => {
   const leg = playableLegs[0]
   const level = buildLevel(leg)
 
@@ -140,21 +140,21 @@ describe('roads and ride changes', () => {
     expect(crossings(level).filter((c) => c.gap <= 0).length).toBe(level.platforms.filter((p) => p.kind === 'road').length * 2)
   })
 
-  it('changes the ride on every island where the journey does', () => {
+  it('changes the vehicle on every island where the journey does', () => {
     const changes = leg.segments.filter((s, i) => i > 0 && s.vehicle !== leg.segments[i - 1].vehicle)
-    expect(level.rideChanges.map((p) => [p.segmentId, p.previous, p.vehicle])).toEqual(
+    expect(level.vehicleChanges.map((p) => [p.segmentId, p.previous, p.vehicle])).toEqual(
       changes.map((s) => [s.id, leg.segments[leg.segments.indexOf(s) - 1].vehicle, s.vehicle]),
     )
   })
 
-  it('swaps the ride as you pass the change point, both ways', () => {
-    for (const change of level.rideChanges) {
+  it('swaps the vehicle as you pass the change point, both ways', () => {
+    for (const change of level.vehicleChanges) {
       expect(vehicleAt(level, change.x - 0.1)).toBe(change.previous)
       expect(vehicleAt(level, change.x + 0.1)).toBe(change.vehicle)
     }
   })
 
-  it('keeps the island\'s ride on the crossing after it, and gives it to fast travellers', () => {
+  it('keeps the island\'s vehicle on the crossing after it, and gives it to fast travellers', () => {
     level.islands.forEach((island, i) => {
       expect(vehicleAt(level, arrivalPoint(level, island.segmentId!)![0])).toBe(leg.segments[i].vehicle)
       expect(vehicleAt(level, island.position[0] + ISLAND.width / 2 + 1)).toBe(leg.segments[i].vehicle)
@@ -247,7 +247,7 @@ describe('the whole journey', () => {
 
   it('swaps cars across countries too, from the data', () => {
     const changes = world.islands.filter((island, i) => i > 0 && island.vehicle !== world.islands[i - 1].vehicle)
-    expect(world.rideChanges.map((p) => p.segmentId)).toEqual(changes.map((i) => i.segmentId))
+    expect(world.vehicleChanges.map((p) => p.segmentId)).toEqual(changes.map((i) => i.segmentId))
     for (const island of world.islands) {
       expect(vehicleAt(world, arrivalPoint(world, island.segmentId!)![0])).toBe(island.vehicle)
     }
