@@ -1,0 +1,26 @@
+.timeline { max-width: 48rem; margin: 0 auto; }
+.timeline-intro { font-size: 1.1rem; }
+.timeline-leg { margin-top: 2.5rem; }
+.timeline-leg h2 { border-bottom: 2px solid currentColor; padding-bottom: 0.25rem; }
+
+.timeline-stops {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.5rem;
+  border-left: 3px solid currentColor;
+}
+.timeline-stop { position: relative; padding: 0 0 1.75rem; }
+.timeline-stop::before {
+  content: '';
+  position: absolute;
+  left: calc(-1.5rem - 9px);
+  top: 0.35rem;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--link);
+}
+.timeline-stop h3 { margin: 0; font-size: 1.15rem; }
+.timeline-stop p { margin: 0.25rem 0; }
+.timeline-meta { opacity: 0.85; }
+.timeline-stop .button { margin-top: 0.5rem; }

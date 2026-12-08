@@ -67,3 +67,121 @@ a { color: var(--link); }
   white-space: nowrap;
   border: 0;
 }
+
+/* ---------- Layout ---------- */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+#root { display: contents; }
+main { flex: 1; width: 100%; }
+main:focus { outline: none; }
+main h1:focus { outline: none; }
+main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
+
+.skip-links { position: absolute; top: 0; left: 0; z-index: 100; }
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -10rem;
+  white-space: nowrap;
+  padding: 0.75rem 1rem;
+  background: #0f172a;
+  color: #fff;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+.skip-link:focus { top: 0; color: #fff; }
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 72rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0.5rem clamp(1rem, 4vw, 3rem);
+}
+.site-name { font-weight: 700; font-size: 1.1rem; text-decoration: none; color: inherit; min-height: 44px; display: inline-flex; align-items: center; }
+.site-nav { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.site-nav a { min-height: 44px; display: inline-flex; align-items: center; }
+.site-nav a[aria-current='page'] { font-weight: 700; text-decoration-thickness: 3px; }
+
+.site-footer {
+  max-width: 72rem;
+  width: 100%;
+  margin: 3rem auto 0;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 2rem;
+  border-top: 1px solid currentColor;
+}
+.site-footer-title { font-size: 1.15rem; margin: 0 0 0.5rem; }
+
+.contact-links, .cv-contact {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+}
+.contact-links a, .cv-contact a { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ---------- Job entry (CV + panels) ---------- */
+.job-title { font-size: 1.15rem; margin: 0; }
+.job-company { font-weight: 400; }
+.job-meta { margin: 0.25rem 0 0.5rem; font-size: 0.95rem; opacity: 0.85; }
+.job-highlights { padding-left: 1.25rem; margin: 0; }
+.job-highlights li + li { margin-top: 0.35rem; }
+
+/* ---------- Panel (modal dialog) ---------- */
+.panel {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  border: none;
+  border-radius: 1rem;
+  color: inherit;
+  background: #fff;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+}
+.panel::backdrop { background: rgb(15 23 42 / 0.6); }
+.panel-body { padding: clamp(1rem, 4vw, 1.75rem); }
+.panel-header { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; margin-bottom: 0.75rem; }
+.panel-header h2 { margin: 0; font-size: 1.35rem; }
+@media (prefers-color-scheme: dark) {
+  .panel { background: #1e293b; }
+}
+
+/* ---------- Home ---------- */
+.home-hero { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
+.home-hero h1 { margin: 0; }
+.home-hero p { margin: 0.35rem 0; }
+.home-headline { font-size: 1.15rem; font-weight: 600; }
+.home-photo { width: 9rem; height: 9rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+
+.start-card { margin-top: 2.5rem; }
+.start-options {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.start-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  height: 100%;
+  padding: 1.25rem;
+  border: 2px solid currentColor;
+  border-radius: 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+a.start-option:hover { border-color: var(--link); }
+.start-option-title { font-size: 1.2rem; font-weight: 700; color: var(--link); text-decoration: underline; }
+.start-option-soon { border-style: dashed; }
+.start-option-soon .start-option-title { color: inherit; text-decoration: none; }

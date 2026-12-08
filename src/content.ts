@@ -36,7 +36,11 @@ export interface Education {
 }
 
 export interface JourneySegment {
-  /** Experience entry this checkpoint opens. Omitted for the start/finish islands. */
+  /** Unique, stable id: used for keys, fast travel and deep links. */
+  id: string
+  /** What the checkpoint opens: a job, the about card (start) or contact (finish). */
+  kind: 'job' | 'about' | 'contact'
+  /** Experience entry this checkpoint opens (kind 'job' only). */
   jobId?: string
   vehicle: VehicleId
   /** Month the vehicle was in use from (milestone for the swap). */
@@ -46,6 +50,7 @@ export interface JourneySegment {
 
 export interface Leg {
   country: Country
+  flag: string
   segments: JourneySegment[]
 }
 
@@ -240,32 +245,40 @@ export const vehicles: Record<VehicleId, Vehicle> = {
 export const journey: Leg[] = [
   {
     country: 'Moldova',
+    flag: '🇲🇩',
     segments: [
-      { label: 'Start: about me', vehicle: 'walk' },
-      { jobId: 'indrivo-drupal', vehicle: 'walk', from: '2017-04', label: 'INDRIVO: Drupal developer' },
-      { jobId: 'indrivo-frontend', vehicle: 'polo-2010', from: '2019-07', label: 'INDRIVO: Frontend developer' },
-      { jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo' },
-      { jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group' },
+      { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk' },
+      { id: 'indrivo-drupal', kind: 'job', jobId: 'indrivo-drupal', vehicle: 'walk', from: '2017-04', label: 'INDRIVO: Drupal developer' },
+      { id: 'indrivo-frontend', kind: 'job', jobId: 'indrivo-frontend', vehicle: 'polo-2010', from: '2019-07', label: 'INDRIVO: Frontend developer' },
+      { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo' },
+      { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group' },
     ],
   },
   {
     country: 'Romania',
+    flag: '🇷🇴',
     segments: [
-      { jobId: 'amdaris', vehicle: 'megane-sw-2010', from: '2021-10', label: 'Amdaris' },
-      { jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School' },
-      { jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris: team lead years' },
-      { jobId: 'amdaris', vehicle: 'tucson-2021', from: '2025-01', label: 'Amdaris: last stretch' },
+      { id: 'amdaris-start', kind: 'job', jobId: 'amdaris', vehicle: 'megane-sw-2010', from: '2021-10', label: 'Amdaris' },
+      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School' },
+      { id: 'amdaris-lead', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris: team lead years' },
+      { id: 'amdaris-last', kind: 'job', jobId: 'amdaris', vehicle: 'tucson-2021', from: '2025-01', label: 'Amdaris: last stretch' },
     ],
   },
   {
     country: 'Belgium',
+    flag: '🇧🇪',
     segments: [
-      { jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra' },
-      { jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now' },
-      { label: 'Finish: contact', vehicle: 'tucson-2021' },
+      { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra' },
+      { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now' },
+      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021' },
     ],
   },
 ]
+
+/** All journey segments in travel order, with their country. */
+export const checkpoints = journey.flatMap((leg) => leg.segments.map((segment) => ({ ...segment, country: leg.country })))
+
+export const jobById = (id: string): Job | undefined => experience.find((j) => j.id === id)
 
 export const projects: { name: string; description: string; url?: string }[] = []
 
