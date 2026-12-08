@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { chatStore, closeChat } from '../chat/store.ts'
 import { contact, experience, profile } from '../content.ts'
+import { SiteFooter } from '../components/SiteFooter.tsx'
 import { axeViolations } from '../test/axe.ts'
 import Cv from './Cv.tsx'
 
@@ -73,6 +74,34 @@ describe('CV page', () => {
     act(() => report([{ isIntersecting: true, boundingClientRect: { top: 100 } as DOMRect }]))
     expect(screen.getAllByRole('button', { name: 'Print / Save as PDF' })).toHaveLength(1)
     vi.unstubAllGlobals()
+  })
+
+  it('opens the print dialog once for /cv?print=1 (the footer\'s "Save the CV as PDF")', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    render(
+      <MemoryRouter initialEntries={['/cv?print=1']}>
+        <Cv />
+      </MemoryRouter>,
+    )
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(1))
+    renderCv()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(print).toHaveBeenCalledTimes(1)
+    print.mockRestore()
+  })
+
+  it('prints again when the footer button is used on the CV page itself', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    render(
+      <MemoryRouter initialEntries={['/cv?print=1']}>
+        <Cv />
+        <SiteFooter />
+      </MemoryRouter>,
+    )
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(1))
+    await userEvent.click(screen.getByRole('link', { name: 'Save the CV as PDF' }))
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(2))
+    print.mockRestore()
   })
 
   it('marks the current role as Present', () => {

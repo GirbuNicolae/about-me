@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { openChat } from '../chat/store.ts'
 import { ContactLinks } from '../components/ContactLinks.tsx'
 import { JobEntry } from '../components/JobEntry.tsx'
@@ -26,6 +27,22 @@ export default function Cv() {
   usePageTitle('CV')
   const header = useRef<HTMLElement>(null)
   const pastHeader = useScrolledPast(header)
+
+  // /cv?print=1 ("Save the CV as PDF" in the footer): open the print dialog once, when the fonts are in, and drop the
+  // parameter so a reload doesn't open it again.
+  const [params, setParams] = useSearchParams()
+  const printRequested = params.get('print') === '1'
+  const printed = useRef(false)
+  useEffect(() => {
+    if (!printRequested) {
+      printed.current = false // ready for the next request (the footer button on this page)
+      return
+    }
+    if (printed.current) return
+    printed.current = true
+    setParams({}, { replace: true })
+    void (document.fonts?.ready ?? Promise.resolve()).then(() => window.print())
+  }, [printRequested, setParams])
   return (
     <article className="cv" aria-labelledby="cv-name">
       <div className="cv-actions">

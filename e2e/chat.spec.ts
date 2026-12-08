@@ -12,7 +12,7 @@ function collectErrors(page: Page) {
 }
 
 async function openFromHeader(page: Page) {
-  await page.getByRole('button', { name: 'Ask me' }).click()
+  await page.getByRole('banner').getByRole('button', { name: 'Ask me' }).click()
   const dialog = page.getByRole('dialog', { name: title })
   await expect(dialog.getByLabel('Your question')).toBeFocused()
   return dialog
@@ -25,7 +25,7 @@ test.describe('the chat (preview answers)', () => {
     const errors = collectErrors(page)
     await page.goto('cv')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const ask = page.getByRole('button', { name: 'Ask me' })
+    const ask = page.getByRole('banner').getByRole('button', { name: 'Ask me' })
     for (let i = 0; i < 12 && !(await ask.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
     await expect(ask).toBeFocused()
     await page.keyboard.press('Enter')

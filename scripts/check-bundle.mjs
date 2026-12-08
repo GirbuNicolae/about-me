@@ -12,6 +12,7 @@ const PLAYABLE_3D_BUDGET_KB = 1500 // 2. gzip, every lazy JS chunk
 const FULL_3D_BUDGET_KB = 2500 // 3. lazy JS (gzip) + car models (raw: GitHub Pages may not compress .glb)
 const MODELS_BUDGET_KB = 1000 // raw, all detailed car .glb files together
 const CHAT_BUDGET_KB = 100 // gzip, the chat's lazy chunks (named Chat*)
+const FONTS_BUDGET_KB = 100 // raw, the heading fonts (woff2, already compressed)
 
 const dist = 'dist'
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -37,6 +38,13 @@ const full3d = lazyKb + modelsKb
 console.log(`Playable 3D: ${lazyKb.toFixed(1)} KB / ${PLAYABLE_3D_BUDGET_KB} KB gzip`)
 console.log(`Full 3D: ${full3d.toFixed(1)} KB / ${FULL_3D_BUDGET_KB} KB (+ detailed models ${modelsKb.toFixed(1)} KB raw, loaded later)`)
 console.log(`Chat: ${chatKb.toFixed(1)} KB / ${CHAT_BUDGET_KB} KB gzip (loaded when the chat first opens)`)
+const fonts = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.woff2'))
+const fontsKb = fonts.reduce((kb, f) => kb + readFileSync(join(dist, 'assets', f)).length / 1024, 0)
+console.log(`Heading fonts: ${fonts.length} woff2, ${fontsKb.toFixed(1)} KB / ${FONTS_BUDGET_KB} KB`)
+if (fontsKb > FONTS_BUDGET_KB) {
+  console.error('The heading fonts are too big. Keep to latin woff2, two weights.')
+  process.exit(1)
+}
 if (chatKb === 0) {
   console.error('No Chat* chunk found: the chat must stay lazy (React.lazy in ChatDialog.tsx).')
   process.exit(1)
