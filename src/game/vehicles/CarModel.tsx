@@ -1,14 +1,67 @@
+import { useGLTF } from '@react-three/drei'
+import { Component, type ReactNode, Suspense, useMemo } from 'react'
+import type { Mesh } from 'three'
 import { vehicles } from '../../content.ts'
 import { type CarId, carShapes } from './shapes.ts'
 
 const GLASS = '#1f2937'
 const TYRE = '#111111'
 
+/** The car's .glb, made by `npm run models` (scripts/build-car-models.ts). */
+const carModelUrl = (id: CarId) => `${import.meta.env.BASE_URL}models/${id}.glb`
+
+/** Shows the primitive car if a .glb fails to load, instead of breaking the world. */
+class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  componentDidCatch(error: unknown) {
+    console.warn('Car model failed to load, using the simple one.', error)
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children
+  }
+}
+
+function GltfCar({ id }: { id: CarId }) {
+  // No Draco: the models are small, and this avoids fetching a decoder from a CDN.
+  const { scene } = useGLTF(carModelUrl(id), false)
+  const object = useMemo(() => {
+    const copy = scene.clone(true)
+    copy.traverse((o) => {
+      if ((o as Mesh).isMesh) o.castShadow = true
+    })
+    return copy
+  }, [scene])
+  return <primitive object={object} />
+}
+
 /**
- * A low-poly car built from boxes and cylinders, standing on y = 0, facing +z.
- * No text on or above it, and never a manufacturer logo.
+ * A low-poly car standing on y = 0, facing +z: the generated .glb model, with the box-and-cylinder version
+ * shown while it loads (or if it can't). No text on or above it, and never a manufacturer logo.
  */
 export function CarModel({ id }: { id: CarId }) {
+  const fallback = <PrimitiveCar id={id} />
+  return (
+    <group>
+      <ModelBoundary key={id} fallback={fallback}>
+        <Suspense fallback={fallback}>
+          <GltfCar id={id} />
+        </Suspense>
+      </ModelBoundary>
+    </group>
+  )
+}
+
+/** Fetch every car up front (the 3D chunk is already lazy), so a car swap shows the model at once. */
+for (const id of Object.keys(carShapes) as CarId[]) useGLTF.preload(carModelUrl(id), false)
+
+/** The same car built from boxes and cylinders: no download needed. */
+function PrimitiveCar({ id }: { id: CarId }) {
   const shape = carShapes[id]
   const vehicle = vehicles[id]
   const { length, width, bodyHeight, clearance, wheelRadius, cabin } = shape
