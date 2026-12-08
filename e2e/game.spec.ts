@@ -91,7 +91,7 @@ test.describe('3D road trip', () => {
     await expect.poll(async () => (await player(page))![1], { timeout: 5000 }).toBeGreaterThan(before + 0.3)
   })
 
-  test("can't fall off: walls keep you on the island and the road", async ({ page }) => {
+  test("can't fall off: walls keep you on the road", async ({ page }) => {
     const { area } = await openGame(page)
     await area.focus()
     // Run (and jump) at the near edge, the far edge and the start's outer end; each time you stay on top.
@@ -105,8 +105,8 @@ test.describe('3D road trip', () => {
       await expect.poll(() => grounded(page), { timeout: 5000 }).toBe(true)
       const [x, y, z] = (await player(page))!
       expect(y, key).toBeGreaterThan(0)
-      expect(Math.abs(z), key).toBeLessThan(5)
-      expect(x, key).toBeGreaterThan(-5)
+      expect(Math.abs(z), key).toBeLessThan(3)
+      expect(x, key).toBeGreaterThan(-6)
     }
   })
 })

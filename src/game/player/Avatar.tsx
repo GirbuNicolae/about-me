@@ -11,7 +11,8 @@ const SWAP_TIME = 0.45
 
 /**
  * What the player looks like: the walking figure, or the current car. Positioned around the physics capsule's
- * centre, so `feetY` is where the ground is. A change of vehicle plays a short pop-and-spin (not with reduced motion).
+ * centre, so `feetY` is where the ground is. A change of vehicle plays a short pop, without turning (none with
+ * reduced motion).
  */
 export function Avatar({ vehicle, feetY, radius }: { vehicle: VehicleId; feetY: number; radius: number }) {
   const group = useRef<Group>(null)
@@ -36,10 +37,8 @@ export function Avatar({ vehicle, feetY, radius }: { vehicle: VehicleId; feetY: 
     const t = (clock.current - started) / SWAP_TIME
     const s = Math.max(0.05, swapScale(Math.min(t, 1)))
     g.scale.setScalar(s)
-    g.rotation.y = (1 - Math.min(t, 1)) * Math.PI * 2
     if (t >= 1) {
       g.scale.setScalar(1)
-      g.rotation.y = 0
       swapStartedAt.current = null
     }
   })
