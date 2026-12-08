@@ -21,12 +21,13 @@ is the contract that backend must follow, so it plugs straight in. The frontend 
     { "id": "…", "role": "assistant", "parts": [{ "type": "text", "text": "React, TypeScript and GraphQL…" }] },
     { "id": "…", "role": "user", "parts": [{ "type": "text", "text": "Has he led teams?" }] }
   ],
-  "trigger": "submit-message",
-  "messageId": null
+  "trigger": "submit-message"
 }
 ```
 
 - `messages` is the whole conversation so far (`UIMessage[]`), newest last. Only `text` parts are sent today.
+- `trigger` is `submit-message` for a new question (or `regenerate-message`). `messageId` is optional: it is left out
+  for a new question and only set when regenerating an answer.
 - The site sends no cookies or credentials, and no personal data beyond what the visitor types.
 
 ## Response

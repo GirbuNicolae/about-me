@@ -57,22 +57,32 @@ export class MockChatTransport implements ChatTransport<UIMessage> {
     const answer = answerFor(last ? messageText(last) : '')
     const delay = this.delay
     const textId = nextId('text')
+    // Set when the reader cancels the stream: then nothing more may be enqueued.
+    let cancelled = false
     return new ReadableStream<UIMessageChunk>({
       async start(controller) {
-        controller.enqueue({ type: 'start', messageId: nextId('answer') })
-        controller.enqueue({ type: 'text-start', id: textId })
+        const send = (chunk: UIMessageChunk) => {
+          if (!cancelled) controller.enqueue(chunk)
+        }
+        send({ type: 'start', messageId: nextId('answer') })
+        send({ type: 'text-start', id: textId })
         for (const piece of answer.match(/\S+\s*/g) ?? []) {
           await sleep(delay, abortSignal)
+          if (cancelled) return
           if (abortSignal?.aborted) {
-            controller.enqueue({ type: 'abort' })
+            send({ type: 'abort' })
             controller.close()
             return
           }
-          controller.enqueue({ type: 'text-delta', id: textId, delta: piece })
+          send({ type: 'text-delta', id: textId, delta: piece })
         }
-        controller.enqueue({ type: 'text-end', id: textId })
-        controller.enqueue({ type: 'finish', finishReason: 'stop' })
+        if (cancelled) return
+        send({ type: 'text-end', id: textId })
+        send({ type: 'finish', finishReason: 'stop' })
         controller.close()
+      },
+      cancel() {
+        cancelled = true
       },
     })
   }

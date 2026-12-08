@@ -62,6 +62,15 @@ describe('MockChatTransport', () => {
     expect(textOf(chunks).length).toBeLessThan(answerFor('Has he led teams?').length)
   })
 
+  it('stops quietly when the reader cancels the stream', async () => {
+    const stream = await send(new MockChatTransport(1), 'Has he led teams?')
+    const reader = stream.getReader()
+    await reader.read()
+    await reader.cancel()
+    // Give the stream time to reach its next word: it must not enqueue (which would throw) after the cancel.
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  })
+
   it('has nothing to resume', async () => {
     expect(await new MockChatTransport().reconnectToStream()).toBeNull()
   })
