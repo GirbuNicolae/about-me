@@ -2,12 +2,14 @@ import { useKeyboardControls } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, type RapierRigidBody, RigidBody, useRapier } from '@react-three/rapier'
 import { useEffect, useRef } from 'react'
+import { useStore } from 'zustand'
 import type { Group } from 'three'
-import { vehicles } from '../../content.ts'
 import { type ControlName, moveVector } from '../controls.ts'
-import { arrivalPoint, checkpointAt, type Level, respawnPoint, type Vec3 } from '../levels/layout.ts'
+import { driveVelocity, TURN_RATE, turnToward } from '../driving.ts'
+import { arrivalPoint, checkpointAt, type Level, respawnPoint, type Vec3, vehicleAt } from '../levels/layout.ts'
 import { FALL_LIMIT, JUMP_SPEED, WALK_SPEED } from '../physics.ts'
 import { gameStore } from '../store.ts'
+import { Avatar } from './Avatar.tsx'
 
 const HALF_HEIGHT = 0.45
 const RADIUS = 0.4
@@ -26,6 +28,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
   /** The last fast-travel request handled. */
   const travelSeq = useRef(0)
   const [subscribe, getKeys] = useKeyboardControls<ControlName>()
+  const vehicle = useStore(gameStore, (s) => s.vehicle)
   const { world, rapier } = useRapier()
   /** One ground ray, reused every frame (no per-frame allocation). */
   const groundRay = useRef<InstanceType<typeof rapier.Ray> | null>(null)
@@ -60,19 +63,31 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     // While a checkpoint panel is open the player stands still (and a jump pressed meanwhile is dropped).
     const paused = state.openSegment !== null
     const dir = paused ? { x: 0, z: 0 } : moveVector(keys)
+    const driving = state.vehicle !== 'walk'
     let vy = v.y
-    // Jump once per press, only from the ground; a press up to JUMP_BUFFER before landing still counts.
+    // Jump once per press, only from the ground and on foot; a press up to JUMP_BUFFER before landing counts.
     const requested = jumpRequestedAt.current
-    if (paused || (requested !== null && clock.current - requested > JUMP_BUFFER)) jumpRequestedAt.current = null
+    if (paused || driving || (requested !== null && clock.current - requested > JUMP_BUFFER)) {
+      jumpRequestedAt.current = null
+    }
     if (jumpRequestedAt.current !== null && grounded) {
       vy = JUMP_SPEED
       jumpRequestedAt.current = null
     }
-    rb.setLinvel({ x: dir.x * WALK_SPEED, y: vy, z: dir.z * WALK_SPEED }, true)
+    // On foot you move at once; a car speeds up, brakes and turns smoothly.
+    const ground = paused
+      ? { x: 0, z: 0 }
+      : driving
+        ? driveVelocity({ x: v.x, z: v.z }, dir, dt)
+        : { x: dir.x * WALK_SPEED, z: dir.z * WALK_SPEED }
+    rb.setLinvel({ x: ground.x, y: vy, z: ground.z }, true)
 
     // Face the direction of travel.
-    if (figure.current && (dir.x !== 0 || dir.z !== 0)) {
-      figure.current.rotation.y = Math.atan2(dir.x, dir.z)
+    const f = figure.current
+    if (f && driving && Math.hypot(ground.x, ground.z) > 0.5) {
+      f.rotation.y = turnToward(f.rotation.y, Math.atan2(ground.x, ground.z), TURN_RATE, dt)
+    } else if (f && !driving && (dir.x !== 0 || dir.z !== 0)) {
+      f.rotation.y = Math.atan2(dir.x, dir.z)
     }
 
     let position: Vec3 = [p.x, p.y, p.z]
@@ -91,11 +106,16 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     }
 
     const nearby = checkpointAt(level, position)
-    gameStore.setState({ player: position, grounded, ...(nearby !== state.nearby && { nearby }) })
+    const ride = vehicleAt(level, position[0])
+    gameStore.setState({
+      player: position,
+      grounded,
+      ...(nearby !== state.nearby && { nearby }),
+      ...(ride !== state.vehicle && { vehicle: ride }),
+    })
     onMove?.(position)
   })
 
-  const colour = vehicles.walk.colourHex
   return (
     <RigidBody
       ref={body}
@@ -108,21 +128,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     >
       <CapsuleCollider args={[HALF_HEIGHT, RADIUS]} />
       <group ref={figure}>
-        {/* Body */}
-        <mesh castShadow position={[0, -0.05, 0]}>
-          <capsuleGeometry args={[RADIUS * 0.85, HALF_HEIGHT * 1.6, 4, 8]} />
-          <meshStandardMaterial color={colour} flatShading />
-        </mesh>
-        {/* Head */}
-        <mesh castShadow position={[0, 0.75, 0]}>
-          <icosahedronGeometry args={[0.3, 1]} />
-          <meshStandardMaterial color="#f2c9a0" flatShading />
-        </mesh>
-        {/* Nose: shows which way the figure faces */}
-        <mesh position={[0, 0.75, 0.3]}>
-          <boxGeometry args={[0.08, 0.08, 0.12]} />
-          <meshStandardMaterial color="#c98b62" />
-        </mesh>
+        <Avatar vehicle={vehicle} feetY={-(HALF_HEIGHT + RADIUS)} radius={RADIUS} />
       </group>
     </RigidBody>
   )

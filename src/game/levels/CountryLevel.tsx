@@ -2,7 +2,8 @@ import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
 import { Text } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Suspense } from 'react'
-import type { Level, Platform } from './layout.ts'
+import { vehicles } from '../../content.ts'
+import { type GaragePad, type Level, PAD, type Platform } from './layout.ts'
 
 export interface LevelTheme {
   grass: string
@@ -74,6 +75,65 @@ function Step({ platform, colour }: { platform: Platform; colour: string }) {
   )
 }
 
+function Road({ platform }: { platform: Platform }) {
+  const [l, h, w] = platform.size
+  const dashes = Math.floor(l / 2)
+  return (
+    <group position={platform.position}>
+      <mesh receiveShadow castShadow>
+        <boxGeometry args={[l, h, w]} />
+        <meshStandardMaterial color="#3f4652" flatShading />
+      </mesh>
+      {/* Centre line */}
+      {Array.from({ length: dashes }, (_, i) => (
+        <mesh key={i} position={[-l / 2 + 1 + i * 2, h / 2 + 0.01, 0]}>
+          <boxGeometry args={[1, 0.02, 0.15]} />
+          <meshStandardMaterial color="#f8fafc" />
+        </mesh>
+      ))}
+      {/* Kerbs */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[0, h / 2 + 0.06, side * (w / 2 - 0.1)]}>
+          <boxGeometry args={[l, 0.12, 0.2]} />
+          <meshStandardMaterial color="#e5e7eb" />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+/** A garage pad where the ride changes: a flat bay striped in the new car's colour, with "GARAGE" painted on. */
+function Pad({ pad }: { pad: GaragePad }) {
+  const colour = vehicles[pad.vehicle].colourHex
+  return (
+    <group position={[pad.x, 0.02, 0]}>
+      <mesh receiveShadow>
+        <boxGeometry args={[PAD.size, 0.04, PAD.size]} />
+        <meshStandardMaterial color="#1f2937" />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (PAD.size / 2 - 0.1), 0.03, 0]}>
+          <boxGeometry args={[0.2, 0.04, PAD.size]} />
+          <meshStandardMaterial color={colour} />
+        </mesh>
+      ))}
+      <Suspense fallback={null}>
+        <Text
+          font={interBold}
+          position={[0, 0.05, PAD.size / 2 - 0.45]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          fontSize={0.42}
+          anchorX="center"
+          anchorY="middle"
+          color="#facc15"
+        >
+          GARAGE
+        </Text>
+      </Suspense>
+    </group>
+  )
+}
+
 /** Renders a generated level as fixed physics bodies with simple low-poly meshes. */
 export function CountryLevel({ level, theme }: { level: Level; theme: LevelTheme }) {
   return (
@@ -88,10 +148,15 @@ export function CountryLevel({ level, theme }: { level: Level; theme: LevelTheme
           />
           {platform.kind === 'island' ? (
             <Island platform={platform} accent={theme.accents[level.islands.indexOf(platform) % theme.accents.length]} grass={theme.grass} rock={theme.rock} />
+          ) : platform.kind === 'road' ? (
+            <Road platform={platform} />
           ) : (
             <Step platform={platform} colour={theme.step} />
           )}
         </RigidBody>
+      ))}
+      {level.pads.map((pad) => (
+        <Pad key={pad.segmentId} pad={pad} />
       ))}
     </>
   )

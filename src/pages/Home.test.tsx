@@ -191,6 +191,16 @@ describe('Home (the 3D road trip)', () => {
     expect(area).toHaveFocus()
   })
 
+  it('shows the current ride as text, updated when it changes', async () => {
+    renderHome()
+    // (Wait for the world, so the "Loading" status is gone.)
+    await within(gameArea()).findByTestId('world')
+    expect(screen.getByRole('status')).toHaveTextContent('Ride: On foot')
+    act(() => gameStore.setState({ vehicle: 'polo-2010' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Ride: VW Polo 2010')
+    expect(screen.getByText('New ride: VW Polo 2010')).toBeInTheDocument()
+  })
+
   it('lists the controls as text', () => {
     renderHome()
     const controls = screen.getByRole('region', { name: 'Controls' })

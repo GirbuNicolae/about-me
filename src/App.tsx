@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { RouteFocus } from './components/RouteFocus.tsx'
 import { SiteFooter } from './components/SiteFooter.tsx'
 import { SiteHeader } from './components/SiteHeader.tsx'
@@ -8,10 +8,12 @@ import NotFound from './pages/NotFound.tsx'
 import Timeline from './pages/Timeline.tsx'
 
 export default function App() {
+  // Home is the full-window game: no page margins, and the header floats over the game.
+  const home = useLocation().pathname === '/'
   return (
     <>
-      <SiteHeader />
-      <main id="main" tabIndex={-1}>
+      <SiteHeader overlay={home} />
+      <main id="main" tabIndex={-1} className={home ? 'main-full' : undefined}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/timeline" element={<Timeline />} />

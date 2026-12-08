@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
 import { FastTravel } from '../components/FastTravel.tsx'
 import { FullscreenButton } from '../components/FullscreenButton.tsx'
 import { Panel } from '../components/Panel.tsx'
+import { RideStatus, RideToast } from '../components/RideStatus.tsx'
 import { gameKeys } from '../game/controls.ts'
 import { playableSegments } from '../game/levels/built.ts'
 import { closeCheckpoint, gameStore, openCheckpoint, travelTo } from '../game/store.ts'
@@ -63,6 +64,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
   const [shell, setShell] = useState<HTMLDivElement | null>(null)
   const nearby = useStore(gameStore, (s) => s.nearby)
   const openId = useStore(gameStore, (s) => s.openSegment)
+  const vehicle = useStore(gameStore, (s) => s.vehicle)
   const nearbySegment = playableSegments.find((s) => s.id === nearby)
   const openSegment = playableSegments.find((s) => s.id === openId)
 
@@ -88,12 +90,9 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
   return (
     // On failure the fallback replaces the whole game, so it is never read as part of the "application".
     <ErrorBoundary fallback={<Fallback reason="error" focus />}>
-      {/* The shell is what goes full screen: toolbar + game area (dialogs show on top of it). */}
+      {/* The shell fills the window: the game area with the toolbar along the bottom. The Full screen button
+          puts it in the browser's full-screen mode too (dialogs show on top of it). */}
       <div ref={setShell} className="play-shell">
-        <div className="play-toolbar">
-          <FastTravel segments={playableSegments} current={nearby} onTravel={travelTo} afterTravel={() => area} />
-          <FullscreenButton target={shell} />
-        </div>
         {/* The prompt is an overlay *outside* the game area: keys pressed on its button never reach the game. */}
         <div className="play-viewport">
           {/* role="application": a focusable game area. Screen readers pass keys straight to the game while it
@@ -119,6 +118,7 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
               {area && <World keyTarget={area} />}
             </Suspense>
           </div>
+          <RideToast vehicle={vehicle} />
           <div className="play-prompt">
             {/* Always rendered, so screen readers announce each new checkpoint. */}
             <p aria-live="polite" className={nearbySegment ? undefined : 'visually-hidden'}>
@@ -144,6 +144,11 @@ function Game({ area, setArea }: { area: HTMLDivElement | null; setArea: (el: HT
             )}
           </div>
         </div>
+        <div className="play-toolbar">
+          <RideStatus vehicle={vehicle} />
+          <FastTravel segments={playableSegments} current={nearby} onTravel={travelTo} afterTravel={() => area} />
+          <FullscreenButton target={shell} />
+        </div>
       </div>
       <Panel open={openSegment !== undefined} title={openSegment?.label ?? ''} onClose={closeCheckpoint}>
         {openSegment && <CheckpointDetails segment={openSegment} />}
@@ -160,6 +165,7 @@ export default function Home() {
   const [playAnyway, setPlayAnyway] = useState(false)
 
   let stage
+  let game = false
   if (!support.ok) {
     stage = <Fallback reason={support.reason} />
   } else if (reducedMotion && !playAnyway) {
@@ -177,10 +183,12 @@ export default function Home() {
     )
   } else {
     stage = <Stage />
+    game = true
   }
 
   return (
-    <div className="play">
+    // With the game, it fills the whole window and the intro floats over it (see play.css).
+    <div className={game ? 'play play-full' : 'play'}>
       <div className="play-intro">
         <img
           className="play-photo"
@@ -211,8 +219,9 @@ export default function Home() {
             <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>: step towards or away from the camera
           </li>
           <li>
-            <kbd>Space</kbd>: jump
+            <kbd>Space</kbd>: jump (on foot; cars stay on the road)
           </li>
+          <li>Cross a garage pad to change ride; in a car the same keys drive and steer</li>
           <li>
             <kbd>E</kbd> or <kbd>Enter</kbd> on an island: open that stop (or use the Open button)
           </li>

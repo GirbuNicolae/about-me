@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 type Vec3 = [number, number, number]
 const player = (page: Page) => page.evaluate(() => window.__aboutMeGame?.player() as Vec3 | undefined)
 const grounded = (page: Page) => page.evaluate(() => window.__aboutMeGame?.grounded() ?? false)
+const vehicle = (page: Page) => page.evaluate(() => window.__aboutMeGame?.vehicle() ?? null)
 const nearby = (page: Page) => page.evaluate(() => window.__aboutMeGame?.nearby() ?? null)
 
 async function openGame(page: Page) {
@@ -140,6 +141,50 @@ test.describe('checkpoints', () => {
     await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className)).toBe('play-shell')
     await page.getByRole('button', { name: 'Exit full screen' }).click()
     await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull()
+  })
+})
+
+test.describe('vehicles', () => {
+  test.describe.configure({ mode: 'serial' })
+  test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
+
+  test('gets the Polo at its garage and drives the road to planeo, where the Jetta waits', async ({ page }) => {
+    const { area, errors } = await openGame(page)
+    const status = page.getByRole('status').filter({ hasText: 'Ride:' })
+    await expect(status).toHaveText('Ride: On foot')
+
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => vehicle(page)).toBe('polo-2010')
+    await expect(status).toContainText('VW Polo 2010')
+    await expect(page.getByText('New ride: VW Polo 2010')).toBeVisible()
+
+    // Drive right along the road until the next island.
+    await page.keyboard.down('ArrowRight')
+    await expect.poll(() => nearby(page), { timeout: 8000 }).toBe('planeo')
+    await page.keyboard.up('ArrowRight')
+    await expect.poll(() => vehicle(page)).toBe('jetta-hybrid-2013')
+    await expect(status).toContainText('VW Jetta Hybrid 2013')
+    // Cars don't jump.
+    await expect.poll(() => grounded(page)).toBe(true)
+    const y = (await player(page))![1]
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(400)
+    expect((await player(page))![1]).toBeCloseTo(y, 1)
+    expect(errors).toEqual([])
+  })
+
+  test('walks back over the garage pad and is on foot again', async ({ page }) => {
+    const { area } = await openGame(page)
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => vehicle(page)).toBe('polo-2010')
+    await page.keyboard.down('ArrowLeft')
+    await expect.poll(() => vehicle(page), { timeout: 5000 }).toBe('walk')
+    await page.keyboard.up('ArrowLeft')
+    await expect(page.getByText('Back on foot')).toBeVisible()
   })
 })
 

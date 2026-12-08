@@ -77,6 +77,19 @@ body {
 #root { display: contents; }
 main { flex: 1; width: 100%; }
 main:focus { outline: none; }
+main.main-full { max-width: none; padding: 0; }
+header.site-header-overlay {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  max-width: none;
+  background: rgb(248 250 252 / 0.88);
+}
+@media (prefers-color-scheme: dark) {
+  header.site-header-overlay { background: rgb(15 23 42 / 0.88); }
+}
 main h1:focus { outline: none; }
 main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
 

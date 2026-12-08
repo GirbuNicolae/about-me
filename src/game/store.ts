@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla'
+import type { VehicleId } from '../content.ts'
 import type { Vec3 } from './levels/layout.ts'
 
 export interface GameState {
@@ -9,6 +10,8 @@ export interface GameState {
   nearby: string | null
   /** The checkpoint whose panel is open. While set, the player doesn't move. */
   openSegment: string | null
+  /** The current ride ('walk' = on foot). */
+  vehicle: VehicleId
   /** A pending fast-travel request; `seq` changes on every request, so travelling to the same place twice works. */
   travel: { segmentId: string; seq: number } | null
 }
@@ -19,6 +22,7 @@ const initialState: GameState = {
   respawns: 0,
   nearby: null,
   openSegment: null,
+  vehicle: 'walk',
   travel: null,
 }
 
@@ -40,6 +44,7 @@ declare global {
       grounded: () => boolean
       respawns: () => number
       nearby: () => string | null
+      vehicle: () => VehicleId
     }
   }
 }
@@ -50,5 +55,6 @@ if (typeof window !== 'undefined') {
     grounded: () => gameStore.getState().grounded,
     respawns: () => gameStore.getState().respawns,
     nearby: () => gameStore.getState().nearby,
+    vehicle: () => gameStore.getState().vehicle,
   }
 }

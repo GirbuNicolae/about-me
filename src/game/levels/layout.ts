@@ -1,11 +1,11 @@
-import type { Leg } from '../../content.ts'
+import type { Leg, VehicleId } from '../../content.ts'
 import { JUMP_DISTANCE, JUMP_HEIGHT } from '../physics.ts'
 
 export type Vec3 = [number, number, number]
 
 export interface Platform {
   id: string
-  kind: 'island' | 'step'
+  kind: 'island' | 'step' | 'road'
   /** Centre of the box. */
   position: Vec3
   /** Full width (x), height (y), depth (z). */
@@ -14,11 +14,23 @@ export interface Platform {
   segmentId?: string
   /** Its name, shown on the island's sign. */
   label?: string
+  /** Islands: the ride for this stop of the journey. */
+  vehicle?: VehicleId
+}
+
+/** Where the ride changes: a garage pad on the island, swapping `previous` for `vehicle` as you cross it. */
+export interface GaragePad {
+  segmentId: string
+  /** x of the pad's centre (it spans the island's depth). */
+  x: number
+  vehicle: VehicleId
+  previous: VehicleId
 }
 
 export interface Level {
   platforms: Platform[]
   islands: Platform[]
+  pads: GaragePad[]
   spawn: Vec3
   /** x of the far edge of the last island. */
   endX: number
@@ -30,6 +42,10 @@ export const STEP = { width: 3, depth: 4, thickness: 0.6 }
 export const ISLAND_SPACING = 18
 /** Every other crossing has a raised stepping stone, so there is some actual platforming. */
 export const STEP_RISE = 0.8
+export const ROAD = { width: 5, thickness: 0.4, overlap: 0.3 }
+export const PAD = { size: 3 }
+/** The garage pad sits this far before the island's centre, so arriving at the centre (fast travel) is past it. */
+export const PAD_OFFSET = 2.5
 
 /** Top surface y of a platform. */
 export const topOf = (p: Platform) => p.position[1] + p.size[1] / 2
@@ -41,6 +57,7 @@ export const topOf = (p: Platform) => p.position[1] + p.size[1] / 2
 export function buildLevel(leg: Leg, startX = 0): Level {
   const platforms: Platform[] = []
   const islands: Platform[] = []
+  const pads: GaragePad[] = []
 
   leg.segments.forEach((segment, i) => {
     const x = startX + i * ISLAND_SPACING
@@ -51,11 +68,25 @@ export function buildLevel(leg: Leg, startX = 0): Level {
       size: [ISLAND.width, ISLAND.thickness, ISLAND.depth],
       segmentId: segment.id,
       label: segment.label,
+      vehicle: segment.vehicle,
     }
     islands.push(island)
     platforms.push(island)
 
-    if (i < leg.segments.length - 1) {
+    const previous = leg.segments[i - 1]?.vehicle
+    if (previous && previous !== segment.vehicle) {
+      pads.push({ segmentId: segment.id, x: x - PAD_OFFSET, vehicle: segment.vehicle, previous })
+    }
+
+    if (i < leg.segments.length - 1 && segment.vehicle !== 'walk') {
+      // Leaving in a car: a flat road to the next island (cars don't jump).
+      platforms.push({
+        id: `road-${segment.id}`,
+        kind: 'road',
+        position: [x + ISLAND_SPACING / 2, -ROAD.thickness / 2, 0],
+        size: [ISLAND_SPACING - ISLAND.width + 2 * ROAD.overlap, ROAD.thickness, ROAD.width],
+      })
+    } else if (i < leg.segments.length - 1) {
       const rise = i % 2 === 0 ? STEP_RISE : 0
       platforms.push({
         id: `step-${segment.id}`,
@@ -71,6 +102,7 @@ export function buildLevel(leg: Leg, startX = 0): Level {
   return {
     platforms,
     islands,
+    pads,
     spawn: [first.position[0] - ISLAND.width / 4, 1.5, 0],
     endX: last.position[0] + ISLAND.width / 2,
   }
@@ -119,4 +151,16 @@ export function checkpointAt(level: Level, [x, y, z]: Vec3): string | null {
     }
   }
   return null
+}
+
+/**
+ * The ride at road position x: the vehicle of the last island reached, except before that island's garage pad,
+ * where it is still the previous one. Fast travel and respawns land past the pad.
+ */
+export function vehicleAt(level: Level, x: number): VehicleId {
+  const reached = level.islands.filter((i) => i.position[0] - ISLAND.width / 2 <= x)
+  const island = reached[reached.length - 1] ?? level.islands[0]
+  const pad = level.pads.find((p) => p.segmentId === island.segmentId)
+  if (pad && x < pad.x) return pad.previous
+  return island.vehicle ?? 'walk'
 }
