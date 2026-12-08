@@ -1,18 +1,18 @@
-import { Link } from 'react-router'
-import { EmailReveal } from '../components/EmailReveal.tsx'
-import { certifications, contact, education, experience, languages, profile, skills } from '../content.ts'
-import { formatMonth, safeDuration } from '../lib/dates.ts'
+import { ContactLinks } from '../components/ContactLinks.tsx'
+import { JobEntry } from '../components/JobEntry.tsx'
+import { certifications, education, experience, languages, profile, skills } from '../content.ts'
+import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../cv.css'
 
 export default function Cv() {
+  usePageTitle('CV')
   return (
     <article className="cv" aria-labelledby="cv-name">
-      <nav className="cv-actions" aria-label="CV actions">
-        <Link to="/">← Back to home</Link>
+      <div className="cv-actions">
         <button type="button" className="button" onClick={() => window.print()}>
           Print / Save as PDF
         </button>
-      </nav>
+      </div>
 
       <header className="cv-header">
         <img
@@ -26,17 +26,7 @@ export default function Cv() {
           <h1 id="cv-name">{profile.name}</h1>
           <p className="cv-headline">{profile.headline}</p>
           <p>{profile.location}</p>
-          <ul className="cv-contact" aria-label="Contact" role="list">
-            <li>
-              <EmailReveal />
-            </li>
-            <li>
-              <a href={contact.linkedin}>LinkedIn</a>
-            </li>
-            <li>
-              <a href={contact.github}>GitHub</a>
-            </li>
-          </ul>
+          <ContactLinks className="cv-contact" />
         </div>
       </header>
 
@@ -50,20 +40,7 @@ export default function Cv() {
         <ol className="cv-jobs" role="list">
           {experience.map((job) => (
             <li key={job.id} className="cv-job">
-              <h3>
-                {job.role} <span className="cv-company">· {job.company}</span>
-              </h3>
-              <p className="cv-meta">
-                <time dateTime={job.start}>{formatMonth(job.start)}</time>
-                {' – '}
-                {job.end ? <time dateTime={job.end}>{formatMonth(job.end)}</time> : 'Present'}
-                {[safeDuration(job.start, job.end), job.location].filter(Boolean).map((part) => ` · ${part}`)}
-              </p>
-              <ul>
-                {job.highlights.map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
+              <JobEntry job={job} />
             </li>
           ))}
         </ol>

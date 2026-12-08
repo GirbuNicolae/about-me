@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chatFaq, contact, experience, journey, vehicles } from './content.ts'
+import { chatFaq, checkpoints, contact, experience, journey, vehicles } from './content.ts'
 
 const jobIds = new Set(experience.map((j) => j.id))
 
@@ -29,6 +29,16 @@ describe('content.ts', () => {
         if (seg.from) expect(seg.from).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/)
       }
     }
+  })
+
+  it('gives every checkpoint a unique id and the right kind', () => {
+    const ids = checkpoints.map((c) => c.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const c of checkpoints) {
+      expect(c.kind === 'job', c.id).toBe(Boolean(c.jobId))
+    }
+    expect(checkpoints[0].kind).toBe('about')
+    expect(checkpoints[checkpoints.length - 1].kind).toBe('contact')
   })
 
   it('travels Moldova → Romania → Belgium, with each job in its own country', () => {
