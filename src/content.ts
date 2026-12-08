@@ -64,6 +64,17 @@ export const profile = {
   photo: { src: 'photo.jpg', alt: 'Portrait of Nicolae Girbu', width: 800, height: 800 },
 }
 
+/** Colours of the walking figure in the game, taken from the profile photo (short dark hair, black T-shirt). */
+export const avatar = {
+  skin: '#eec0a0',
+  hair: '#3b2a20',
+  eyes: '#3d2b1f',
+  shirt: '#222629',
+  trousers: '#2f3d55',
+  shoes: '#f2f2ee',
+  teeth: '#ffffff',
+}
+
 export const experience: Job[] = [
   {
     id: 'impact-academies',

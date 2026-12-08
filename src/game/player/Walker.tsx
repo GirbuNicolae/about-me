@@ -17,10 +17,12 @@ const RADIUS = 0.4
 const GROUND_PROBE = HALF_HEIGHT + RADIUS + 0.12
 const JUMP_BUFFER = 0.15
 
-/** The player on foot: a physics capsule driven by the keyboard, with a simple low-poly figure. */
+/** The player on foot: a physics capsule driven by the keyboard, shown as a low-poly man (or the current car). */
 export function Walker({ level, onMove }: { level: Level; onMove?: (position: Vec3) => void }) {
   const body = useRef<RapierRigidBody>(null)
   const figure = useRef<Group>(null)
+  /** Horizontal speed actually moved (m/s), for the walk animation. */
+  const speed = useRef(0)
   /** Time (s) of the last jump key press not yet used. Latched on the key event, so a tap shorter
    * than one frame still counts, and briefly buffered so pressing just before landing works. */
   const jumpRequestedAt = useRef<number | null>(null)
@@ -51,6 +53,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     const keys = getKeys()
     const p = rb.translation()
     const v = rb.linvel()
+    speed.current = Math.hypot(v.x, v.z)
 
     // Grounded: a short ray straight down from the body centre hits something other than the player.
     groundRay.current ??= new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 })
@@ -128,7 +131,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     >
       <CapsuleCollider args={[HALF_HEIGHT, RADIUS]} />
       <group ref={figure}>
-        <Avatar vehicle={vehicle} feetY={-(HALF_HEIGHT + RADIUS)} radius={RADIUS} />
+        <Avatar vehicle={vehicle} feetY={-(HALF_HEIGHT + RADIUS)} speed={speed} />
       </group>
     </RigidBody>
   )
