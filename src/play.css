@@ -96,7 +96,7 @@ kbd {
   text-align: center;
 }
 
-/* Toolbar along the bottom of the game: current ride on the left, buttons on the right. */
+/* Toolbar along the bottom of the game: current country on the left, buttons on the right. */
 .play-toolbar {
   position: absolute;
   z-index: 2;
@@ -157,10 +157,10 @@ kbd {
 .fast-travel-stop[aria-current] { font-weight: 700; border-width: 2px; }
 .fast-travel-stop:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 
-/* Current ride (toolbar) and the "New ride" toast */
-.ride-status { margin-right: auto; font-size: 0.95rem; }
-.ride-status-label { font-weight: 700; }
-.ride-toast {
+/* Current country (toolbar) and the "Welcome to" toast */
+.country-status { margin-right: auto; font-size: 0.95rem; }
+.country-status-label { font-weight: 700; }
+.country-toast {
   position: absolute;
   z-index: 1;
   left: 50%;
@@ -178,9 +178,9 @@ kbd {
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ride-toast { animation: ride-toast-in 0.35s ease-out; }
+  .country-toast { animation: country-toast-in 0.35s ease-out; }
 }
-@keyframes ride-toast-in {
+@keyframes country-toast-in {
   from { opacity: 0; transform: translate(-50%, 1rem); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }

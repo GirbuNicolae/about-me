@@ -33,13 +33,15 @@ dates, location, highlights), education and skills. The same file is the knowled
   `@react-three/rapier` (physics: jumping, collisions, driving), `zustand` (game state shared with the React UI).
 - **Look:** a low-poly, toy-like diorama world with a third-person follow camera. Platforms float over the sky or sea,
   with soft lighting and stylised shadows.
-- **Gameplay:** the player walks and jumps across platforms. Each **employer is a checkpoint island** with its name in
-  3D text, and entering its zone opens that job's panel. A **garage pad** swaps the vehicle (short animation and a toast
-  such as "New ride: VW Jetta Hybrid 2013"). In a car, the player drives the road sections between islands.
+- **Gameplay:** the player walks (and can jump) along **one continuous road**; invisible walls along every edge mean
+  nobody can fall off. Each **employer is a checkpoint island** with its name in 3D text, and standing on it lets you
+  open that job's panel. The car changes **at the point of the journey where it happened** (no marker in the world): the
+  figure turns into the car with a short animation. Cars are **only shown as models on the road**: there is no text
+  about cars anywhere on the site (no labels, status, toasts, or car lines in the timeline, panels or CV).
 
 | Level | Segment | Vehicle |
 |---|---|---|
-| 1 · Moldova 🇲🇩 | Indrivo (first half) | on foot (platforming) |
+| 1 · Moldova 🇲🇩 | Indrivo (first half) | on foot |
 | | Indrivo (mid) | **VW Polo 2010 facelift, grey** |
 | | Planeo | **VW Jetta Hybrid 2013, grey** |
 | | Jivy Group | same Jetta |
@@ -64,7 +66,7 @@ dates, location, highlights), education and skills. The same file is the knowled
   - Device pixel ratio is capped at 1.5, and drei `PerformanceMonitor` lowers quality on slow devices.
   - The scene budget is under 1.5 MB.
   - Without WebGL, or with "Save-Data" on, the site falls back to the timeline view.
-- **Accessible mirror:** the canvas is `aria-hidden`. A real HTML **career timeline** (country → employer → car) and a
+- **Accessible mirror:** the canvas is `aria-hidden`. A real HTML **career timeline** (country → employer) and a
   section nav carry the same content, so nobody needs to play.
 
 ## AI chat ("Ask about Nicolae")
@@ -189,15 +191,26 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    Done with these decisions: **Home (`/`) is the game** (it loads straight away and takes keyboard focus; `/play` is gone),
    with a **Full screen** button. A panel opens with **E/Enter or an Open button** when you stand on an island (not
    automatically, so focus never jumps while you walk). Fast travel is a dialog. Island names are 3D text in a bundled
-   font (`@fontsource/inter`, OFL). Levels exist for the first `BUILT_LEGS` legs of `journey` (`src/game/levels/built.ts`).
+   font (`@fontsource/inter`, OFL). Levels were built leg by leg (`src/game/levels/built.ts`); since step 7 all of `journey` is.
    Home's Lighthouse performance is about 0.7 (the 3D world loads on arrival); a11y stays 1.0.
 6. **Vehicles:** the five primitive car models, garage-pad swap animation and toast, driving physics on the road sections.
    Done with these decisions: a crossing is a **road** when you leave the island in a car, otherwise stepping stones
    (so cars never need to jump). A **garage pad** sits on each island where `journey` changes the ride; crossing it
-   swaps the vehicle (both ways), with a pop animation (none with reduced motion), a visual toast and a "Ride:" status
+   swaps the vehicle (both ways; changed in step 7, see below), with a pop animation (none with reduced motion), a visual toast and a "Ride:" status
    (`<output>`, announced). Car shapes per body style live in `src/game/vehicles/shapes.ts`; each car floats its model
    name. **Home fills the whole window**: the header and intro float over the game and the toolbar runs along the bottom.
 7. **Romania & Belgium levels + border bridges:** level transitions and the finish island with Contact.
+   Done with these decisions: the **whole journey is one world** (`buildWorld` in `src/game/levels/layout.ts`), so
+   there is no loading between countries. Countries are joined by a long **border bridge** (a road, with kerbs) with a
+   "Welcome to …" gate and flag at its middle; crossing it updates the toolbar status ("Romania 🇷🇴") and shows a
+   "Welcome to …" toast. Each country's islands use its **flag colours** (`flagColours` in `content.ts`). The last island,
+   **Finish**, has chequered flags and opens Contact. The sun follows the player so shadows reach the whole road.
+   Also in step 7: **no falling and only road**. Stepping stones and respawning are gone; every crossing is a road, and
+   invisible walls (4 m, well above a jump) run along the kerbs and round the islands (`islandWalls`, tested headless
+   in `src/game/walls.test.ts`). **No garage pads**: the figure simply turns into the next car at the point of the
+   journey where that car starts (`vehicleChanges` in the layout). **No text about cars at all**: the "Ride:" status,
+   the "New ride" toast, the label floating over the car and the car lines in the timeline and panels are gone; the
+   car models on the road are all there is. The toolbar shows the country only.
 8. **Mobile & motion:** touch joystick, `prefers-reduced-motion`, PerformanceMonitor quality scaling, and the 3D budget check.
 9. **AI chat (frontend):** ChatDrawer, `transport.ts` with the mock FAQ stream, the in-game chat terminal, `docs/chat-api.md`, e2e test.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.

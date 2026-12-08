@@ -191,14 +191,17 @@ describe('Home (the 3D road trip)', () => {
     expect(area).toHaveFocus()
   })
 
-  it('shows the current ride as text, updated when it changes', async () => {
+  it('shows the current country as text, updated at each border', async () => {
     renderHome()
     // (Wait for the world, so the "Loading" status is gone.)
     await within(gameArea()).findByTestId('world')
-    expect(screen.getByRole('status')).toHaveTextContent('Ride: On foot')
+    expect(screen.getByRole('status')).toHaveTextContent('Moldova')
+    act(() => gameStore.setState({ country: 'Romania' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Romania')
+    expect(screen.getByText('Welcome to Romania')).toBeInTheDocument()
+    // The car itself is only shown in the world: no text about it here.
     act(() => gameStore.setState({ vehicle: 'polo-2010' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Ride: VW Polo 2010')
-    expect(screen.getByText('New ride: VW Polo 2010')).toBeInTheDocument()
+    expect(screen.queryByText(/Polo/)).not.toBeInTheDocument()
   })
 
   it('lists the controls as text', () => {

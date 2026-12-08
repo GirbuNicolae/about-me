@@ -6,12 +6,12 @@ import { prefersReducedMotion } from '../support.ts'
 import { CarModel } from '../vehicles/CarModel.tsx'
 import { swapScale } from './swap.ts'
 
-/** How long the garage-pad swap "pop" lasts (s). */
+/** How long the walker-to-car swap "pop" lasts (s). */
 const SWAP_TIME = 0.45
 
 /**
  * What the player looks like: the walking figure, or the current car. Positioned around the physics capsule's
- * centre, so `feetY` is where the ground is. A ride change plays a short pop-and-spin (not with reduced motion).
+ * centre, so `feetY` is where the ground is. A change of vehicle plays a short pop-and-spin (not with reduced motion).
  */
 export function Avatar({ vehicle, feetY, radius }: { vehicle: VehicleId; feetY: number; radius: number }) {
   const group = useRef<Group>(null)

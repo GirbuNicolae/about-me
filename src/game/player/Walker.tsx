@@ -6,8 +6,8 @@ import { useStore } from 'zustand'
 import type { Group } from 'three'
 import { type ControlName, moveVector } from '../controls.ts'
 import { driveVelocity, TURN_RATE, turnToward } from '../driving.ts'
-import { arrivalPoint, checkpointAt, type Level, respawnPoint, type Vec3, vehicleAt } from '../levels/layout.ts'
-import { FALL_LIMIT, JUMP_SPEED, WALK_SPEED } from '../physics.ts'
+import { arrivalPoint, checkpointAt, countryAt, type Level, type Vec3, vehicleAt } from '../levels/layout.ts'
+import { JUMP_SPEED, WALK_SPEED } from '../physics.ts'
 import { gameStore } from '../store.ts'
 import { Avatar } from './Avatar.tsx'
 
@@ -98,20 +98,17 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
       position = arrival
       rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
       rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
-    } else if (p.y < FALL_LIMIT) {
-      position = respawnPoint(level, p.x)
-      rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
-      rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
-      gameStore.setState((s) => ({ respawns: s.respawns + 1 }))
     }
 
     const nearby = checkpointAt(level, position)
-    const ride = vehicleAt(level, position[0])
+    const vehicle = vehicleAt(level, position[0])
+    const country = countryAt(level, position[0])
     gameStore.setState({
       player: position,
       grounded,
       ...(nearby !== state.nearby && { nearby }),
-      ...(ride !== state.vehicle && { vehicle: ride }),
+      ...(vehicle !== state.vehicle && { vehicle }),
+      ...(country !== state.country && { country }),
     })
     onMove?.(position)
   })

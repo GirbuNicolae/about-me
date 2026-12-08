@@ -23,11 +23,9 @@ describe('Timeline page', () => {
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(checkpoints.length)
   })
 
-  it('announces each car change as a new ride', () => {
+  it('says nothing about cars', () => {
     renderTimeline()
-    let changes = 0
-    for (let i = 1; i < checkpoints.length; i++) if (checkpoints[i].vehicle !== checkpoints[i - 1].vehicle) changes++
-    expect(screen.getAllByText('New ride:')).toHaveLength(changes)
+    expect(screen.queryByText(/\b(car|cars|ride|VW|Lexus|Hyundai|Renault)\b/i)).not.toBeInTheDocument()
   })
 
   it('opens a stop in a dialog and returns focus to its button on close', async () => {

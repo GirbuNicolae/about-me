@@ -5,6 +5,10 @@ type Vec3 = [number, number, number]
 const player = (page: Page) => page.evaluate(() => window.__aboutMeGame?.player() as Vec3 | undefined)
 const grounded = (page: Page) => page.evaluate(() => window.__aboutMeGame?.grounded() ?? false)
 const vehicle = (page: Page) => page.evaluate(() => window.__aboutMeGame?.vehicle() ?? null)
+const country = (page: Page) => page.evaluate(() => window.__aboutMeGame?.country() ?? null)
+/** Waits, checking every frame inside the page, so a held key can be released the moment it happens. */
+const untilInPage = (page: Page, fn: () => boolean, timeout = 15_000) =>
+  page.waitForFunction(fn, null, { polling: 'raf', timeout })
 const nearby = (page: Page) => page.evaluate(() => window.__aboutMeGame?.nearby() ?? null)
 
 async function openGame(page: Page) {
@@ -86,14 +90,23 @@ test.describe('3D road trip', () => {
     await expect.poll(async () => (await player(page))![1], { timeout: 5000 }).toBeGreaterThan(before + 0.3)
   })
 
-  test('respawns on the island after falling off', async ({ page }) => {
+  test("can't fall off: walls keep you on the island and the road", async ({ page }) => {
     const { area } = await openGame(page)
     await area.focus()
-    // Walk off the near edge of the island, towards the camera.
-    await page.keyboard.down('ArrowDown')
-    await expect.poll(() => page.evaluate(() => window.__aboutMeGame?.respawns() ?? 0), { timeout: 8000 }).toBeGreaterThan(0)
-    await page.keyboard.up('ArrowDown')
-    await expect.poll(() => grounded(page), { timeout: 5000 }).toBe(true)
+    // Run (and jump) at the near edge, the far edge and the start's outer end; each time you stay on top.
+    for (const key of ['ArrowDown', 'ArrowUp', 'ArrowLeft']) {
+      await page.keyboard.down(key)
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press('Space')
+        await page.waitForTimeout(350)
+      }
+      await page.keyboard.up(key)
+      await expect.poll(() => grounded(page), { timeout: 5000 }).toBe(true)
+      const [x, y, z] = (await player(page))!
+      expect(y, key).toBeGreaterThan(0)
+      expect(Math.abs(z), key).toBeLessThan(5)
+      expect(x, key).toBeGreaterThan(-5)
+    }
   })
 })
 
@@ -167,26 +180,21 @@ test.describe('vehicles', () => {
   test.describe.configure({ mode: 'serial' })
   test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
 
-  test('gets the Polo at its garage and drives the road to planeo, where the Jetta waits', async ({ page }) => {
+  test('turns into the Polo at INDRIVO and drives the road to planeo, where the Jetta waits', async ({ page }) => {
     const { area, errors } = await openGame(page)
-    const status = page.getByRole('status').filter({ hasText: 'Ride:' })
-    await expect(status).toHaveText('Ride: On foot')
-
-    // The toast is short-lived: start watching for it before the swap happens.
-    const toast = page.getByText('New ride: VW Polo 2010').waitFor({ state: 'visible' })
+    expect(await vehicle(page)).toBe('walk')
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
     await expect(area).toBeFocused()
     await expect.poll(() => vehicle(page)).toBe('polo-2010')
-    await expect(status).toContainText('VW Polo 2010')
-    await toast
+    // The car is only shown on the road: no text about it in the page.
+    await expect(page.getByText(/VW Polo/)).toHaveCount(0)
 
-    // Drive right along the road until the next island.
+    // Drive right along the road and onto planeo's island, until the figure turns into the Jetta.
     await page.keyboard.down('ArrowRight')
-    await expect.poll(() => nearby(page), { timeout: 8000 }).toBe('planeo')
+    await untilInPage(page, () => window.__aboutMeGame?.vehicle() === 'jetta-hybrid-2013')
     await page.keyboard.up('ArrowRight')
-    await expect.poll(() => vehicle(page)).toBe('jetta-hybrid-2013')
-    await expect(status).toContainText('VW Jetta Hybrid 2013')
+    await expect.poll(() => nearby(page)).toBe('planeo')
     // Cars don't jump.
     await expect.poll(() => grounded(page)).toBe(true)
     const y = (await player(page))![1]
@@ -196,17 +204,58 @@ test.describe('vehicles', () => {
     expect(errors).toEqual([])
   })
 
-  test('walks back over the garage pad and is on foot again', async ({ page }) => {
+  test('walks back past where the Polo started and is on foot again', async ({ page }) => {
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
     await expect(area).toBeFocused()
     await expect.poll(() => vehicle(page)).toBe('polo-2010')
-    const toast = page.getByText('Back on foot').waitFor({ state: 'visible' })
     await page.keyboard.down('ArrowLeft')
-    await expect.poll(() => vehicle(page), { timeout: 5000 }).toBe('walk')
+    await untilInPage(page, () => window.__aboutMeGame?.vehicle() === 'walk')
     await page.keyboard.up('ArrowLeft')
-    await toast
+    expect(await nearby(page)).toBe('indrivo-frontend')
+  })
+})
+
+test.describe('the whole journey', () => {
+  test.describe.configure({ mode: 'serial' })
+  test.skip(({ isMobile }) => isMobile, 'Touch controls arrive in step 8')
+
+  test('drives over the border bridge into Romania and gets the Mégane', async ({ page }) => {
+    const { area, errors } = await openGame(page)
+    const status = page.getByRole('status').filter({ hasText: /Moldova|Romania|Belgium/ })
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'Jivy Group', exact: true }).click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => vehicle(page)).toBe('jetta-hybrid-2013')
+    await expect(status).toContainText('Moldova')
+
+    const welcome = page.getByText('Welcome to Romania').waitFor({ state: 'visible' })
+    // Drive on until the car changes on the first Romanian island.
+    await page.keyboard.down('ArrowRight')
+    await untilInPage(page, () => window.__aboutMeGame?.vehicle() === 'megane-sw-2010')
+    await page.keyboard.up('ArrowRight')
+    await welcome
+    expect(await country(page)).toBe('Romania')
+    await expect.poll(() => nearby(page)).toBe('amdaris-start')
+    await expect(status).toContainText('Romania')
+    expect(errors).toEqual([])
+  })
+
+  test('finishes in Belgium, where the Contact panel opens', async ({ page }) => {
+    const { area } = await openGame(page)
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'Finish: contact' }).click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => nearby(page)).toBe('finish')
+    expect(await country(page)).toBe('Belgium')
+    await expect.poll(() => vehicle(page)).toBe('tucson-2021')
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Finish: contact' })
+    await expect(dialog.getByRole('button', { name: 'Show email' })).toBeVisible()
+    await expect(dialog.getByRole('link', { name: 'LinkedIn' })).toBeVisible()
+    const results = await new AxeBuilder({ page }).include('dialog').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
   })
 })
 
