@@ -5,6 +5,7 @@ import { SkipLinks } from './SkipLinks.tsx'
 const links = [
   { to: '/', label: 'Home' },
   { to: '/timeline', label: 'Career timeline' },
+  { to: '/play', label: 'Play (3D)' },
   { to: '/cv', label: 'CV' },
 ]
 

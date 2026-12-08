@@ -15,6 +15,8 @@ const assets = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js')
 const initial = assets.filter((f) => html.includes(f)).reduce((kb, f) => kb + gz(join(dist, 'assets', f)), 0)
 const total = assets.reduce((kb, f) => kb + gz(join(dist, 'assets', f)), 0)
 
+const lazy = assets.filter((f) => !html.includes(f)).map((f) => [f, gz(join(dist, 'assets', f))]).sort((a, b) => b[1] - a[1])
+if (lazy.length) console.log(`Largest lazy chunk: ${lazy[0][0]} ${lazy[0][1].toFixed(1)} KB gzip`)
 console.log(`JS gzip: initial ${initial.toFixed(1)} KB / ${INITIAL_BUDGET_KB} KB, total ${total.toFixed(1)} KB / ${TOTAL_BUDGET_KB} KB`)
 if (initial > INITIAL_BUDGET_KB || total > TOTAL_BUDGET_KB) {
   console.error('Bundle budget exceeded. Lazy-load heavy code (see CLAUDE.md).')

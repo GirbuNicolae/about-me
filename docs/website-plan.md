@@ -182,6 +182,8 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
 2. **Content:** fill `src/content.ts` from `content/Profile.pdf`, including the `journey` table above; add `/cv`.
 3. **Shell & a11y skeleton:** SkipLink, SectionNav, Timeline page, Panel dialog, Footer, routes, StartCard; tests.
 4. **3D world base:** lazy `World.tsx`, physics, follow camera, Walker controller, the Moldova level platforms, the WebGL fallback.
+   Done as a separate **`/play`** page (Home stays light). The world only downloads after **Start the road trip**, so
+   `/play` itself stays at Lighthouse 100; without WebGL or with Data Saver it shows the timeline/CV fallback.
 5. **Checkpoints & panels:** Checkpoint islands driven by `journey`, the zustand store, panels opening from the game, FastTravel.
 6. **Vehicles:** the five primitive car models, garage-pad swap animation and toast, driving physics on the road sections.
 7. **Romania & Belgium levels + border bridges:** level transitions and the finish island with Contact.
