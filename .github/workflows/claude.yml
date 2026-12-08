@@ -34,6 +34,15 @@ jobs:
         with:
           fetch-depth: 1
 
+      # about-me: let Claude run the project's tests and checks.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - uses: anthropics/claude-code-action@v1
         with:
           # Set ONE of these repository secrets (Settings → Secrets and variables → Actions).
