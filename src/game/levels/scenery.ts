@@ -66,6 +66,8 @@ export function buildScenery(level: Level): Scenery {
     // Between neighbouring buildings (the gap between their footprints), two trees, one behind the other.
     for (let i = 0; i + 1 < stops.length; i++) {
       if (stops[i + 1].x - stops[i].x !== STOP_SPACING) continue
+      // Neighbours with the same name share one building (see buildingSites): no gap between them.
+      if (stops[i + 1].sign === stops[i].sign) continue
       const x = (stops[i].x + stops[i + 1].x) / 2
       tree(x, TREE_LINE_Z - 0.6)
       tree(x + 0.3, TREE_LINE_Z - 3.6)
@@ -106,19 +108,21 @@ const PAVING = '#d6d3d1'
 /** How wide a tree's crown is (radius), for its height and kind; never more than TREE_MAX_RADIUS. */
 export const crownRadius = (tree: Tree) => Math.min(TREE_MAX_RADIUS, tree.height * (tree.kind === 'pine' ? 0.22 : 0.24))
 
-function treeParts(tree: Tree): Part[] {
+export function treeParts(tree: Tree): Part[] {
   const { x, z, height: h } = tree
   const r = crownRadius(tree)
   const leaves = LEAVES[Math.floor(noise(x, z + 7) * LEAVES.length)]
-  const trunk: Part = { shape: 'box', size: [0.24, h * 0.4, 0.24], position: [x, GRASS_TOP + h * 0.2, z], colour: TRUNK }
+  const trunk = (height: number): Part => ({ shape: 'box', size: [0.24, height, 0.24], position: [x, GRASS_TOP + height / 2, z], colour: TRUNK })
   if (tree.kind === 'pine') {
     return [
-      trunk,
+      trunk(h * 0.4),
       { shape: 'pyramid', size: [r * 2, h * 0.45, r * 2], position: [x, GRASS_TOP + h * 0.3, z], colour: leaves },
       { shape: 'pyramid', size: [r * 1.4, h * 0.4, r * 1.4], position: [x, GRASS_TOP + h * 0.6, z], colour: leaves },
     ]
   }
-  return [trunk, { shape: 'ball', size: [r * 2, r * 1.8, r * 2], position: [x, GRASS_TOP + h - r * 0.9, z], colour: leaves }]
+  // The trunk goes up into the middle of the crown, so the crown never floats above it.
+  const crownCentre = h - r * 0.9
+  return [trunk(crownCentre), { shape: 'ball', size: [r * 2, r * 1.8, r * 2], position: [x, GRASS_TOP + crownCentre, z], colour: leaves }]
 }
 
 function bushParts(bush: Bush): Part[] {

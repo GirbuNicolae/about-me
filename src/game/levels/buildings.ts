@@ -3,7 +3,7 @@
 // drawn by Building.tsx) is placed by `signSpot`.
 import { BoxGeometry, type BufferGeometry, Color, ConeGeometry, ExtrudeGeometry, Float32BufferAttribute, IcosahedronGeometry, OctahedronGeometry, Shape, Vector2 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import type { Building } from '../../content.ts'
+import type { Building as ContentBuilding } from '../../content.ts'
 import type { Vec3 } from './layout.ts'
 
 /**
@@ -13,6 +13,12 @@ import type { Vec3 } from './layout.ts'
 export const BUILDING_FOOTPRINT = { width: 9, depth: 6 }
 /** Height of one storey. */
 export const FLOOR_HEIGHT = 1.4
+
+/**
+ * A building as drawn: the content's building, and for one shared by neighbouring stops (an office only) the x of
+ * each stop's door, relative to the building's centre. The building is then as wide as its doors need.
+ */
+export type Building = ContentBuilding & { doors?: number[] }
 
 export type Part =
   /** A box, centred on `position`. */
@@ -48,11 +54,11 @@ function hash(text: string) {
 
 const box = (size: Vec3, position: Vec3, colour: string): Part => ({ shape: 'box', size, position, colour })
 
-/** A row of windows across a front wall at height `y` (window centre), skipping the middle when there is a door. */
-function windowRow(width: number, frontZ: number, y: number, count: number, skipMiddle = false): Part[] {
+/** A row of windows across a front wall at height `y` (window centre), leaving room for the doors at x = `doors`. */
+function windowRow(width: number, frontZ: number, y: number, count: number, doors: number[] = []): Part[] {
   const gap = width / count
   return Array.from({ length: count }, (_, i) => -width / 2 + gap * (i + 0.5))
-    .filter((x) => !skipMiddle || Math.abs(x) > gap * 0.6)
+    .filter((x) => doors.every((door) => Math.abs(x - door) > Math.max(gap * 0.6, 1.2)))
     .map((x) => box([gap * 0.55, 0.75, 0.08], [x, y, frontZ + 0.04], WINDOW))
 }
 
@@ -64,13 +70,16 @@ function home(style: BuildingStyle): Part[] {
     box([0.6, 1.4, 0.6], [1.7, h + 1.3, -0.7], '#78716c'),
     box([1, 1.9, 0.08], [0, 0.95, d / 2 + 0.04], DOOR),
     box([1.3, 0.12, 0.5], [0, 2.05, d / 2 + 0.25], style.accent),
-    ...windowRow(w, d / 2, 1.5, 3, true),
+    ...windowRow(w, d / 2, 1.5, 3, [0]),
   ]
 }
 
 function office(building: Building, style: BuildingStyle): Part[] {
   const floors = Math.max(1, building.floors ?? 2)
-  const [w, d] = [8, 4.6]
+  const doors = building.doors ?? [0]
+  const span = Math.max(...doors) - Math.min(...doors)
+  const [w, d] = [8 + span, 4.6]
+  const columns = Math.round(w / 2)
   const h = floors * FLOOR_HEIGHT + 0.3
   const walls = OFFICE_WALLS[hash(style.seed) % OFFICE_WALLS.length]
   const parts: Part[] = []
@@ -80,15 +89,14 @@ function office(building: Building, style: BuildingStyle): Part[] {
     for (let f = 1; f <= floors; f++) parts.push(box([w + 0.1, 0.14, d + 0.1], [0, f * FLOOR_HEIGHT, 0], '#e2e8f0'))
   } else {
     parts.push(box([w, h, d], [0, h / 2, 0], walls))
-    for (let f = 1; f < floors; f++) parts.push(...windowRow(w, d / 2, f * FLOOR_HEIGHT + 0.75, 4))
-    parts.push(...windowRow(w, d / 2, 0.85, 4, true))
+    for (let f = 1; f < floors; f++) parts.push(...windowRow(w, d / 2, f * FLOOR_HEIGHT + 0.75, columns))
+    parts.push(...windowRow(w, d / 2, 0.85, columns, doors))
   }
-  parts.push(
-    // Roof edge, entrance and a canopy in the stop's colour
-    box([w + 0.3, 0.25, d + 0.3], [0, h + 0.12, 0], FRAME),
-    box([1.6, 1.9, 0.08], [0, 0.95, d / 2 + 0.06], '#1e293b'),
-    box([2.4, 0.14, 0.9], [0, 2.1, d / 2 + 0.45], style.accent),
-  )
+  // Roof edge; at each door, an entrance and a canopy in the stop's colour
+  parts.push(box([w + 0.3, 0.25, d + 0.3], [0, h + 0.12, 0], FRAME))
+  for (const x of doors) {
+    parts.push(box([1.6, 1.9, 0.08], [x, 0.95, d / 2 + 0.06], '#1e293b'), box([2.4, 0.14, 0.9], [x, 2.1, d / 2 + 0.45], style.accent))
+  }
   return parts
 }
 
@@ -113,7 +121,7 @@ function school(style: BuildingStyle): Part[] {
   return [
     box([w, h, d], [0, h / 2, 0], '#f2c79b'),
     box([w + 0.3, 0.25, d + 0.3], [0, h + 0.12, 0], '#9a3412'),
-    ...windowRow(w, d / 2, 0.95, 4, true),
+    ...windowRow(w, d / 2, 0.95, 4, [0]),
     ...windowRow(w, d / 2, FLOOR_HEIGHT + 0.95, 4),
     // Porch: two pillars and a gable over the door
     box([1.4, 1.9, 0.08], [0, 0.95, d / 2 + 0.04], DOOR),
@@ -134,7 +142,7 @@ function college(style: BuildingStyle): Part[] {
     box([w + 0.1, 0.3, d + 0.1], [0, 0.15, 0], '#f1ede4'),
     box([w + 0.1, 0.12, d + 0.1], [0, FLOOR_HEIGHT + 0.1, 0], '#f1ede4'),
     box([w + 0.3, 0.3, d + 0.3], [0, h + 0.15, 0], '#f1ede4'),
-    ...windowRow(w, d / 2, 0.95, 4, true),
+    ...windowRow(w, d / 2, 0.95, 4, [0]),
     ...windowRow(w, d / 2, FLOOR_HEIGHT + 0.85, 4),
     // Clock tower at one end of the roof (the name board takes the rest)
     box([1.8, 1.6, 1.8], [2.9, h + 1.1, 0.6], '#a9583e'),
@@ -176,7 +184,7 @@ function post(style: BuildingStyle): Part[] {
     { shape: 'pyramid', size: [w + 0.6, 1.6, d + 0.6], position: [0, h, 0], colour: '#475569' },
     box([w + 0.04, 0.4, d + 0.04], [0, 2.3, 0], style.accent),
     box([1.2, 1.9, 0.08], [0, 0.95, d / 2 + 0.04], '#1e3a8a'),
-    ...windowRow(w, d / 2, 1.3, 3, true),
+    ...windowRow(w, d / 2, 1.3, 3, [0]),
     // Postbox by the door
     box([0.55, 1.1, 0.45], [2.2, 0.55, d / 2 + 0.6], '#dc2626'),
   ]

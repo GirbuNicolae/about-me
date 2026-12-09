@@ -5,6 +5,7 @@ import { DRIVE_SPEED } from '../driving.ts'
 import { carShapes } from '../vehicles/shapes.ts'
 import { playableSegments } from './built.ts'
 import {
+  buildingSites,
   ROAD_AHEAD,
   arrivalPoint,
   ASK_KIOSK_ID,
@@ -229,3 +230,24 @@ describe('journeyFraction', () => {
     expect(journeyFraction(world, mid)).toBeCloseTo(1.5 / last)
   })
 })
+
+describe('buildings shared by neighbouring stops', () => {
+  const sites = buildingSites(buildWorld(journey))
+  const named = (id: string) => sites.find((s) => s.stops.some((stop) => stop.segmentId === id))!
+
+  it('puts neighbouring stops with the same name in one building, centred between them', () => {
+    const indrivo = named('indrivo-drupal')
+    expect(indrivo.stops.map((s) => s.segmentId)).toEqual(['indrivo-drupal', 'indrivo-frontend'])
+    expect(indrivo.x).toBe((indrivo.stops[0].x + indrivo.stops[1].x) / 2)
+    expect(named('amdaris-last').stops.map((s) => s.segmentId)).toEqual(['amdaris-lead', 'amdaris-last'])
+  })
+
+  it('keeps a stop of the same company apart when another stop stands between them', () => {
+    expect(named('amdaris-start').stops.map((s) => s.segmentId)).toEqual(['amdaris-start'])
+  })
+
+  it('gives every stop exactly one building', () => {
+    expect(sites.flatMap((s) => s.stops).length).toBe(buildWorld(journey).stops.length)
+  })
+})
+

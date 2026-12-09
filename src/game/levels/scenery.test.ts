@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { journey } from '../../content.ts'
 import { BUILDING_FOOTPRINT, partsGeometry } from './buildings.ts'
-import { BUILDING_FRONT_Z, buildWorld, ROAD, SHELTER_OFFSET_X, SHELTER_Z, SIDEWALK_OUTER, VERGE_HALF_DEPTH } from './layout.ts'
+import { BUILDING_FRONT_Z, buildingSites, buildWorld, ROAD, SHELTER_OFFSET_X, SHELTER_Z, SIDEWALK_OUTER, VERGE_HALF_DEPTH } from './layout.ts'
 import { WORKS_LENGTH } from './roadWorks.ts'
-import { BUSH_MAX_HEIGHT, buildScenery, CHUNK_LENGTH, crownRadius, NEAR_FENCE_Z, sceneryChunks, TREE_LINE_Z } from './scenery.ts'
+import { BUSH_MAX_HEIGHT, buildScenery, CHUNK_LENGTH, crownRadius, NEAR_FENCE_Z, sceneryChunks, TREE_LINE_Z, treeParts } from './scenery.ts'
 
 const level = buildWorld(journey)
 const { trees, bushes, fences } = buildScenery(level)
@@ -32,11 +32,22 @@ describe('scenery along the road', () => {
       const verge = vergeAt(t.x)
       expect(verge, `${t.x}`).toBeDefined()
       expect(Math.abs(t.z) + r).toBeLessThanOrEqual(VERGE_HALF_DEPTH)
-      for (const stop of level.stops) {
-        const overlapsX = Math.abs(t.x - stop.x) < BUILDING_FOOTPRINT.width / 2 + r
+      // A shared building spans its stops (see buildingSites).
+      for (const { stops } of buildingSites(level)) {
+        const [from, to] = [stops[0].x, stops[stops.length - 1].x]
+        const overlapsX = t.x > from - BUILDING_FOOTPRINT.width / 2 - r && t.x < to + BUILDING_FOOTPRINT.width / 2 + r
         const overlapsZ = t.z + r > footprintBack && t.z - r < BUILDING_FRONT_Z
-        expect(overlapsX && overlapsZ, `tree at ${t.x}, ${t.z} and ${stop.segmentId}`).toBe(false)
+        expect(overlapsX && overlapsZ, `tree at ${t.x}, ${t.z} and ${stops[0].segmentId}`).toBe(false)
       }
+    }
+  })
+
+  it('grows every crown on its trunk: the trunk reaches into the leaves', () => {
+    for (const t of trees) {
+      const [trunk, ...crown] = treeParts(t)
+      const trunkTop = trunk.position[1] + trunk.size[1] / 2
+      const crownBottom = Math.min(...crown.map((p) => p.position[1] - (p.shape === 'pyramid' ? 0 : p.size[1] / 2)))
+      expect(trunkTop, `${t.kind} tree at ${t.x}`).toBeGreaterThan(crownBottom)
     }
   })
 

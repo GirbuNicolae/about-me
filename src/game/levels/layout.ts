@@ -184,6 +184,32 @@ export function buildingPosition(stop: BusStop, depth: number): Vec3 {
   return [stop.x, GRASS_TOP, BUILDING_FRONT_Z - depth / 2]
 }
 
+/**
+ * One building on the road: one stop's, or one shared by neighbouring stops with the same name (two roles at one
+ * company), spanning all of them with a door at each stop and the name once.
+ */
+export interface BuildingSite {
+  stops: BusStop[]
+  /** The centre of the building along the road. */
+  x: number
+}
+
+/** The buildings along the road: neighbouring stops (one STOP_SPACING apart, same country) with the same name share one. */
+export function buildingSites(level: Level): BuildingSite[] {
+  const sites: BuildingSite[] = []
+  for (const stop of level.stops) {
+    const site = sites[sites.length - 1]
+    const prev = site?.stops[site.stops.length - 1]
+    if (prev && prev.sign === stop.sign && prev.country === stop.country && stop.x - prev.x === STOP_SPACING) {
+      site.stops.push(stop)
+      site.x = (site.stops[0].x + stop.x) / 2
+    } else {
+      sites.push({ stops: [stop], x: stop.x })
+    }
+  }
+  return sites
+}
+
 /** A stop's accent colour (the shelter's stripe, the building's canopy): its country's flag colours in turn. */
 export const stopAccent = (stop: BusStop) => stop.flag[stop.indexInCountry % 3]
 

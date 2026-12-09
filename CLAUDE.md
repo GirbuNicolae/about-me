@@ -32,7 +32,8 @@ is in `docs/website-plan.md`. Read it before starting a step.
    `docs/chat-api.md`). With no URL set, it uses the mock transport and shows a "Preview" notice. Never invent facts about Nicolae.
 7. Don't add dependencies in GitHub Actions tasks: `npm install` isn't available there. If a step needs a new package, say
    so in the PR description.
-8. The site is served from `/about-me/` (Vite `base`). Use `import.meta.env.BASE_URL` for links to static files.
+8. The site is served from `/about-me/` (Vite `base`) on GitHub Pages, and from `/` on Vercel (the build sees `VERCEL=1`).
+   Use `import.meta.env.BASE_URL` for links to static files; never write `/about-me/` in app code.
 
 ## Branches and pull requests
 - Each step of `docs/website-plan.md` is one branch and **ends with a pull request into `main`**, with `npm run check`
