@@ -5,6 +5,7 @@ import { DRIVE_SPEED } from '../driving.ts'
 import { carShapes } from '../vehicles/shapes.ts'
 import { playableSegments } from './built.ts'
 import {
+  ROAD_AHEAD,
   arrivalPoint,
   ASK_KIOSK_ID,
   BORDER_SPACING,
@@ -46,6 +47,17 @@ describe('the road', () => {
     expect(walls).toHaveLength(4)
     expect(WALL_HEIGHT).toBeGreaterThan(JUMP_HEIGHT + 2)
     for (const wall of walls) expect(wall.halfExtents[1] * 2).toBe(WALL_HEIGHT)
+  })
+
+  it('goes on past the finish, drawn but closed: the end wall stands where the road works start', () => {
+    expect(world.ahead.fromX).toBe(world.road.toX)
+    expect(world.ahead.toX - world.ahead.fromX).toBe(ROAD_AHEAD)
+    const drawn = roadBox(world, true)
+    expect(drawn.position[0] + drawn.size[0] / 2).toBe(world.ahead.toX)
+    const endWall = roadWalls(world).reduce((a, b) => (a.position[0] > b.position[0] ? a : b))
+    expect(endWall.position[0] + endWall.halfExtents[0]).toBeCloseTo(world.road.toX, 5)
+    // The last country's land goes on beside it.
+    expect(world.verges.at(-1)!.toX).toBe(world.ahead.toX)
   })
 
   it('spawns the player on the road just before the first stop', () => {

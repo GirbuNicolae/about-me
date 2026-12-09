@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { CheckpointDetails } from '../components/CheckpointDetails.tsx'
 import { stopDates, stopRole } from '../components/stopText.ts'
-import { journey } from '../content.ts'
+import { journey, roadAhead } from '../content.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../timeline.css'
 
@@ -64,6 +64,8 @@ export default function Timeline() {
           </ol>
         </section>
       ))}
+      {/* The road works at the end of the 3D road, in words. */}
+      <p className="timeline-ahead">{roadAhead.note}</p>
     </div>
   )
 }

@@ -54,7 +54,8 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
         dpr={settings.dpr}
         shadows
         frameloop={visible ? 'always' : 'never'}
-        camera={{ fov: 50, near: 0.1, far: 400, position: [-5, 7, 12] }}
+        // Nothing past the fog's end (140 m) can be seen, so nothing past 160 m is drawn.
+        camera={{ fov: 50, near: 0.1, far: 160, position: [-5, 7, 12] }}
         // The canvas itself is decorative for assistive tech: everything in it is also real HTML.
         onCreated={({ gl }) => gl.domElement.setAttribute('aria-hidden', 'true')}
       >

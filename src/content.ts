@@ -314,6 +314,12 @@ export const journey: Leg[] = [
   },
 ]
 
+/**
+ * Past the finish the road goes on, but it is closed: a road-works fence with this sign. The timeline says the same in
+ * HTML.
+ */
+export const roadAhead = { sign: 'Unknown future', note: 'Past the finish the road goes on: road works ahead, unknown future.' }
+
 /** All journey segments in travel order, with their country. */
 export const checkpoints = journey.flatMap((leg) => leg.segments.map((segment) => ({ ...segment, country: leg.country })))
 

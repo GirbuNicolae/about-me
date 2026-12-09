@@ -1,0 +1,180 @@
+// Trees, bushes and fences along the road: pure data (tested without WebGL), drawn by Scenery.tsx. Placed so they
+// never hide anything the player needs: trees only behind the line of building fronts (the camera looks from the
+// near side, so they can't stand between it and a stop), low bushes elsewhere, and nothing on the road, the
+// pavements, a stop's way to its door, its shelter, the kiosk or a building.
+import { BUILDING_FOOTPRINT, type Part } from './buildings.ts'
+import { WORKS_LENGTH } from './roadWorks.ts'
+import { BUILDING_FRONT_Z, GRASS_TOP, type Level, ROAD, SHELTER_OFFSET_X, SIDEWALK_OUTER, STOP_SPACING, VERGE_HALF_DEPTH } from './layout.ts'
+
+export interface Tree {
+  x: number
+  z: number
+  /** A pine (cone) or a leafy tree (round crown). */
+  kind: 'pine' | 'round'
+  /** Overall height (m). */
+  height: number
+}
+
+export interface Bush {
+  x: number
+  z: number
+  /** Crown radius (m); bushes are at most twice this tall. */
+  size: number
+}
+
+/** A straight run of fence along the road (x from `fromX` to `toX`) at `z`. */
+export interface FenceRun {
+  fromX: number
+  toX: number
+  z: number
+}
+
+export interface Scenery {
+  trees: Tree[]
+  bushes: Bush[]
+  fences: FenceRun[]
+}
+
+/** Trees stand this far behind the building fronts, or further. */
+export const TREE_LINE_Z = BUILDING_FRONT_Z - 2
+/** The tallest a bush gets (m): below the ground-floor windows. */
+export const BUSH_MAX_HEIGHT = 0.6
+/** Where the low fences run: just outside the near pavement, and along the back of the far side. */
+export const NEAR_FENCE_Z = SIDEWALK_OUTER + 0.6
+export const BACK_FENCE_Z = -(VERGE_HALF_DEPTH - 0.6)
+/** The row of trees behind the buildings, between their backs and the back fence. */
+const BACK_ROW_Z = BUILDING_FRONT_Z - BUILDING_FOOTPRINT.depth - 1.2
+/** A tree's crown reaches at most this far from its trunk (it fits the gap between two buildings). */
+export const TREE_MAX_RADIUS = 1.1
+
+/** A repeatable 0–1 value for a position (so the scenery is the same on every visit). */
+function noise(x: number, salt: number) {
+  const s = Math.sin(x * 12.9898 + salt * 78.233) * 43758.5453
+  return s - Math.floor(s)
+}
+
+/** Builds the scenery for a level: in each country's land, and along the closed road ahead. */
+export function buildScenery(level: Level): Scenery {
+  const trees: Tree[] = []
+  const bushes: Bush[] = []
+  const fences: FenceRun[] = []
+  const tree = (x: number, z: number) =>
+    trees.push({ x, z, kind: noise(x, z) < 0.5 ? 'pine' : 'round', height: 3.2 + noise(z, x) * 1.8 })
+
+  for (const verge of level.verges) {
+    const stops = level.stops.filter((s) => s.country === verge.country).sort((a, b) => a.x - b.x)
+    // Between neighbouring buildings (the gap between their footprints), two trees, one behind the other.
+    for (let i = 0; i + 1 < stops.length; i++) {
+      if (stops[i + 1].x - stops[i].x !== STOP_SPACING) continue
+      const x = (stops[i].x + stops[i + 1].x) / 2
+      tree(x, TREE_LINE_Z - 0.6)
+      tree(x + 0.3, TREE_LINE_Z - 3.6)
+    }
+    // A row behind the buildings, and the open land before the first stop and after the last.
+    const first = stops[0].x
+    const last = stops[stops.length - 1].x
+    for (let x = verge.fromX + 2; x <= verge.toX - 2; x += 4.5) {
+      tree(x + noise(x, 1) - 0.5, BACK_ROW_Z)
+      const open = x < first - BUILDING_FOOTPRINT.width / 2 - 1 || x > last + BUILDING_FOOTPRINT.width / 2 + 1
+      const works = x + 1.5 > level.ahead.fromX - 1 && x + 1.5 < level.ahead.fromX + WORKS_LENGTH
+      if (open && !works) tree(x + 1.5, TREE_LINE_Z - 1 - noise(x, 3) * 2)
+    }
+    // Low bushes on the near side, beyond the fence, and two beside each building's door (on the side away from the
+    // shelter, clear of the way in).
+    for (let x = verge.fromX + 1.5; x <= verge.toX - 1.5; x += 3.2 + noise(x, 4) * 2) {
+      bushes.push({ x, z: NEAR_FENCE_Z + 1 + noise(x, 5) * 2.5, size: 0.3 + noise(x, 6) * 0.15 })
+    }
+    for (const stop of stops) {
+      const away = -Math.sign(SHELTER_OFFSET_X)
+      for (const dx of [2.4, 3.6]) bushes.push({ x: stop.x + away * dx, z: BUILDING_FRONT_Z + 0.5, size: 0.3 })
+    }
+    fences.push({ fromX: verge.fromX + 0.5, toX: verge.toX - 0.5, z: NEAR_FENCE_Z })
+    fences.push({ fromX: verge.fromX + 0.5, toX: verge.toX - 0.5, z: BACK_FENCE_Z })
+  }
+  return { trees, bushes, fences }
+}
+
+/** The scenery is drawn in stretches this long (m): one draw call each, and stretches out of view aren't drawn. */
+export const CHUNK_LENGTH = 24
+
+const LEAVES = ['#3f7d3a', '#4b8b3b', '#2f6b35', '#5a9a42']
+const BUSH = ['#3d7a34', '#4f8f3c', '#356d31']
+const TRUNK = '#6b4a2f'
+const WOOD = '#a0764a'
+const PAVING = '#d6d3d1'
+
+/** How wide a tree's crown is (radius), for its height and kind; never more than TREE_MAX_RADIUS. */
+export const crownRadius = (tree: Tree) => Math.min(TREE_MAX_RADIUS, tree.height * (tree.kind === 'pine' ? 0.22 : 0.24))
+
+function treeParts(tree: Tree): Part[] {
+  const { x, z, height: h } = tree
+  const r = crownRadius(tree)
+  const leaves = LEAVES[Math.floor(noise(x, z + 7) * LEAVES.length)]
+  const trunk: Part = { shape: 'box', size: [0.24, h * 0.4, 0.24], position: [x, GRASS_TOP + h * 0.2, z], colour: TRUNK }
+  if (tree.kind === 'pine') {
+    return [
+      trunk,
+      { shape: 'pyramid', size: [r * 2, h * 0.45, r * 2], position: [x, GRASS_TOP + h * 0.3, z], colour: leaves },
+      { shape: 'pyramid', size: [r * 1.4, h * 0.4, r * 1.4], position: [x, GRASS_TOP + h * 0.6, z], colour: leaves },
+    ]
+  }
+  return [trunk, { shape: 'ball', size: [r * 2, r * 1.8, r * 2], position: [x, GRASS_TOP + h - r * 0.9, z], colour: leaves }]
+}
+
+function bushParts(bush: Bush): Part[] {
+  const { x, z, size } = bush
+  const height = Math.min(BUSH_MAX_HEIGHT, size * 1.3)
+  const colour = BUSH[Math.floor(noise(z, x) * BUSH.length)]
+  return [{ shape: 'gem', size: [size * 2.4, height, size * 2.2], position: [x, GRASS_TOP + height / 2, z], colour }]
+}
+
+/** A stretch of fence: posts every 4 m, and two rails. */
+function fenceParts(fromX: number, toX: number, z: number): Part[] {
+  const parts: Part[] = []
+  for (let x = Math.ceil(fromX / 4) * 4; x <= toX; x += 4) {
+    parts.push({ shape: 'box', size: [0.1, 0.8, 0.1], position: [x, GRASS_TOP + 0.4, z], colour: WOOD })
+  }
+  for (const y of [0.32, 0.64]) {
+    parts.push({ shape: 'box', size: [toX - fromX, 0.08, 0.05], position: [(fromX + toX) / 2, GRASS_TOP + y, z], colour: WOOD })
+  }
+  return parts
+}
+
+/** The pavement along both sides of the road, from the kerb to SIDEWALK_OUTER, its top a little above the road's. */
+function sidewalkParts(fromX: number, toX: number): Part[] {
+  const width = SIDEWALK_OUTER - ROAD.width / 2
+  return [-1, 1].map((side) => ({
+    shape: 'box' as const,
+    size: [toX - fromX, 0.15, width] as [number, number, number],
+    position: [(fromX + toX) / 2, GRASS_TOP + 0.075, side * (ROAD.width / 2 + width / 2)] as [number, number, number],
+    colour: PAVING,
+  }))
+}
+
+/**
+ * Everything along the road (pavements, trees, bushes, fences) cut into stretches of CHUNK_LENGTH, each a list of
+ * parts to merge into one geometry. `key` names the stretch (for the geometry cache).
+ */
+export function sceneryChunks(level: Level, scenery = buildScenery(level)): { key: string; parts: Part[] }[] {
+  const chunks = new Map<number, Part[]>()
+  const chunkOf = (x: number) => Math.floor(x / CHUNK_LENGTH)
+  const add = (x: number, parts: Part[]) => {
+    const i = chunkOf(x)
+    chunks.set(i, [...(chunks.get(i) ?? []), ...parts])
+  }
+  /** Cuts [fromX, toX] at the stretch boundaries. */
+  const pieces = (fromX: number, toX: number) => {
+    const out: [number, number][] = []
+    for (let a = fromX; a < toX; ) {
+      const b = Math.min(toX, (chunkOf(a) + 1) * CHUNK_LENGTH)
+      if (b - a > 0.01) out.push([a, b])
+      a = b
+    }
+    return out
+  }
+  for (const verge of level.verges) for (const [a, b] of pieces(verge.fromX, verge.toX)) add(a, sidewalkParts(a, b))
+  for (const tree of scenery.trees) add(tree.x, treeParts(tree))
+  for (const bush of scenery.bushes) add(bush.x, bushParts(bush))
+  for (const fence of scenery.fences) for (const [a, b] of pieces(fence.fromX, fence.toX)) add(a, fenceParts(a, b, fence.z))
+  return [...chunks.entries()].sort(([a], [b]) => a - b).map(([i, parts]) => ({ key: `scenery:${i}`, parts }))
+}

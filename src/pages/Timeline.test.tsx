@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { checkpoints, education, journey } from '../content.ts'
+import { checkpoints, education, journey, roadAhead } from '../content.ts'
 import { axeViolations } from '../test/axe.ts'
 import Timeline from './Timeline.tsx'
 
@@ -31,6 +31,12 @@ describe('Timeline page', () => {
       expect(card).toHaveTextContent(`${entry.start} – ${entry.end}`)
       expect(card).toHaveTextContent(`${entry.degree}, ${entry.field}`)
     }
+  })
+
+  it('ends with the closed road ahead, as in the 3D world', () => {
+    renderTimeline()
+    expect(screen.getByText(roadAhead.note)).toBeInTheDocument()
+    expect(roadAhead.note).toContain(roadAhead.sign.toLowerCase())
   })
 
   it('says nothing about cars', () => {

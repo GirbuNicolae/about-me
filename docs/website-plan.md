@@ -275,6 +275,10 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    focused on arrival, Esc or **Leave the building** fades back out to the road (with reduced motion: straight cuts).
    Two **education stops** at the start of the road: College of Finance and Banking (`college`) and Academy of Economic
    Studies (`university`), `kind: 'education'` with an `educationId`.
+   Then (same PR): no names on the bus stops (a pole with a plate instead); pavements on both sides; trees behind the
+   buildings, low bushes and wooden fences (`scenery.ts`, merged per 24 m chunk, placed so nothing covers a building,
+   a door or a stop); and past the last stop the road goes on, closed by **road works** with an "Unknown future" sign
+   (`roadAhead` in `content.ts`, also a line under the timeline). The scene triangle budget went from 8,000 to 12,000.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 
 Later:

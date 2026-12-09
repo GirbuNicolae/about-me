@@ -1,7 +1,7 @@
 // The building behind each bus stop: built from a few coloured boxes and roofs, merged into one geometry with
 // vertex colours so a whole building is a single draw call. No logos; the name board over the entrance (its text
 // drawn by Building.tsx) is placed by `signSpot`.
-import { BoxGeometry, type BufferGeometry, Color, ConeGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape, Vector2 } from 'three'
+import { BoxGeometry, type BufferGeometry, Color, ConeGeometry, ExtrudeGeometry, Float32BufferAttribute, IcosahedronGeometry, OctahedronGeometry, Shape, Vector2 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Building } from '../../content.ts'
 import type { Vec3 } from './layout.ts'
@@ -21,6 +21,10 @@ export type Part =
   | { shape: 'gable'; size: Vec3; position: Vec3; colour: string }
   /** A four-sided pyramid roof: `size` is [width, height, depth] of its base and tip, `position` its base centre. */
   | { shape: 'pyramid'; size: Vec3; position: Vec3; colour: string }
+  /** A low-poly ball (a tree's crown: 20 faces), stretched to `size`, centred on `position`. */
+  | { shape: 'ball'; size: Vec3; position: Vec3; colour: string }
+  /** An even cheaper ball (a bush: 8 faces), stretched to `size`, centred on `position`. */
+  | { shape: 'gem'; size: Vec3; position: Vec3; colour: string }
 
 export interface BuildingStyle {
   /** Picks the wall colour, so the same company keeps the same building along the road. */
@@ -261,6 +265,11 @@ function partGeometry(part: Part): BufferGeometry {
     g.translate(0, 0, -sx / 2)
     g.rotateY(Math.PI / 2)
     g.translate(...part.position)
+  } else if (part.shape === 'ball' || part.shape === 'gem') {
+    // (Already non-indexed, like every polyhedron.)
+    g = part.shape === 'ball' ? new IcosahedronGeometry(0.5, 0) : new OctahedronGeometry(0.5, 0)
+    g.scale(sx, sy, sz)
+    g.translate(...part.position)
   } else {
     // A 4-sided cone turned so its edges line up with the walls, then stretched to the base's depth.
     g = new ConeGeometry(sx / Math.SQRT2, sy, 4).toNonIndexed()
@@ -291,16 +300,20 @@ export function partsGeometry(key: string, parts: () => Part[]): BufferGeometry 
 }
 
 /**
- * A bus shelter's solid parts (posts, roof, bench, name board and its stripe in the stop's colour), around its
- * centre on the ground; the glass back and the name are drawn separately.
+ * A bus shelter's solid parts (posts, roof with a trim in the stop's colour, bench) and a bus-stop pole with a round
+ * plate beside it, around the shelter's centre on the ground; the glass back is drawn separately. No name: the
+ * building behind carries it.
  */
-export function shelterParts(accent: string, signWidth: number): Part[] {
+export function shelterParts(accent: string): Part[] {
   return [
     ...[-1, 1].map((side) => box([0.12, 2.4, 0.12], [side * 2.2, 1.2, 0.4], '#cbd5e1')),
     box([4.9, 0.14, 1.3], [0, 2.45, 0], '#334155'),
+    box([4.9, 0.12, 0.08], [0, 2.32, 0.66], accent),
     box([3, 0.1, 0.4], [0, 0.45, -0.15], '#a16207'),
-    box([signWidth, 0.8, 0.12], [0, 3.0, 0], '#1f2937'),
-    box([signWidth, 0.1, 0.12], [0, 3.0 - 0.45, 0.02], accent),
+    // The pole, by the kerb end of the shelter, with its yellow plate and a green "H" bar
+    box([0.1, 3, 0.1], [2.9, 1.5, 0.6], '#94a3b8'),
+    box([0.9, 0.9, 0.06], [2.9, 3.1, 0.6], '#facc15'),
+    box([0.5, 0.12, 0.07], [2.9, 3.1, 0.6], '#15803d'),
   ]
 }
 
