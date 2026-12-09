@@ -47,9 +47,10 @@ function preloadHeadingFont(): Plugin {
   }
 }
 
-// Served from https://<user>.github.io/about-me/ on GitHub Pages.
+// Served from https://<user>.github.io/about-me/ on GitHub Pages, and from the root on Vercel (which sets VERCEL=1
+// when it builds). VITE_BASE overrides both.
 export default defineConfig({
-  base: '/about-me/',
+  base: process.env.VITE_BASE ?? (process.env.VERCEL ? '/' : '/about-me/'),
   plugins: [react(), siteHead(), preloadHeadingFont()],
   build: {
     // The lazy 3D chunk (three.js + Rapier's wasm) is big by nature; real budgets live in scripts/check-bundle.mjs.
