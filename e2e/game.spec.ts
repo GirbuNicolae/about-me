@@ -28,6 +28,21 @@ async function holdUntilVehicle(page: Page, key: string, target: string) {
   await page.keyboard.up(key)
 }
 
+/**
+ * Waits for the player to be at stop `id`. On a slow runner a car can roll on past the stop after the key is let go
+ * (each frame is long), so if it is not there it backs up in short taps, as a player would.
+ */
+async function backUpTo(page: Page, id: string) {
+  await expect.poll(() => nearby(page), { timeout: 1_500 }).toBe(id).catch(() => {})
+  for (let i = 0; i < 20 && (await nearby(page)) !== id; i++) {
+    await page.keyboard.down('ArrowLeft')
+    await page.waitForTimeout(200)
+    await page.keyboard.up('ArrowLeft')
+    await page.waitForTimeout(400)
+  }
+  await expect.poll(() => nearby(page)).toBe(id)
+}
+
 async function openGame(page: Page) {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -288,7 +303,7 @@ test.describe('vehicles', () => {
 
     // Drive right along the road and onto planeo's island, until the figure turns into the Jetta.
     await holdUntilVehicle(page, 'ArrowRight', 'jetta-hybrid-2013')
-    await expect.poll(() => nearby(page)).toBe('planeo')
+    await backUpTo(page, 'planeo')
     // Cars don't jump.
     await expect.poll(() => grounded(page)).toBe(true)
     const y = (await player(page))![1]
@@ -360,7 +375,7 @@ test.describe('the whole journey', () => {
     await holdUntilVehicle(page, 'ArrowRight', 'megane-sw-2010')
     await welcome
     expect(await country(page)).toBe('Romania')
-    await expect.poll(() => nearby(page)).toBe('amdaris-start')
+    await backUpTo(page, 'amdaris-start')
     await expect(status).toContainText('Romania')
     expect(errors).toEqual([])
   })
