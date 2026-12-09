@@ -276,7 +276,10 @@ Later:
 - **Chat backend:** a streaming endpoint (e.g. a Vercel Function using the AI SDK with Claude) that follows `docs/chat-api.md`.
   Set `VITE_CHAT_API_URL` and the mock switches off.
 - **Projects:** fill them in when ready.
-- **Car models:** done: generated `.glb` models (`npm run models`) traced from the real cars. Could later be replaced with hand-made ones.
+- **Car models:** done: generated `.glb` models (`npm run models`) traced from the real cars. A ready-made mesh dropped in
+  `content/models-src/` (listed in `sources` in `scripts/build-car-models.ts`) replaces the traced body: it is fitted to
+  the real car, painted by zone, simplified and given the round spinning wheels. The Polo uses one; the others could follow
+  (mind the 1000 KB models budget: an imported car is about 300 KB).
 
 ## Verification
 - `npm run check` = `eslint` (jsx-a11y errors fail the run), `vitest` (component axe tests), and `vite build` with a bundle-size check on the 3D chunk.

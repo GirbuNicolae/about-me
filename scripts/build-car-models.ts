@@ -12,7 +12,10 @@
 // Parts are merged per material, so each car is a handful of meshes named after their material ("paint", "glass",
 // "trim", ...), plus four wheel nodes ("wheel-…") centred on their axles so the game can spin them. The car stands
 // on y = 0, faces +z, and is the real car at CAR_SCALE.
-import { mkdirSync, writeFileSync } from 'node:fs'
+//
+// A car with a ready-made mesh in content/models-src (`sources` below) is built from that mesh instead: see
+// buildFromSource.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -36,7 +39,9 @@ import {
   Vector3,
 } from 'three'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { MeshoptSimplifier } from 'meshoptimizer'
 import { vehicles } from '../src/content.ts'
 import { type CarId, type CarShape, carShapes, mm, type RealCar, realCars } from '../src/game/vehicles/shapes.ts'
 
@@ -746,6 +751,254 @@ function wheels(real: RealCar, shape: CarShape, design: CarDesign, mats: Record<
   })
 }
 
+/**
+ * Cars built from a ready-made mesh in content/models-src instead of the lofted shell: one untextured body with the
+ * wheels fused in. Its own shape is kept; it is only fitted to the real car (`realCars`).
+ */
+const sources: Partial<Record<CarId, string>> = { 'polo-2010': 'polo.glb' }
+/** Triangles kept from a source mesh (it is simplified down to this). */
+const SOURCE_TRIANGLES = 12000
+
+/**
+ * A car from a source mesh (+y up, +z forward, any size): fitted per axis to the real car's length, width and
+ * height, with its wheels' axles moved onto the real ones; the fused wheels are cut out and replaced by the round
+ * spinning wheels of the other cars; and each triangle is painted, glazed, trim or a lamp from where it is, using
+ * the same traced zones as the lofted cars (`designs`).
+ */
+async function buildFromSource(id: CarId, file: string) {
+  const real: RealCar = realCars[id]
+  const shape: CarShape = carShapes[id]
+  const design = designs[id]
+  const mats = materials(vehicles[id].colourHex, design.rim.colour)
+  const parts = new Parts()
+  const L = real.length
+  const H = real.height
+  const halfW = real.width / 2
+  const tyreR = real.tyre.diameter / 2
+  const axles = [real.frontOverhang, real.frontOverhang + real.wheelbase]
+  const zOf = (fromFront: number) => mm(L / 2 - fromFront)
+
+  // ---- Load it as one indexed mesh ----
+  const bytes = readFileSync(file)
+  const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
+  const pieces: BufferGeometry[] = []
+  gltf.scene.updateMatrixWorld(true)
+  gltf.scene.traverse((o) => {
+    if (o instanceof Mesh) {
+      const g = new BufferGeometry()
+      g.setAttribute('position', (o.geometry as BufferGeometry).getAttribute('position').clone())
+      g.setIndex((o.geometry as BufferGeometry).index)
+      pieces.push(g.applyMatrix4(o.matrixWorld))
+    }
+  })
+  const src = mergeVertices(mergeGeometries(pieces.map((g) => g.toNonIndexed())), 1e-5)
+  const sp = src.getAttribute('position')
+
+  // ---- Measure it: ground, roof (without the aerial), body width below the mirrors, axles where it meets the ground ----
+  src.computeBoundingBox()
+  const { min, max } = src.boundingBox!
+  const span = max.x - min.x
+  let roof = -Infinity
+  for (let i = 0; i < sp.count; i++) if (Math.abs(sp.getX(i) - (min.x + max.x) / 2) > span * 0.1) roof = Math.max(roof, sp.getY(i))
+  const ground = min.y
+  const sy = (y: number) => (y - ground) / (roof - ground)
+  let bodyMin = Infinity
+  let bodyMax = -Infinity
+  const contacts: number[] = []
+  for (let i = 0; i < sp.count; i++) {
+    const y = sy(sp.getY(i))
+    if (y < 0.42) {
+      bodyMin = Math.min(bodyMin, sp.getX(i))
+      bodyMax = Math.max(bodyMax, sp.getX(i))
+    }
+    if (y < 0.012) contacts.push(sp.getZ(i))
+  }
+  const median = (a: number[]) => a.sort((p, q) => p - q)[Math.floor(a.length / 2)]
+  const midZ = (min.z + max.z) / 2
+  const srcFrontAxle = median(contacts.filter((z) => z > midZ))
+  const srcRearAxle = median(contacts.filter((z) => z < midZ))
+  const centreX = (bodyMin + bodyMax) / 2
+  const bodyHalf = (bodyMax - bodyMin) / 2
+
+  // ---- Fit it to the real car, in mm: x across, y up, f along from the front bumper (piecewise, axle to axle) ----
+  const knotsSrc = [max.z, srcFrontAxle, srcRearAxle, min.z]
+  const knotsReal = [0, axles[0], axles[1], L]
+  const fromFront = (z: number) => {
+    const k = z >= knotsSrc[1] ? 0 : z >= knotsSrc[2] ? 1 : 2
+    return lerp(knotsReal[k], knotsReal[k + 1], (z - knotsSrc[k]) / (knotsSrc[k + 1] - knotsSrc[k]))
+  }
+  const fitted = new Float32Array(sp.count * 3)
+  for (let i = 0; i < sp.count; i++) {
+    fitted[i * 3] = ((sp.getX(i) - centreX) / bodyHalf) * halfW
+    fitted[i * 3 + 1] = sy(sp.getY(i)) * H
+    fitted[i * 3 + 2] = fromFront(sp.getZ(i))
+  }
+
+  // ---- The mesh's outer surface, in 80 mm cells: how far out it reaches at each (along, height), how high at each
+  // (along, across: the roof line), how far forward and back at each (across, height) ----
+  const cell = (v: number) => Math.round(v / 80)
+  const surface = (pick: (x: number, y: number, f: number) => [number, number, number], better: (p: number, q: number) => boolean) => {
+    const map = new Map<string, number>()
+    for (let i = 0; i < fitted.length; i += 3) {
+      const [u, w, value] = pick(Math.abs(fitted[i]), fitted[i + 1], fitted[i + 2])
+      const key = `${cell(u)},${cell(w)}`
+      const old = map.get(key)
+      if (old === undefined || better(value, old)) map.set(key, value)
+    }
+    return (u: number, w: number) => map.get(`${cell(u)},${cell(w)}`)
+  }
+  const sideX = surface((x, y, f) => [f, y, x], (p, q) => p > q)
+  const topY = surface((x, y, f) => [f, x, y], (p, q) => p > q)
+  const frontF = surface((x, y, f) => [x, y, f], (p, q) => p < q)
+  const tailF = surface((x, y, f) => [x, y, f], (p, q) => p > q)
+  const near = 40
+  const onSide = (ax: number, y: number, f: number) => ax > (sideX(f, y) ?? Infinity) - near
+  const onFront = (ax: number, y: number, f: number) => f < (frontF(ax, y) ?? -Infinity) + near
+  const onTail = (ax: number, y: number, f: number) => f > (tailF(ax, y) ?? Infinity) - near
+  // The roof's crown line (its centre can be sparse: big flat triangles).
+  const roofTop = (f: number) => Math.max(...[0, 80, 160, 240].map((x) => topY(f, x) ?? 0))
+  const [[bz0, by0], [bz1, by1]] = design.belt
+  const belt = (f: number) => lerp(by0, by1, clamp01((f - bz0) / (bz1 - bz0)))
+  const { headlampWrap: hl, tailLampWrap: tl } = design
+
+  /** What a triangle is, from where it is (mm; ax = distance from the centre line) and which way it faces (n, car frame). */
+  const paintOf = (ax: number, y: number, f: number, n: Vector3): MaterialName => {
+    if (n.y < -0.6 || y < 110) return 'trim'
+    const front = onFront(ax, y, f) && f < 450
+    const tail = onTail(ax, y, f) && f > L - 450
+    if (front && y >= hl.y[0] - 10 && y <= hl.y[1] + 20 && ax > 350 && ax < halfW - 40) return 'headlight'
+    if (f > L - tl.depth - 120 && y >= tl.y[0] && y <= tl.y[1] && ax > tl.outer * halfW && (tail || onSide(ax, y, f))) return 'taillight'
+    if (front && ax < 345 && y > 600 && y < 690) return 'trim'
+    if (front && ax < 430 && y > 330 && y < 460) return 'trim'
+    if (tail && ax < 560 && y > 330 && y < 400) return 'trim'
+    const aboveBelt = y > belt(f) + 15
+    // The windscreen and rear window: the parts of the glasshouse facing forward or back.
+    if (y > belt(f) - 25 && n.z > 0.35 && f >= design.windscreen[0] && f <= design.windscreen[1] && ax < 0.7 * halfW) return 'glass'
+    if (aboveBelt && n.z < -0.35 && y < H - 50 && f > design.rearWindow[0] - 100 && ax < 0.6 * halfW) return 'glass'
+    if (aboveBelt && y < roofTop(f) - 60 && onSide(ax, y, f) && ax > 0.55 * halfW) {
+      if (design.sideWindows.some(([s, e]) => f >= s && f <= e)) return 'glass'
+      if (f > design.sideWindows[0][1] && f < design.sideWindows[1][0]) return 'trim'
+    }
+    return 'paint'
+  }
+
+  // ---- Paint the full mesh, dropping the aerial and the fused wheels (the round wheels go in their place) ----
+  const game = new Float32Array(fitted.length)
+  for (let i = 0; i < fitted.length; i += 3) {
+    game[i] = mm(fitted[i])
+    game[i + 1] = mm(fitted[i + 1])
+    game[i + 2] = zOf(fitted[i + 2])
+  }
+  const order: MaterialName[] = ['paint', 'glass', 'trim', 'headlight', 'taillight']
+  const wheelZone = (ax: number, y: number, f: number) =>
+    ax > halfW - real.tyre.width - 70 && axles.some((a) => Math.hypot(f - a, y - tyreR) < tyreR + 12)
+  const idx = src.index!
+  const kept: number[][] = []
+  const label: number[] = []
+  const [p0, p1, p2] = [new Vector3(), new Vector3(), new Vector3()]
+  for (let t = 0; t < idx.count; t += 3) {
+    const v = [idx.getX(t), idx.getX(t + 1), idx.getX(t + 2)]
+    const [x, y, f] = [0, 1, 2].map((k) => (fitted[v[0] * 3 + k] + fitted[v[1] * 3 + k] + fitted[v[2] * 3 + k]) / 3)
+    if (y > H + 4 || wheelZone(Math.abs(x), y, f)) continue
+    p0.fromArray(game, v[0] * 3)
+    p1.fromArray(game, v[1] * 3)
+    p2.fromArray(game, v[2] * 3)
+    const n = p1.clone().sub(p0).cross(p2.clone().sub(p0)).normalize()
+    kept.push(v)
+    label.push(order.indexOf(paintOf(Math.abs(x), y, f, n)))
+  }
+  // The source surface is noisy, so the zones come out speckled: a few rounds of majority vote among the
+  // triangles sharing an edge (a triangle takes the label of at least two of its three neighbours).
+  const byEdge = new Map<string, number[]>()
+  kept.forEach((v, t) => {
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [v[k], v[(k + 1) % 3]].sort((p, q) => p - q)
+      const key = `${a},${b}`
+      byEdge.set(key, [...(byEdge.get(key) ?? []), t])
+    }
+  })
+  const neighbours = kept.map((v, t) =>
+    [0, 1, 2].flatMap((k) => {
+      const [a, b] = [v[k], v[(k + 1) % 3]].sort((p, q) => p - q)
+      return (byEdge.get(`${a},${b}`) ?? []).filter((o) => o !== t)
+    }),
+  )
+  for (let round = 0; round < 6; round++) {
+    const next = label.slice()
+    neighbours.forEach((ns, t) => {
+      const votes = new Map<number, number>()
+      for (const o of ns) votes.set(label[o], (votes.get(label[o]) ?? 0) + 1)
+      for (const [m, count] of votes) if (m !== label[t] && count >= 2) next[t] = m
+    })
+    label.splice(0, label.length, ...next)
+  }
+
+  // Each vertex is split per material it touches, so the simplifier keeps the borders between materials as seams.
+  const seamVertex = new Map<number, number>()
+  const positions: number[] = []
+  const vertexMaterial: number[] = []
+  const indices: number[] = []
+  kept.forEach((v, t) => {
+    const m = label[t]
+    for (const vertex of v) {
+      const key = vertex * order.length + m
+      let out = seamVertex.get(key)
+      if (out === undefined) {
+        out = positions.length / 3
+        seamVertex.set(key, out)
+        positions.push(game[vertex * 3], game[vertex * 3 + 1], game[vertex * 3 + 2])
+        vertexMaterial.push(m)
+      }
+      indices.push(out)
+    }
+  })
+
+  // ---- Simplify (keeping the seams), then one mesh per material ----
+  await MeshoptSimplifier.ready
+  const [simple] = MeshoptSimplifier.simplify(new Uint32Array(indices), new Float32Array(positions), 3, Math.min(indices.length, SOURCE_TRIANGLES * 3), 0.02, [])
+  const byMaterial = order.map(() => [] as number[])
+  for (let t = 0; t < simple.length; t += 3) byMaterial[vertexMaterial[simple[t]]].push(simple[t], simple[t + 1], simple[t + 2])
+  const position = new Float32BufferAttribute(positions, 3)
+  order.forEach((material, m) => {
+    if (!byMaterial[m].length) return
+    const g = new BufferGeometry()
+    g.setAttribute('position', position)
+    g.setIndex(byMaterial[m])
+    const piece = g.toNonIndexed()
+    const welded = mergeVertices(piece, 1e-6)
+    welded.computeVertexNormals()
+    parts.add(material, welded)
+  })
+
+  // ---- Blank plates on the bumpers, just proud of the mesh's surface ----
+  for (const [end, decals] of [['front', design.front], ['rear', design.rear]] as const) {
+    for (const d of decals.filter((d) => d.material === 'plate' || d.material === 'plate-band')) {
+      const ys = d.points.map(([, y]) => y)
+      const [y0, y1] = [Math.min(...ys), Math.max(...ys)]
+      let f = end === 'front' ? L : 0
+      for (let i = 0; i < fitted.length; i += 3) {
+        const [x, y, pf] = [fitted[i], fitted[i + 1], fitted[i + 2]]
+        if (Math.abs(x) > 270 || y < y0 || y > y1) continue
+        f = end === 'front' ? Math.min(f, pf) : Math.max(f, pf)
+      }
+      const g = new ShapeGeometry(new Shape(d.points.map(([x, y]) => new Vector2(mm(x), mm(y)))))
+      const lift = d.material === 'plate-band' ? 0.006 : 0.004
+      if (end === 'front') parts.add(d.material, g, [0, 0, zOf(f) + lift])
+      else parts.add(d.material, g, [0, 0, zOf(f) - lift], [0, Math.PI, 0])
+    }
+  }
+
+  // Dark wheel wells behind the cut-outs.
+  for (const ax of axles) {
+    const g = new CylinderGeometry(mm(tyreR + 30), mm(tyreR + 30), mm(real.width - 2 * real.tyre.width - 160), 20, 1, false, 0, Math.PI)
+    parts.add('trim', g, [0, mm(tyreR), zOf(ax)], [0, 0, Math.PI / 2])
+  }
+
+  const car = parts.toGroup(id, mats)
+  car.add(...wheels(real, shape, design, mats))
+  return car
+}
+
 // GLTFExporter writes binary output through FileReader, which Node does not have.
 if (!('FileReader' in globalThis)) {
   class NodeFileReader {
@@ -761,11 +1014,15 @@ if (!('FileReader' in globalThis)) {
   Object.assign(globalThis, { FileReader: NodeFileReader })
 }
 
-const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'models')
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const outDir = join(root, 'public', 'models')
+const sourceDir = join(root, 'content', 'models-src')
 mkdirSync(outDir, { recursive: true })
 const exporter = new GLTFExporter()
 for (const id of Object.keys(carShapes) as CarId[]) {
-  const glb = (await exporter.parseAsync(buildCar(id), { binary: true })) as ArrayBuffer
+  const source = sources[id]
+  const car = source ? await buildFromSource(id, join(sourceDir, source)) : buildCar(id)
+  const glb = (await exporter.parseAsync(car, { binary: true })) as ArrayBuffer
   writeFileSync(join(outDir, `${id}.glb`), Buffer.from(glb))
   console.log(`${id}.glb  ${(glb.byteLength / 1024).toFixed(1)} KB`)
 }
