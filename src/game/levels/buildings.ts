@@ -37,6 +37,8 @@ export interface BuildingStyle {
   seed: string
   /** The country's flag colours, left to right. */
   flag: readonly [string, string, string]
+  /** The flag carries a coat of arms on its middle band (Moldova's eagle with its shield). */
+  emblem?: boolean
   /** The stop's accent colour (one of the flag colours, as on the shelter). */
   accent: string
 }
@@ -60,6 +62,27 @@ function windowRow(width: number, frontZ: number, y: number, count: number, door
   return Array.from({ length: count }, (_, i) => -width / 2 + gap * (i + 0.5))
     .filter((x) => doors.every((door) => Math.abs(x - door) > Math.max(gap * 0.6, 1.2)))
     .map((x) => box([gap * 0.55, 0.75, 0.08], [x, y, frontZ + 0.04], WINDOW))
+}
+
+/**
+ * A flag of three vertical bands flying from a pole's top at (x, y, z), left edge at the pole; with `style.emblem`,
+ * the coat of arms on the middle band: a golden-brown eagle holding a red and blue shield.
+ */
+function flagParts(style: BuildingStyle, x: number, y: number, z: number): Part[] {
+  const [band, height] = [0.36, 0.85]
+  const parts = style.flag.map((colour, i) => box([band, height, 0.05], [x + 0.05 + band * (i + 0.5), y, z], colour))
+  if (style.emblem) {
+    const [cx, f] = [x + 0.05 + band * 1.5, z + 0.035]
+    const EAGLE = '#a8743a'
+    parts.push(
+      box([0.08, 0.34, 0.02], [cx, y, f], EAGLE),
+      ...[-1, 1].map((side) => box([0.1, 0.22, 0.02], [cx + side * 0.09, y + 0.05, f], EAGLE)),
+      box([0.05, 0.06, 0.02], [cx, y + 0.2, f], EAGLE),
+      box([0.12, 0.08, 0.02], [cx, y - 0.01, f + 0.01], style.flag[2]),
+      box([0.12, 0.08, 0.02], [cx, y - 0.09, f + 0.01], style.flag[0]),
+    )
+  }
+  return parts
 }
 
 function home(style: BuildingStyle): Part[] {
@@ -117,7 +140,6 @@ function studio(style: BuildingStyle): Part[] {
 function school(style: BuildingStyle): Part[] {
   const [w, d] = [8, 4.6]
   const h = 2 * FLOOR_HEIGHT + 0.5
-  const [a, b, c] = style.flag
   return [
     box([w, h, d], [0, h / 2, 0], '#f2c79b'),
     box([w + 0.3, 0.25, d + 0.3], [0, h + 0.12, 0], '#9a3412'),
@@ -129,7 +151,7 @@ function school(style: BuildingStyle): Part[] {
     { shape: 'gable', size: [2.8, 0.8, 1.2], position: [0, 2.2, d / 2 + 0.5], colour: style.accent },
     // Flagpole with the country's flag
     box([0.12, 5, 0.12], [3.3, 2.5, d / 2 + 0.3], '#e5e7eb'),
-    ...[a, b, c].map((colour, i) => box([0.3, 0.7, 0.05], [3.3 + 0.21 + i * 0.3, 4.5, d / 2 + 0.3], colour)),
+    ...flagParts(style, 3.3, 4.5, d / 2 + 0.3),
   ]
 }
 
@@ -150,6 +172,9 @@ function college(style: BuildingStyle): Part[] {
     box([1, 1, 0.06], [2.9, h + 1.1, 1.53], '#f8fafc'),
     box([0.08, 0.4, 0.04], [2.9, h + 1.25, 1.58], '#111827'),
     box([0.3, 0.08, 0.04], [3.02, h + 1.1, 1.58], '#111827'),
+    // A flagpole on the tower
+    box([0.08, 2, 0.08], [2.9, h + 2.9, 0.6], '#e5e7eb'),
+    ...flagParts(style, 2.9, h + 3.45, 0.6),
     box([1.4, 1.9, 0.08], [0, 0.95, d / 2 + 0.04], DOOR),
     box([2.2, 0.14, 0.8], [0, 2.05, d / 2 + 0.4], style.accent),
   ]
@@ -157,7 +182,6 @@ function college(style: BuildingStyle): Part[] {
 
 function university(style: BuildingStyle): Part[] {
   const [w, h, d] = [8.6, 3.6, 4]
-  const [a, b, c] = style.flag
   const front = d / 2
   return [
     box([w, h, d], [0, h / 2, 0], '#e7e0d2'),
@@ -172,8 +196,8 @@ function university(style: BuildingStyle): Part[] {
     ...[-1, 1].map((side) => box([1, 1.5, 0.08], [side * 3.7, 1.8, front + 0.04], WINDOW)),
     box([6.2, 0.12, 0.1], [0, 2.86, front + 1.43], style.accent),
     // Flag on the roof
-    box([0.1, 2, 0.1], [3.5, h + 1.3, 0], '#e5e7eb'),
-    ...[a, b, c].map((colour, i) => box([0.3, 0.7, 0.05], [3.5 + 0.21 + i * 0.3, h + 1.9, 0], colour)),
+    box([0.1, 2, 0.1], [3.3, h + 1.3, 0], '#e5e7eb'),
+    ...flagParts(style, 3.3, h + 1.85, 0),
   ]
 }
 

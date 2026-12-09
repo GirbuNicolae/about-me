@@ -1,13 +1,14 @@
 import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
 import { Text } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
-import { Suspense, useMemo } from 'react'
+import { Fragment, Suspense, useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
 import { checkpoints, type Country, journey } from '../../content.ts'
 import { welcomeText } from '../../components/countryText.ts'
 import { Building } from './Building.tsx'
 import { bayParts, partsGeometry, shelterParts } from './buildings.ts'
 import { Kiosk } from './Kiosk.tsx'
+import { CountryLand } from './CountryLand.tsx'
 import { RoadWorks } from './RoadWorks.tsx'
 import { Scenery } from './Scenery.tsx'
 import {
@@ -207,7 +208,10 @@ export function JourneyLevel({ level }: { level: Level }) {
       </RigidBody>
       <Road level={level} />
       {level.verges.map((verge) => (
-        <VergeLand key={verge.country} verge={verge} />
+        <Fragment key={verge.country}>
+          <VergeLand verge={verge} />
+          <CountryLand verge={verge} />
+        </Fragment>
       ))}
       {level.stops.map((stop) => (
         <Stop key={stop.segmentId} stop={stop} />

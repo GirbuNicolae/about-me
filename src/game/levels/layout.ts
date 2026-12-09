@@ -22,6 +22,8 @@ export interface BusStop {
   company: string
   /** The country's flag colours. */
   flag: readonly [string, string, string]
+  /** Whether the flag carries a coat of arms (Moldova's). */
+  flagEmblem: boolean
   /** The name over the building's entrance. */
   sign: string
 }
@@ -144,6 +146,7 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
         building: segment.building,
         company: (segment.jobId && jobById(segment.jobId)?.company) || segment.id,
         flag: leg.flagColours,
+        flagEmblem: leg.flagEmblem ?? false,
         sign: buildingSign(segment),
       })
       if (previous && previous !== segment.vehicle) {

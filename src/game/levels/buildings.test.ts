@@ -99,3 +99,14 @@ describe('a building shared by two stops', () => {
   })
 })
 
+
+describe('flags', () => {
+  const moldova: BuildingStyle = { seed: 'ASE', flag: ['#0046ae', '#ffd200', '#cc092f'], emblem: true, accent: '#ffd200' }
+  const romania: BuildingStyle = { seed: 'IT School', flag: ['#002b7f', '#fcd116', '#ce1126'], accent: '#fcd116' }
+  const eagle = (style: BuildingStyle) => buildingParts({ kind: 'university' }, style).filter((p) => p.colour === '#a8743a')
+
+  it("puts Moldova's coat of arms (the eagle) on its flag, and nothing on a plain tricolour", () => {
+    expect(eagle(moldova).length).toBeGreaterThan(0)
+    expect(eagle(romania)).toEqual([])
+  })
+})

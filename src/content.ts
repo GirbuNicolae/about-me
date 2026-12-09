@@ -74,6 +74,8 @@ export interface Leg {
   flag: string
   /** The flag's three vertical stripes, left to right (border gates and bus stop signs in the 3D world). */
   flagColours: [string, string, string]
+  /** The flag has a coat of arms on its middle band (Moldova's eagle holding the shield). */
+  flagEmblem?: boolean
   segments: JourneySegment[]
 }
 
@@ -281,6 +283,7 @@ export const journey: Leg[] = [
     country: 'Moldova',
     flag: '🇲🇩',
     flagColours: ['#0046ae', '#ffd200', '#cc092f'],
+    flagEmblem: true,
     segments: [
       { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk', building: { kind: 'home', sign: 'Home' } },
       { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college' } },

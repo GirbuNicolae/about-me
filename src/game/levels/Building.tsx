@@ -39,7 +39,7 @@ function NameText({ spot, text }: { spot: SignSpot; text: string }) {
 export function Building({ site }: { site: BuildingSite }) {
   const { stops, x } = site
   const first = stops[0]
-  const style = useMemo(() => ({ seed: first.company, flag: first.flag, accent: stopAccent(first) }), [first])
+  const style = useMemo(() => ({ seed: first.company, flag: first.flag, emblem: first.flagEmblem, accent: stopAccent(first) }), [first])
   // A shared building takes the tallest of its stops' buildings, and a door at each of them.
   const building = useMemo(() => {
     if (stops.length === 1) return first.building
