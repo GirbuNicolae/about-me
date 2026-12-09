@@ -54,11 +54,9 @@ function PrimitiveCar({ id, speed }: { id: CarId; speed?: RefObject<number> }) {
   useWheelSpin(id, speed, () => wheels.current.filter((w): w is Group => w !== null))
   const shape = carShapes[id]
   const vehicle = vehicles[id]
-  const { length, width, bodyHeight, clearance, wheelRadius, cabin } = shape
+  const { length, width, bodyHeight, clearance, wheelRadius, cabin, axles, wheelX } = shape
   const bodyY = clearance + bodyHeight / 2
   const cabinY = clearance + bodyHeight + cabin.height / 2
-  const wheelX = width / 2 - 0.12
-  const wheelZ = length / 2 - wheelRadius - 0.25
 
   return (
     <group>
@@ -79,19 +77,19 @@ function PrimitiveCar({ id, speed }: { id: CarId; speed?: RefObject<number> }) {
       {/* Wheels */}
       {/* Wheels, each turning on its axle, with a spoke so the turning shows */}
       {[-1, 1].flatMap((side, i) =>
-        [-1, 1].map((end, j) => (
+        [axles.rear, axles.front].map((wheelZ, j) => (
           <group
-            key={`${side}${end}`}
+            key={`${side}${j}`}
             ref={(g) => {
               wheels.current[i * 2 + j] = g
             }}
-            position={[side * wheelX, wheelRadius, end * wheelZ]}
+            position={[side * wheelX, wheelRadius, wheelZ]}
           >
             <mesh rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[wheelRadius, wheelRadius, 0.26, 10]} />
+              <cylinderGeometry args={[wheelRadius, wheelRadius, 0.18, 10]} />
               <meshStandardMaterial color={TYRE} />
             </mesh>
-            <mesh position={[side * 0.135, 0, 0]}>
+            <mesh position={[side * 0.1, 0, 0]}>
               <boxGeometry args={[0.02, wheelRadius * 1.3, wheelRadius * 0.28]} />
               <meshStandardMaterial color={SPOKE} />
             </mesh>

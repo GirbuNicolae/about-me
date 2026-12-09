@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { vehicles } from '../../content.ts'
-import { carHeight, type CarId, carShapes } from './shapes.ts'
+import { carHeight, type CarId, carShapes, mm } from './shapes.ts'
 
 interface Gltf {
   meshes: { name?: string; primitives: { attributes: { POSITION: number }; material: number }[] }[]
@@ -61,7 +61,9 @@ describe('generated car models (npm run models)', () => {
         expect(Math.abs(min[1])).toBeLessThan(0.01) // tyres are 18-sided, so they touch down within 1 cm
         expect(max[1]).toBeGreaterThan(carHeight(shape) - 0.05)
         expect(max[1]).toBeLessThan(carHeight(shape) + 0.12) // roof rails may stick up a little
-        expect(max[0] - min[0]).toBeLessThan(shape.width + 0.12) // mirrors
+        // Body as wide as the real car; mirrors add what they do on real cars (about 220–300 mm).
+        expect(max[0] - min[0]).toBeGreaterThan(shape.width - 0.03)
+        expect(max[0] - min[0]).toBeLessThan(shape.width + mm(320))
         expect(max[2] - min[2]).toBeGreaterThan(shape.length - 0.05)
         expect(max[2] - min[2]).toBeLessThan(shape.length + 0.15)
       })
