@@ -181,6 +181,8 @@ test.describe('checkpoints', () => {
   })
 
   test('fast-travels to a job and goes in with E; fast travel from inside goes back out to the road', async ({ page }) => {
+    // Many steps (in, a dialog, back out by fast travel): more than 30 s on the slow CI runners.
+    test.slow()
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'planeo' }).click()
