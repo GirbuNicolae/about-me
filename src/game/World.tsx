@@ -9,9 +9,9 @@ import { PromptAnchor } from './PromptAnchor.tsx'
 import { JourneyLevel } from './levels/JourneyLevel.tsx'
 import { playableLegs } from './levels/built.ts'
 import { buildWorld, FLOOR_Y } from './levels/layout.ts'
+import { useTheme } from '../lib/theme.ts'
+import { LIGHTING, windowGlow } from './night.ts'
 
-/** The page's white, as the sky, the fog and the floor: the world stands on a plain, colourless floor. */
-const BACKGROUND = '#f3f2ef'
 import { GRAVITY } from './physics.ts'
 import { gameStore, resetGame } from './store.ts'
 import { type Quality, qualitySettings } from './quality.ts'
@@ -42,6 +42,11 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
   const [quality, setQuality] = useState<Quality>('high')
   const [calm] = useState(prefersReducedMotion)
   const settings = qualitySettings(quality)
+  // Light mode is day, dark mode is night: the sky, fog and floor take the page's colour; lamps and windows light up.
+  const light = LIGHTING[useTheme()]
+  useEffect(() => {
+    windowGlow.value = light.glow
+  }, [light])
   const changeQuality = (q: Quality) => {
     setQuality(q)
     gameStore.setState({ quality: q })
@@ -63,9 +68,9 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
         // The canvas itself is decorative for assistive tech: everything in it is also real HTML.
         onCreated={({ gl }) => gl.domElement.setAttribute('aria-hidden', 'true')}
       >
-        <color attach="background" args={[BACKGROUND]} />
-        <fog attach="fog" args={[BACKGROUND, 45, 140]} />
-        <hemisphereLight args={['#ffffff', '#d9d6cf', 1.2]} />
+        <color attach="background" args={[light.sky]} />
+        <fog attach="fog" args={[light.sky, 45, 140]} />
+        <hemisphereLight args={[light.hemisphere.sky, light.hemisphere.ground, light.hemisphere.intensity]} />
         {/* Lowers the resolution and turns shadows off when frames are slow; back up when they recover. */}
         <PerformanceMonitor
           onDecline={() => changeQuality('low')}
@@ -73,11 +78,12 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
           flipflops={3}
           onFallback={() => changeQuality('low')}
         />
-        <Sun shadows={settings.shadows} />
+        <Sun shadows={settings.shadows} colour={light.sun.colour} intensity={light.sun.intensity} />
         {/* The plain floor the countries stand on */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(level.road.fromX + level.road.toX) / 2, FLOOR_Y, 0]} receiveShadow>
           <planeGeometry args={[level.road.toX - level.road.fromX + 300, 300]} />
-          <meshStandardMaterial color={BACKGROUND} />
+          {/* The page's colour, as the sky and the fog: the world stands on a plain, colourless floor. */}
+          <meshStandardMaterial color={light.sky} />
         </mesh>
         <Physics gravity={[0, -GRAVITY, 0]}>
           <JourneyLevel level={level} />

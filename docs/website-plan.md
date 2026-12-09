@@ -295,6 +295,17 @@ Later:
 - **Chat backend:** a streaming endpoint (e.g. a Vercel Function using the AI SDK with Claude) that follows `docs/chat-api.md`.
   Set `VITE_CHAT_API_URL` and the mock switches off.
 - **Projects:** fill them in when ready.
+- **Dark mode and night:** done: a "Dark mode" toggle in the header (pressed = dark; saved; the first visit follows the
+  system; `index.html` applies it before the first paint). Every page uses the CSS variables, with a dark set in
+  `index.css` (axe-clean in both). In the game dark mode is night (`game/night.ts`): a dark sky, moonlight, street lamps
+  lit with pools of light (`levels/Lamps.tsx`), windows lit (the building shader), and the car's head- and tail-lights
+  and beam on.
+- **On foot and by car:** done: you start on foot and walk only on the pavements, crossing the road on zebra
+  crossings. Each car waits in a parking bay across the road from the buildings (`parkings` in `layout.ts`, where its
+  part of the journey starts). Walk into its bay to get in, drive the whole road either way, and stop back in its bay
+  to get out. There are no automatic swaps, and no text about cars. The Mégane's parking is at the Moldova/Romania
+  border. You can also walk up a building's path to its door to go in (as pressing E does).
+- **Street:** the yellow bus-bay markings are gone and the shelters are smaller.
 - **Border lines:** done: a solid line painted across the road at each border, with the country you leave and the one
   you enter written along it, one on each side (MOLDOVA | ROMANIA, ROMANIA | BELGIUM). The status bar names the country in HTML.
 - **Outfits:** done: the walking figure (`Person.tsx`, smooth shapes) wears each step's `outfit` from `content.ts`

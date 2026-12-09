@@ -1,18 +1,38 @@
 :root {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
-  /* One pale, minimal palette for the whole site (the same as the game's world); light only. */
+  /* One pale, minimal palette for the whole site (the same as the game's world); a dark one below. */
   --ink: #1c1b19;
   --muted: #5f5c57;
   --line: #e2dfd9;
   --paper: #f3f2ef;
   --card: #fff;
   --soft: #e9e7e2;
+  /* Text on an ink-coloured button, and that button hovered */
+  --on-ink: #fff;
+  --ink-hover: #3a3834;
+  --bubble: #efe9dc;
+  --field-border: #8a867f;
   --link: var(--ink);
   --bg: var(--paper);
   color: var(--ink);
   background: var(--bg);
   color-scheme: light;
+}
+
+/* Dark mode (the header's switch; the first visit follows the system): night in the game too. Every pair keeps 4.5:1. */
+:root[data-theme='dark'] {
+  --ink: #ecebe7;
+  --muted: #a9a59e;
+  --line: #36342f;
+  --paper: #131312;
+  --card: #1d1c1a;
+  --soft: #2a2825;
+  --on-ink: #131312;
+  --ink-hover: #cfccc5;
+  --bubble: #2c2924;
+  --field-border: #7d7972;
+  color-scheme: dark;
 }
 
 /* Inter for headings (self-hosted, latin only; the body keeps the system font). The bold one is preloaded (see
@@ -63,14 +83,14 @@ a { color: var(--link); }
   border-radius: 999px;
   border: 1px solid var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   cursor: pointer;
 }
-.button:hover { background: #3a3834; border-color: #3a3834; }
+.button:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
 .button-small { padding: 0.35rem 0.8rem; }
 /* A secondary button: outlined, in the link colour */
 .button-outline { background: transparent; color: var(--link); border-color: currentColor; }
-.button-outline:hover { background: rgb(28 27 25 / 0.06); border-color: currentColor; }
+.button-outline:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); border-color: currentColor; }
 a.button { text-decoration: none; display: inline-flex; align-items: center; }
 
 
@@ -105,7 +125,7 @@ body:has(.play-full) .site-header {
   right: 0;
   max-width: none;
   padding-block: 0.5rem;
-  background: rgb(243 242 239 / 0.86);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
   backdrop-filter: blur(8px);
 }
 main h1:focus { outline: none; }
@@ -119,10 +139,10 @@ main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   white-space: nowrap;
   padding: 0.75rem 1rem;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   border-radius: 0 0 0.5rem 0.5rem;
 }
-.skip-link:focus { top: 0; color: #fff; }
+.skip-link:focus { top: 0; color: var(--on-ink); }
 
 .site-header {
   display: flex;
@@ -181,7 +201,7 @@ main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   border-radius: 1rem;
   color: inherit;
   background: var(--card);
-  box-shadow: 0 16px 48px rgb(28 27 25 / 0.18);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.25);
 }
 .panel::backdrop { background: rgb(28 27 25 / 0.4); }
 .panel-body { padding: clamp(1rem, 4vw, 1.75rem); }
@@ -204,7 +224,7 @@ main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   padding: 0.6rem 0.8rem;
   border-radius: 0.5rem;
   border: 1px solid var(--line);
-  background: #efe9dc;
+  background: var(--bubble);
   color: var(--ink);
   font-size: 0.95rem;
 }
@@ -212,7 +232,7 @@ main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .chat-message { max-width: 90%; display: flex; gap: 0.5rem; align-items: flex-end; }
 .chat-bubble { padding: 0.6rem 0.8rem; border-radius: 0.75rem; overflow-wrap: anywhere; min-width: 0; }
 .chat-question { align-self: flex-end; }
-.chat-question .chat-bubble { background: var(--ink); color: #fff; border-bottom-right-radius: 0.2rem; }
+.chat-question .chat-bubble { background: var(--ink); color: var(--on-ink); border-bottom-right-radius: 0.2rem; }
 .chat-answer { align-self: flex-start; }
 .chat-answer .chat-bubble { background: var(--soft); color: var(--ink); border-bottom-left-radius: 0.2rem; }
 .chat-avatar { width: 2rem; height: 2rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
@@ -262,7 +282,7 @@ main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   cursor: pointer;
   text-align: left;
 }
-.chat-suggestion:hover { background: rgb(28 27 25 / 0.06); }
+.chat-suggestion:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .chat-form { display: flex; flex-direction: column; gap: 0.35rem; }
 .chat-form label { font-weight: 600; }
 .chat-form-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -272,7 +292,7 @@ main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   min-height: 44px;
   font: inherit;
   padding: 0.4rem 0.7rem;
-  border: 1px solid #8a867f;
+  border: 1px solid var(--field-border);
   border-radius: 0.5rem;
   color: inherit;
   background: transparent;
@@ -284,3 +304,22 @@ main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .tech-list { margin: 0.5rem 0 0; display: grid; gap: 0.5rem; }
 .tech-list dt { font-weight: 600; }
 .tech-list dd { margin: 0; color: var(--muted); }
+
+/* The light/dark switch in the header: a small outlined pill, filled when dark mode is on. */
+.theme-toggle {
+  font: inherit;
+  font-size: 0.85rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--ink); }
+.theme-toggle[aria-pressed='true'] { background: var(--soft); }
+.theme-toggle-icon { font-size: 1rem; line-height: 1; }

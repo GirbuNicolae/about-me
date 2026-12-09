@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router'
 import { profile } from '../content.ts'
 import { AskButton } from './AskButton.tsx'
 import { SkipLinks } from './SkipLinks.tsx'
+import { ThemeToggle } from './ThemeToggle.tsx'
 
 const links = [
   { to: '/', label: 'Home' },
@@ -30,6 +31,7 @@ export function SiteHeader() {
           ))}
         </ul>
       </nav>
+      <ThemeToggle />
     </header>
   )
 }

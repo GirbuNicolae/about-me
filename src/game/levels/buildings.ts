@@ -48,7 +48,9 @@ export interface BuildingStyle {
 }
 
 const OFFICE_WALLS = ['#d6d3d1', '#cbd5e1', '#e7d8c9', '#d1d5db', '#e2e8f0']
-const WINDOW = '#3b5b7a'
+/** Windows (and a glass facade) glow at night: Building.tsx finds them by these colours. */
+export const WINDOW = '#3b5b7a'
+export const GLASS_FACADE = '#6f97b8'
 const FRAME = '#475569'
 const DOOR = '#5b3a29'
 
@@ -109,7 +111,7 @@ function office(building: Building, style: BuildingStyle): Part[] {
   const walls = OFFICE_WALLS[hash(style.seed) % OFFICE_WALLS.length]
   const parts: Part[] = []
   if (building.glass) {
-    parts.push(box([w, h, d], [0, h / 2, 0], '#6f97b8'))
+    parts.push(box([w, h, d], [0, h / 2, 0], GLASS_FACADE))
     // A light band at every floor.
     for (let f = 1; f <= floors; f++) parts.push(box([w + 0.1, 0.14, d + 0.1], [0, f * FLOOR_HEIGHT, 0], '#e2e8f0'))
   } else {
@@ -349,14 +351,6 @@ export function shelterParts(accent: string): Part[] {
     box([0.1, 3, 0.1], [2.9, 1.5, 0.6], '#94a3b8'),
     box([0.9, 0.9, 0.06], [2.9, 3.1, 0.6], '#facc15'),
     box([0.5, 0.12, 0.07], [2.9, 3.1, 0.6], '#15803d'),
-  ]
-}
-
-/** The yellow bus bay on the road at a stop: its two ends and the line along the far kerb, around the stop's x. */
-export function bayParts(kerbZ: number): Part[] {
-  return [
-    ...[-1, 1].map((end) => box([0.15, 0.02, 1.4], [end * 3, 0.012, kerbZ + 0.9], '#facc15')),
-    box([6.15, 0.02, 0.15], [0, 0.012, kerbZ + 1.55], '#facc15'),
   ]
 }
 

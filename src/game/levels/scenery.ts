@@ -4,7 +4,7 @@
 // pavements, a stop's way to its door, its shelter, the kiosk or a building.
 import { BUILDING_SITE as BUILDING_FOOTPRINT, type Part } from './buildings.ts'
 import { WORKS_LENGTH } from './roadWorks.ts'
-import { BUILDING_FRONT_Z, GRASS_TOP, type Level, ROAD, SHELTER_OFFSET_X, SIDEWALK_OUTER, STOP_SPACING, VERGE_HALF_DEPTH } from './layout.ts'
+import { BUILDING_FRONT_Z, GRASS_TOP, type Level, parkings, ROAD, SHELTER_OFFSET_X, SIDEWALK_OUTER, STOP_SPACING, VERGE_HALF_DEPTH } from './layout.ts'
 
 export interface Tree {
   x: number
@@ -102,7 +102,13 @@ export function buildScenery(level: Level): Scenery {
     fences.push({ fromX: verge.fromX + 0.5, toX: verge.toX - 0.5, z: NEAR_FENCE_Z })
     fences.push({ fromX: verge.fromX + 0.5, toX: verge.toX - 0.5, z: BACK_FENCE_Z })
   }
-  return { trees, bushes, fences, benches }
+  // Benches keep clear of the parking bays and the crossings: moved along a little if they would be in the way.
+  const spots = parkings(level)
+  const clear = (x: number) => spots.every((p) => Math.abs(x - p.x) > 4.5 && Math.abs(x - p.crossingX) > 2.5)
+  const free = benches
+    .map((b) => ({ x: [b.x, b.x - 3, b.x + 3, b.x - 6, b.x + 6].find(clear) }))
+    .filter((b): b is Bench => b.x !== undefined)
+  return { trees, bushes, fences, benches: free }
 }
 
 /** The scenery is drawn in stretches this long (m): one draw call each, and stretches out of view aren't drawn. */

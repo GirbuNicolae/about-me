@@ -6,9 +6,28 @@ import { useStore } from 'zustand'
 import type { Group } from 'three'
 import { type ControlName, inputDirection } from '../controls.ts'
 import { type Heading, laneDrive, TURN_RATE, turnToward } from '../driving.ts'
-import { arrivalPoint, checkpointAt, countryAt, type Level, stepAt, type Vec3, vehicleAt } from '../levels/layout.ts'
+import {
+  arrivalPoint,
+  checkpointAt,
+  countryAt,
+  doorAt,
+  GET_IN_REACH,
+  GET_OUT_REACH,
+  GET_OUT_SPEED,
+  type Level,
+  PARKED_Z,
+  parkingAt,
+  parkings,
+  ROAD,
+  SIDEWALK_OUTER,
+  stepAt,
+  type Vec3,
+  walkable,
+  WALK_EDGE,
+  WALK_Z,
+} from '../levels/layout.ts'
 import { WALK_SPEED } from '../physics.ts'
-import { gameStore } from '../store.ts'
+import { enterBuilding, gameStore } from '../store.ts'
 import { outfitFor } from './outfit.ts'
 import { Avatar } from './Avatar.tsx'
 
@@ -33,6 +52,12 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
   const { world, rapier } = useRapier()
   /** One ground ray, reused every frame (no per-frame allocation). */
   const groundRay = useRef<InstanceType<typeof rapier.Ray> | null>(null)
+  /** Whether the player was in a building last frame (to step back onto the road after leaving). */
+  const wasInside = useRef(false)
+  /** On foot: the last place (x, z) you were allowed to stand (pavements, crossings), to slide back to. */
+  const lastOk = useRef<[number, number] | null>(null)
+  /** Driving: whether you have left the car's bay since getting in (only then does stopping there get you out). */
+  const leftBay = useRef(false)
 
   useFrame((_, dt) => {
     const rb = body.current
@@ -65,6 +90,22 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
       ground = lane.velocity
     }
     rb.setLinvel({ x: ground.x, y: vy, z: ground.z }, true)
+    // On foot you keep to the pavements and cross the road only on a zebra crossing: the road is for cars. Stepping
+    // off slides you back along the edge; arriving on the road (the start, fast travel) puts you on the far pavement.
+    if (!driving && !paused) {
+      const ok = lastOk.current
+      if (walkable(level, p.x, p.z)) lastOk.current = [p.x, p.z]
+      else {
+        let [nx, nz] = [p.x, p.z]
+        if (!ok || Math.hypot(p.x - ok[0], p.z - ok[1]) > 6) nz = WALK_Z
+        // Stepped off a pavement onto the road: stop at the kerb's edge.
+        else if (Math.abs(ok[1]) >= WALK_EDGE) nz = Math.sign(ok[1]) * WALK_EDGE
+        // Walked sideways off a crossing: stay on it.
+        else nx = ok[0]
+        rb.setTranslation({ x: nx, y: Math.max(p.y, 1), z: nz }, true)
+        lastOk.current = [nx, nz]
+      }
+    }
 
     // Face the direction of travel.
     const f = figure.current
@@ -76,7 +117,8 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
       f.rotation.y = Math.atan2(dir.x, dir.z)
     }
 
-    let position: Vec3 = [p.x, p.y, p.z]
+    const now = rb.translation()
+    let position: Vec3 = [now.x, now.y, now.z]
     const travel = state.travel
     const arrival = travel && travel.seq !== travelSeq.current ? arrivalPoint(level, travel.segmentId) : undefined
     if (travel) travelSeq.current = travel.seq
@@ -86,15 +128,54 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
       rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
     }
 
+    // Back from a building you walked into: step back off its path, onto the pavement edge of the road.
+    if (wasInside.current && !state.inside && position[2] < -SIDEWALK_OUTER) {
+      position = [position[0], position[1], WALK_Z]
+      rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
+      rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      if (f) f.rotation.y = 0
+    }
+    wasInside.current = state.inside !== null
+    // On foot, walking up a building's path to its door takes you in (as pressing E at the stop does).
+    if (!driving && !state.inside) {
+      const door = doorAt(level, position)
+      if (door) enterBuilding(door)
+    }
+    // Walking into a parked car's bay gets you in: you drive off from there, along the road, either way.
+    let nextVehicle = state.vehicle
+    if (!driving && !state.inside) {
+      const parking = parkingAt(level, position)
+      if (parking) {
+        nextVehicle = parking.car
+        position = [parking.x, position[1] + 0.1, PARKED_Z]
+        rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
+        rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
+        heading.current = 1
+        leftBay.current = false
+        if (f) f.rotation.y = Math.PI / 2
+      }
+    } else if (driving && !state.inside) {
+      // Driving back to the car's bay and stopping there gets you out: it stays parked, you stand on the pavement beside it.
+      const home = parkings(level).find((pk) => pk.car === state.vehicle)
+      const gap = home ? Math.abs(position[0] - home.x) : Infinity
+      if (gap > GET_OUT_REACH + 1) leftBay.current = true
+      if (home && leftBay.current && gap <= GET_OUT_REACH && Math.abs(v.x) < GET_OUT_SPEED) {
+        nextVehicle = 'walk'
+        position = [home.x - GET_IN_REACH - 1, position[1] + 0.2, (ROAD.width / 2 + SIDEWALK_OUTER) / 2]
+        rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
+        rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
+        lastOk.current = [position[0], position[2]]
+      }
+    }
+
     const nearby = checkpointAt(level, position)
-    const vehicle = vehicleAt(level, position[0])
     const country = countryAt(level, position[0])
     const step = stepAt(level, position[0])
     gameStore.setState({
       player: position,
       grounded,
       ...(nearby !== state.nearby && { nearby }),
-      ...(vehicle !== state.vehicle && { vehicle }),
+      ...(nextVehicle !== state.vehicle && { vehicle: nextVehicle }),
       ...(country !== state.country && { country }),
       ...(step !== state.step && { step }),
     })

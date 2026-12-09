@@ -1,8 +1,9 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { type RefObject, useMemo, useRef } from 'react'
-import { type Group, type Mesh, type MeshStandardMaterial, type Object3D, PMREMGenerator, type Texture, type WebGLRenderer } from 'three'
+import { AdditiveBlending, type Group, type Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PMREMGenerator, type Texture, type WebGLRenderer } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { useStore } from 'zustand'
+import { useTheme } from '../../lib/theme.ts'
 import { carVariant, modelStore } from './modelLoader.ts'
 import { vehicles } from '../../content.ts'
 import { type CarId, carShapes, wheelSpin } from './shapes.ts'
@@ -16,12 +17,52 @@ const SPOKE = '#9ca3af'
  * detailed .glb model once that has downloaded (see modelLoader.ts). No text on or above it, and never a
  * manufacturer logo.
  */
-export function CarModel({ id, speed }: { id: CarId; speed?: RefObject<number> }) {
+export function CarModel({ id, speed, lights = true }: { id: CarId; speed?: RefObject<number>; lights?: boolean }) {
   const scenes = useStore(modelStore, (s) => s.scenes)
-  return carVariant(id, scenes) === 'detailed' ? (
-    <DetailedCar id={id} scene={scenes[id]!} speed={speed} />
-  ) : (
-    <PrimitiveCar id={id} speed={speed} />
+  const night = useTheme() === 'dark'
+  return (
+    <>
+      {carVariant(id, scenes) === 'detailed' ? <DetailedCar id={id} scene={scenes[id]!} speed={speed} /> : <PrimitiveCar id={id} speed={speed} />}
+      {night && lights && <CarLights id={id} />}
+    </>
+  )
+}
+
+const headlamp = new MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff1c2', emissiveIntensity: 3 })
+const taillamp = new MeshStandardMaterial({ color: '#ff3b30', emissive: '#ff1a1a', emissiveIntensity: 2 })
+/** The headlights' beam on the road ahead: a long soft fan, added to what is under it. */
+const beam = new MeshBasicMaterial({ color: '#fff0c4', transparent: true, opacity: 0.22, blending: AdditiveBlending, depthWrite: false })
+
+/**
+ * At night (dark mode) the car's lights are on: glowing head- and tail-lights over the model's, a beam on the road
+ * ahead and a spotlight that lights what is in front. Facing +z, like the car.
+ */
+function CarLights({ id }: { id: CarId }) {
+  const { length, width, bodyHeight, clearance } = carShapes[id]
+  const y = clearance + bodyHeight * 0.65
+  const target = useMemo(() => {
+    const o = new Object3D()
+    o.position.set(0, 0, length / 2 + 9)
+    return o
+  }, [length])
+  return (
+    <group>
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <mesh material={headlamp} position={[side * (width / 2 - 0.25), y, length / 2 + 0.03]}>
+            <boxGeometry args={[0.3, 0.1, 0.04]} />
+          </mesh>
+          <mesh material={taillamp} position={[side * (width / 2 - 0.22), y, -length / 2 - 0.03]}>
+            <boxGeometry args={[0.26, 0.09, 0.04]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh material={beam} position={[0, 0.03, length / 2 + 4]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+        <circleGeometry args={[4.2, 24, Math.PI * 0.32, Math.PI * 0.36]} />
+      </mesh>
+      <primitive object={target} />
+      <spotLight position={[0, y, length / 2]} target={target} color="#fff1c2" intensity={30} distance={22} angle={0.55} penumbra={0.6} decay={1.6} />
+    </group>
   )
 }
 
