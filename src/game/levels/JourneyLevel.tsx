@@ -10,6 +10,7 @@ import { Scenery } from './Scenery.tsx'
 import {
   type BusStop,
   buildingSites,
+  FLOOR_Y,
   GRASS_TOP,
   type Level,
   type Vec3,
@@ -23,9 +24,9 @@ import {
   VERGE_HALF_DEPTH,
 } from './layout.ts'
 
-const GRASS = '#6fae4f'
-const EARTH = '#8a7a66'
-const ASPHALT = '#3f4652'
+const GRASS = '#b7c9a8'
+const EARTH = '#e3dfd8'
+const ASPHALT = '#a19e98'
 /** The shelter is drawn at this scale: small beside the building, whose name is the stop's main sign. */
 const SHELTER_SCALE = 0.65
 
@@ -70,17 +71,18 @@ function Road({ level }: { level: Level }) {
   )
 }
 
-/** A country's land along the road: grass on top, earth below, floating over the water. */
+/** A country's land along the road: a low block standing on the floor, with a thin layer of grass on top. */
 function VergeLand({ verge }: { verge: Verge }) {
   const length = verge.toX - verge.fromX
+  const body = GRASS_TOP - 0.1 - FLOOR_Y
   return (
     <group position={[(verge.fromX + verge.toX) / 2, 0, 0]}>
-      <mesh position={[0, GRASS_TOP - 0.25, 0]} receiveShadow>
-        <boxGeometry args={[length, 0.5, VERGE_HALF_DEPTH * 2]} />
+      <mesh position={[0, GRASS_TOP - 0.05, 0]} receiveShadow>
+        <boxGeometry args={[length, 0.1, VERGE_HALF_DEPTH * 2]} />
         <meshStandardMaterial color={GRASS} flatShading />
       </mesh>
-      <mesh position={[0, -1.6, 0]}>
-        <boxGeometry args={[length - 1, 2.1, VERGE_HALF_DEPTH * 2 - 1]} />
+      <mesh position={[0, FLOOR_Y + body / 2, 0]} receiveShadow>
+        <boxGeometry args={[length, body, VERGE_HALF_DEPTH * 2]} />
         <meshStandardMaterial color={EARTH} flatShading />
       </mesh>
     </group>

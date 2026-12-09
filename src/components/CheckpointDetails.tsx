@@ -15,6 +15,13 @@ export function CheckpointDetails({ segment, headingLevel }: { segment: JourneyS
       </>
     )
   }
+  if (segment.kind === 'birth') {
+    return (
+      <p>
+        Every journey starts somewhere: this one in {profile.born.country}, in {profile.born.year}.
+      </p>
+    )
+  }
   if (segment.kind === 'contact') {
     return (
       <>

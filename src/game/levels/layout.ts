@@ -256,6 +256,8 @@ export const stopAccent = (stop: BusStop) => stop.flag[stop.indexInCountry % 3]
 
 /** The top of the grass: a little below the road, so the two never share a plane. */
 export const GRASS_TOP = -0.05
+/** The plain floor the countries stand on (and the road crosses between them), below the road. */
+export const FLOOR_Y = -0.9
 
 /** One country on its own (used by tests). */
 export const buildLevel = (leg: Leg, startX = 0) => buildWorld([leg], startX)

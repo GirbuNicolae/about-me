@@ -111,11 +111,20 @@ body:has(.play-full) .site-header {
   left: 0;
   right: 0;
   max-width: none;
-  background: rgb(248 250 252 / 0.88);
+  padding-block: 0.5rem;
+  background: rgb(243 242 239 / 0.86);
+  backdrop-filter: blur(8px);
+  color: #1c1b19;
 }
-@media (prefers-color-scheme: dark) {
-  body:has(.play-full) .site-header { background: rgb(15 23 42 / 0.88); }
-}
+/* Minimal, on the game's white: small dark type, no underlines but on the current page */
+/* The game page is always light (a white world), in dark mode too. */
+body:has(.play-full) { background: #f3f2ef; color: #1c1b19; color-scheme: light; --link: #1d4ed8; }
+body:has(.play-full) .site-name { font-size: 1rem; font-weight: 600; }
+body:has(.play-full) .site-nav { gap: 0 1.5rem; }
+body:has(.play-full) .site-nav a { color: #1c1b19; font-size: 0.85rem; text-decoration: none; }
+body:has(.play-full) .site-nav a:hover,
+body:has(.play-full) .site-nav a[aria-current='page'] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; font-weight: 500; }
+body:has(.play-full) .ask-button { border: 1px solid #1c1b19; background: #1c1b19; color: #fff; border-radius: 999px; font-size: 0.85rem; }
 main h1:focus { outline: none; }
 main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
 

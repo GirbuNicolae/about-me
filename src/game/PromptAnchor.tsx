@@ -5,13 +5,13 @@ import { type Level, promptAnchorPoint } from './levels/layout.ts'
 import { promptElement } from './promptElement.ts'
 import { gameStore } from './store.ts'
 
-/** Space (px) kept between the floating prompt and the edges of the game area. */
+/** Space (px) kept between the floating pill and the edges of the game area. */
 const MARGIN = 8
 
 /**
- * Places the stop prompt (HTML) just above the building or kiosk the player is at: projects that point to the
- * screen every frame and sets `--anchor-x`/`--anchor-y` and `data-anchored` on the prompt. When the point is off
- * screen, the prompt keeps its place above the toolbar.
+ * Places the small "E Go in" pill (HTML) just above the building or kiosk the player is at: projects that point to
+ * the screen every frame and sets `--anchor-x`/`--anchor-y` and `data-anchored` on it. When the point is off screen,
+ * the pill is hidden (the card in the corner still shows the stop).
  */
 export function PromptAnchor({ level }: { level: Level }) {
   const camera = useThree((s) => s.camera)

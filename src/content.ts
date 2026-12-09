@@ -55,8 +55,8 @@ export interface Building {
 export interface JourneySegment {
   /** Unique, stable id: used for keys, fast travel and deep links. */
   id: string
-  /** What the checkpoint opens: a job, a school, the about card (start) or contact (finish). */
-  kind: 'job' | 'education' | 'about' | 'contact'
+  /** What the checkpoint opens: where he was born (first), the about card (start), a job, a school, or contact (finish). */
+  kind: 'job' | 'education' | 'about' | 'contact' | 'birth'
   /** Experience entry this checkpoint opens (kind 'job' only). */
   jobId?: string
   /** Education entry this checkpoint opens (kind 'education' only). */
@@ -86,6 +86,8 @@ export const profile = {
   headline: 'Senior Frontend Engineer | React & TypeScript | AI-Driven Engineering | Co-Founder @ Impact Academies Bruxelles',
   shortHeadline: 'Senior Frontend Engineer · React & TypeScript · AI-driven engineering',
   location: 'Brussels, Belgium',
+  /** Where the journey begins: the first stop, before the start. */
+  born: { year: '1997', country: 'Moldova' },
   about:
     "Frontend engineer with 10 years of experience building and shipping web products, from Drupal and Vue.js to senior React and TypeScript work and technical leadership. I lead developers, shape architecture, set coding standards and own releases on enterprise platforms, building reliable frontends for large and regulated customers such as banks. Recently I moved from AI-assisted coding to agentic engineering with Claude Code, Cursor, MCPs, skills and subagents, and added a custom package to my company's internal AI tool that automates a Jira ticket-to-pull-request workflow. I also co-founded an IT school for kids in Brussels, where I hire and manage teachers.",
   photo: { src: 'photo.jpg', alt: 'Portrait of Nicolae Girbu', width: 800, height: 800 },
@@ -287,6 +289,7 @@ export const journey: Leg[] = [
     flagColours: ['#0046ae', '#ffd200', '#cc092f'],
     flagEmblem: true,
     segments: [
+      { id: 'born', kind: 'birth', label: 'Born, 1997', vehicle: 'walk', building: { kind: 'home', sign: '1997' } },
       { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk', building: { kind: 'home', sign: 'Home' } },
       { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college' } },
       { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university' } },

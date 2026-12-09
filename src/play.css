@@ -183,23 +183,6 @@ kbd {
   color: #fff;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
 }
-/* Floating over the building or kiosk the player is at (placed by the 3D world), with a small pointer below. */
-.play-prompt[data-anchored]:not(.play-prompt-empty) {
-  left: var(--anchor-x);
-  top: var(--anchor-y);
-  bottom: auto;
-  transform: translate(-50%, calc(-100% - 10px));
-}
-.play-prompt[data-anchored]:not(.play-prompt-empty)::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -9px;
-  translate: -50% 0;
-  border: 9px solid transparent;
-  border-bottom: 0;
-  border-top-color: rgb(15 23 42 / 0.9);
-}
 .play-prompt-text { margin: 0; max-width: 30rem; }
 .play-prompt-text strong,
 .play-prompt-summary,
@@ -394,3 +377,145 @@ kbd {
     padding: 0.9rem 1rem;
   }
 }
+
+/* ---------- Minimal look: a pale world on a plain white floor, thin dark type, small controls ---------- */
+.play-full {
+  --ink: #1c1b19;
+  --muted: #5f5c57;
+  --line: #e2dfd9;
+  --paper: #f3f2ef;
+  color: var(--ink);
+  background: var(--paper);
+}
+.play-stage { background: var(--paper); }
+/* Everything in the world a little paler and softer */
+.play-stage canvas { filter: saturate(0.45) brightness(1.05) contrast(0.95); }
+
+/* Intro: a small white pill with the photo and name */
+.play-full .play-intro {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--ink);
+  box-shadow: none;
+}
+.play-full .play-intro:not(.play-intro-folded) { padding: 0.75rem 1rem; border-radius: 1rem; }
+.play-full .play-intro h1 { font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+.play-full .play-intro-folded .play-photo { width: 2rem; height: 2rem; }
+.play-full .play-intro p { font-size: 0.85rem; color: var(--muted); }
+.play-full .play-intro a { color: var(--ink); }
+.play-full .play-intro-toggle { font-size: 0.75rem; border-color: var(--line); color: var(--muted); padding: 0 0.6rem; }
+
+/* Toolbar: a thin strip of small type along the bottom */
+.play-full .play-shell { --journey-h: 1.25rem; }
+.play-full .play-toolbar {
+  gap: 0 1rem;
+  padding: 0.25rem clamp(0.75rem, 2vw, 1.5rem);
+  border-top: 1px solid var(--line);
+  background: rgb(243 242 239 / 0.94);
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+.play-full .play-toolbar .button {
+  padding: 0 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.play-full .play-toolbar .button:hover { text-decoration: underline; }
+.play-full .country-status { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.play-full .country-status-label { font-weight: 500; color: var(--ink); }
+.play-full .journey-track { height: 1px; background: var(--line); }
+.play-full .journey-done { background: var(--ink); }
+.play-full .journey-marker { width: 9px; height: 9px; border: 0; background: var(--ink); box-shadow: 0 0 0 3px var(--paper); }
+.play-full .journey-stop::before { width: 5px; height: 5px; border: 0; background: #a8a49d; }
+.play-full .journey-stop[aria-current]::before { width: 8px; height: 8px; border: 0; background: var(--ink); }
+
+/* The current stop: a small card in the bottom-right corner */
+.play-full .play-prompt {
+  left: auto;
+  right: clamp(0.75rem, 2vw, 1.5rem);
+  bottom: calc(3.75rem + var(--journey-h));
+  transform: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  width: auto;
+  max-width: min(20rem, calc(100% - 1.5rem));
+}
+.play-full .play-prompt:not(.play-prompt-empty) {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 10px 30px rgb(28 27 25 / 0.06);
+}
+.play-full .play-prompt-text strong { font-size: 0.95rem; font-weight: 600; }
+.play-full .play-prompt-summary { font-size: 0.8rem; color: var(--muted); }
+.play-full .play-prompt-keys { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.04em; }
+.play-full .play-prompt kbd { border-color: var(--muted); }
+.play-full .play-prompt .button { border-radius: 999px; font-size: 0.8rem; padding: 0 1.1rem; border-color: var(--ink); background: var(--ink); color: #fff; }
+.play-full .play-prompt .button:hover { background: #3a3835; }
+
+/* On touch phones, beside the joystick (bottom left) */
+@media (max-width: 40rem) {
+  .play-full .play-touch .play-prompt {
+    left: calc(clamp(0.75rem, 3vw, 1.5rem) + 8.25rem);
+    right: 0.75rem;
+    max-width: none;
+  }
+}
+
+/* The pill over the building or kiosk you are at */
+.play-pill {
+  position: absolute;
+  z-index: 1;
+  display: none;
+  left: var(--anchor-x);
+  top: var(--anchor-y);
+  transform: translate(-50%, calc(-100% - 6px));
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid #e2dfd9;
+  border-radius: 999px;
+  background: #fff;
+  color: #1c1b19;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgb(28 27 25 / 0.08);
+}
+.play-pill[data-anchored]:not([hidden]) { display: block; }
+.play-pill kbd { color: #5f5c57; border: 0; padding: 0 0.3em 0 0; min-width: 0; }
+@media (pointer: coarse) {
+  .play-pill kbd { display: none; }
+}
+
+/* Hints: small white pills */
+.play-full .play-hint,
+.play-full .play-first-hint {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.78rem;
+  box-shadow: 0 4px 14px rgb(28 27 25 / 0.06);
+}
+.play-full .play-first-hint kbd { border-color: var(--muted); }
+
+/* Inside a building: the same white card */
+.play-full .inside-card {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 10px 30px rgb(28 27 25 / 0.08);
+}
+.play-full .inside-card a { color: var(--ink); }

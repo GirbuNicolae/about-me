@@ -29,11 +29,20 @@ export interface FenceRun {
   z: number
 }
 
+/** A park bench on the near pavement, facing the road. */
+export interface Bench {
+  x: number
+}
+
 export interface Scenery {
   trees: Tree[]
   bushes: Bush[]
   fences: FenceRun[]
+  benches: Bench[]
 }
+
+/** Where the benches stand: at the back of the near pavement, inside the fence (they face the road, towards -z). */
+export const BENCH_Z = SIDEWALK_OUTER - 0.35
 
 /** Trees stand this far behind the building fronts, or further. */
 export const TREE_LINE_Z = BUILDING_FRONT_Z - 2
@@ -58,52 +67,63 @@ export function buildScenery(level: Level): Scenery {
   const trees: Tree[] = []
   const bushes: Bush[] = []
   const fences: FenceRun[] = []
+  const benches: Bench[] = []
   const tree = (x: number, z: number) =>
     trees.push({ x, z, kind: noise(x, z) < 0.5 ? 'pine' : 'round', height: 3.2 + noise(z, x) * 1.8 })
 
   for (const verge of level.verges) {
     const stops = level.stops.filter((s) => s.country === verge.country).sort((a, b) => a.x - b.x)
-    // Between neighbouring buildings (the gap between their footprints), two trees, one behind the other.
+    // Between neighbouring buildings (the gap between their footprints), one tree.
     for (let i = 0; i + 1 < stops.length; i++) {
       if (stops[i + 1].x - stops[i].x !== STOP_SPACING) continue
       // Neighbours with the same name share one building (see buildingSites): no gap between them.
       if (stops[i + 1].sign === stops[i].sign) continue
       const x = (stops[i].x + stops[i + 1].x) / 2
-      tree(x, TREE_LINE_Z - 0.6)
-      tree(x + 0.3, TREE_LINE_Z - 3.6)
+      if (noise(x, 2) < 0.5) tree(x, TREE_LINE_Z - 0.6)
     }
     // A row behind the buildings, and the open land before the first stop and after the last.
     const first = stops[0].x
     const last = stops[stops.length - 1].x
-    for (let x = verge.fromX + 2; x <= verge.toX - 2; x += 4.5) {
+    // Sparse: a minimal scene.
+    for (let x = verge.fromX + 2; x <= verge.toX - 2; x += 11) {
       tree(x + noise(x, 1) - 0.5, BACK_ROW_Z)
       const open = x < first - BUILDING_FOOTPRINT.width / 2 - 1 || x > last + BUILDING_FOOTPRINT.width / 2 + 1
       const works = x + 1.5 > level.ahead.fromX - 1 && x + 1.5 < level.ahead.fromX + WORKS_LENGTH
       if (open && !works) tree(x + 1.5, TREE_LINE_Z - 1 - noise(x, 3) * 2)
     }
-    // Low bushes on the near side, beyond the fence, and two beside each building's door (on the side away from the
-    // shelter, clear of the way in).
-    for (let x = verge.fromX + 1.5; x <= verge.toX - 1.5; x += 3.2 + noise(x, 4) * 2) {
+    // A few low bushes on the near side, beyond the fence, and one beside each building's door (on the side away
+    // from the shelter, clear of the way in).
+    for (let x = verge.fromX + 3; x <= verge.toX - 1.5; x += 10 + noise(x, 4) * 6) {
       bushes.push({ x, z: NEAR_FENCE_Z + 1 + noise(x, 5) * 2.5, size: 0.3 + noise(x, 6) * 0.15 })
     }
-    for (const stop of stops) {
-      const away = -Math.sign(SHELTER_OFFSET_X)
-      for (const dx of [2.4, 3.6]) bushes.push({ x: stop.x + away * dx, z: BUILDING_FRONT_Z + 0.5, size: 0.3 })
-    }
+    for (const stop of stops) bushes.push({ x: stop.x - Math.sign(SHELTER_OFFSET_X) * 2.8, z: BUILDING_FRONT_Z + 0.5, size: 0.3 })
+    // A couple of benches in each country, by the near pavement, between stops.
+    for (let i = 0; i + 1 < stops.length; i += 2) benches.push({ x: (stops[i].x + stops[i + 1].x) / 2 })
     fences.push({ fromX: verge.fromX + 0.5, toX: verge.toX - 0.5, z: NEAR_FENCE_Z })
     fences.push({ fromX: verge.fromX + 0.5, toX: verge.toX - 0.5, z: BACK_FENCE_Z })
   }
-  return { trees, bushes, fences }
+  return { trees, bushes, fences, benches }
 }
 
 /** The scenery is drawn in stretches this long (m): one draw call each, and stretches out of view aren't drawn. */
 export const CHUNK_LENGTH = 24
 
-const LEAVES = ['#3f7d3a', '#4b8b3b', '#2f6b35', '#5a9a42']
-const BUSH = ['#3d7a34', '#4f8f3c', '#356d31']
-const TRUNK = '#6b4a2f'
-const WOOD = '#a0764a'
-const PAVING = '#d6d3d1'
+// Soft, pale colours: the scene is minimal and quiet.
+const LEAVES = ['#a9c29a', '#b5cba5', '#9db78f']
+const BUSH = ['#a3bd95', '#b0c8a1']
+const TRUNK = '#9b8573'
+const WOOD = '#c2ab92'
+const PAVING = '#e6e3de'
+
+/** A park bench facing the road: seat, back and two pairs of legs. */
+function benchParts({ x }: Bench): Part[] {
+  const z = BENCH_Z
+  return [
+    { shape: 'box', size: [1.6, 0.08, 0.45], position: [x, GRASS_TOP + 0.45, z], colour: WOOD },
+    { shape: 'box', size: [1.6, 0.38, 0.07], position: [x, GRASS_TOP + 0.72, z + 0.22], colour: WOOD },
+    ...[-0.65, 0.65].map((dx): Part => ({ shape: 'box', size: [0.08, 0.45, 0.4], position: [x + dx, GRASS_TOP + 0.225, z], colour: '#8f8a84' })),
+  ]
+}
 
 /** How wide a tree's crown is (radius), for its height and kind; never more than TREE_MAX_RADIUS. */
 export const crownRadius = (tree: Tree) => Math.min(TREE_MAX_RADIUS, tree.height * (tree.kind === 'pine' ? 0.22 : 0.24))
@@ -179,6 +199,7 @@ export function sceneryChunks(level: Level, scenery = buildScenery(level)): { ke
   for (const verge of level.verges) for (const [a, b] of pieces(verge.fromX, verge.toX)) add(a, sidewalkParts(a, b))
   for (const tree of scenery.trees) add(tree.x, treeParts(tree))
   for (const bush of scenery.bushes) add(bush.x, bushParts(bush))
+  for (const bench of scenery.benches) add(bench.x, benchParts(bench))
   for (const fence of scenery.fences) for (const [a, b] of pieces(fence.fromX, fence.toX)) add(a, fenceParts(a, b, fence.z))
   // The key names the world too: the geometry cache is shared, and another layout must not reuse these stretches.
   const world = `${level.road.fromX}:${level.ahead.toX}:${level.stops.length}`

@@ -237,8 +237,8 @@ test.describe('checkpoints', () => {
 
   test('keys pressed on the Go in button do not move the player', async ({ page }) => {
     await openGame(page)
-    await expect.poll(() => nearby(page)).toBe('start')
-    const open = page.getByRole('button', { name: 'Go in: Start: about me' })
+    await expect.poll(() => nearby(page)).toBe('born')
+    const open = page.getByRole('button', { name: 'Go in: Born, 1997' })
     await page.keyboard.press('Tab')
     await expect(open).toBeFocused()
     const x = (await player(page))![0]

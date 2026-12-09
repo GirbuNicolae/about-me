@@ -87,7 +87,7 @@ describe('the road', () => {
     const length = world.road.toX - world.road.fromX
     expect(length / DRIVE_SPEED).toBeLessThan(20)
     // The walk to the first car is a few seconds.
-    expect((world.vehicleChanges[0].x - world.spawn[0]) / WALK_SPEED).toBeLessThan(6)
+    expect((world.vehicleChanges[0].x - world.spawn[0]) / WALK_SPEED).toBeLessThan(8)
   })
 })
 
