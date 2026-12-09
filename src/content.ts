@@ -25,6 +25,14 @@ export interface Job {
   start: string // YYYY-MM
   end?: string // YYYY-MM, omitted = present
   highlights: string[]
+  /** Technologies used there: an item each in the building's room in the 3D game, and a list on its card. */
+  tech?: Tech[]
+}
+
+/** A technology at a job: its name and one short line about it (from the CV where it has one). */
+export interface Tech {
+  name: string
+  note: string
 }
 
 export interface Education {
@@ -50,15 +58,33 @@ export interface Building {
    * (the start and the finish).
    */
   sign?: string
+  /** The room inside, seen from above when you go in: furniture that fits what happened there (default by kind). */
+  room?: RoomTheme
 }
+
+/** The rooms inside the buildings (3D game decoration; the stop's card carries the facts). */
+export type RoomTheme =
+  | 'home'
+  | 'classroom'
+  | 'lecture'
+  | 'agency'
+  | 'shop-dev'
+  | 'game-studio'
+  | 'it-class'
+  | 'team'
+  | 'open-plan'
+  | 'kids'
+  | 'meeting'
 
 export interface JourneySegment {
   /** Unique, stable id: used for keys, fast travel and deep links. */
   id: string
-  /** What the checkpoint opens: where he was born (first), the about card (start), a job, a school, or contact (finish). */
-  kind: 'job' | 'education' | 'about' | 'contact' | 'birth'
+  /** What the checkpoint opens: the about card with where he was born (start), a job, a school, or contact (finish). */
+  kind: 'job' | 'education' | 'about' | 'contact'
   /** Experience entry this checkpoint opens (kind 'job' only). */
   jobId?: string
+  /** More roles at the same company, shown at the same stop (one building per company). */
+  alsoJobIds?: string[]
   /** Education entry this checkpoint opens (kind 'education' only). */
   educationId?: string
   vehicle: VehicleId
@@ -116,6 +142,14 @@ export const experience: Job[] = [
       'Opened an IT school for kids in April 2026: 72 students in 12 classes in under eight months.',
       'Hired and manage three teachers (curriculum, onboarding), coaching them with clear boundaries and direct, kind feedback. Also hire sales staff and run accounting, scheduling and operations.',
     ],
+    tech: [
+      { name: 'Scratch', note: 'Kids aged 5–10 make games and animations with Scratch.' },
+      { name: 'Minecraft', note: 'Kids aged 5–7 make their first games in Minecraft.' },
+      { name: 'Robotics', note: 'Kids build models and program construction robots.' },
+      { name: 'Python', note: 'Kids aged 11–13 program games, apps and AI chatbots in Python.' },
+      { name: 'Unity', note: 'Kids aged 11–13 build websites in HTML/CSS and work with Unity.' },
+      { name: 'Blender', note: 'Teenagers aged 14–17 do 3D modelling with Blender.' },
+    ],
   },
   {
     id: 'collibra',
@@ -137,6 +171,12 @@ export const experience: Job[] = [
       'Went from AI-assisted coding to agentic engineering: wrote custom Claude Code skills, then learned to manage subagents and context to get the most out of the tools.',
       "Added a custom package to the company's internal AI tool (built by the AI team) that runs the full ticket-to-PR flow: read the Jira task, implement it, create an environment, run tests on it, check the acceptance criteria, resolve issues, open the PR and publish findings.",
     ],
+    tech: [
+      { name: 'React + TypeScript', note: 'Built React and TypeScript frontends with GraphQL for Data Marketplace, for large enterprise customers including banks.' },
+      { name: 'GraphQL', note: 'Card lists rendered from GraphQL data using a configuration fetched from another endpoint.' },
+      { name: 'Claude Code / AI', note: "Went from AI-assisted coding to agentic engineering: custom Claude Code skills, subagents, and a ticket-to-PR package for the company's internal AI tool." },
+      { name: 'Tests + accessibility', note: 'Covered features with accessibility work and unit, integration and end-to-end tests as part of daily work.' },
+    ],
   },
   {
     id: 'amdaris',
@@ -157,6 +197,12 @@ export const experience: Job[] = [
       'Built complex GraphQL queries, implemented Server-Sent Events for real-time updates, and wrote a Chrome extension that improved work with a third-party integrated application.',
       'Worked with business analysts who turned client requirements into tasks, and decided with the team how to implement them, in an Agile setting.',
     ],
+    tech: [
+      { name: 'React + TypeScript', note: 'Built the React and TypeScript frontend of a custom recruitment CRM that replaced a 20-year-old legacy system.' },
+      { name: 'GraphQL + SSE', note: 'Built complex GraphQL queries and implemented Server-Sent Events for real-time updates.' },
+      { name: 'Jest + RTL', note: 'Wrote unit tests with Jest and React Testing Library for each component and function.' },
+      { name: 'Chrome extension', note: 'Wrote a Chrome extension that improved work with a third-party integrated application.' },
+    ],
   },
   {
     id: 'it-school',
@@ -174,6 +220,12 @@ export const experience: Job[] = [
       'Built starter projects together with students.',
       'Passed the Romanian Ministry of Education trainer exam.',
     ],
+    tech: [
+      { name: 'HTML', note: 'Taught at IT School, 2022–2023.' },
+      { name: 'CSS', note: 'Taught at IT School, 2022–2023.' },
+      { name: 'JavaScript', note: 'Taught at IT School, 2022–2023.' },
+      { name: 'React', note: 'Taught at IT School, 2022–2023.' },
+    ],
   },
   {
     id: 'jivy-group',
@@ -189,6 +241,11 @@ export const experience: Job[] = [
       'Used Git version control to keep the workflow clear.',
       'Worked well independently and in a team to solve problems.',
       'Took part in creating an efficient, readable and reliable architecture for the "core" of the games.',
+    ],
+    tech: [
+      { name: 'React', note: 'Created cross-browser live casino games in React.' },
+      { name: 'TypeScript', note: 'Wrote well-structured code using TypeScript or Flow.' },
+      { name: 'Flow', note: 'Wrote well-structured code using TypeScript or Flow.' },
     ],
   },
   {
@@ -207,6 +264,10 @@ export const experience: Job[] = [
       'Worked well independently and in a team to solve problems.',
       'Kept up with new standards, technologies and trends in web development.',
       'Implemented software changes based on specific design specifications.',
+    ],
+    tech: [
+      { name: 'Vue.js', note: 'Refactored a large Magento e-commerce site step by step using Vue.js and Nuxt.' },
+      { name: 'Nuxt', note: 'Refactored a large Magento e-commerce site step by step using Vue.js and Nuxt.' },
     ],
   },
   {
@@ -240,6 +301,12 @@ export const experience: Job[] = [
       'Delivered fully customisable websites to customers.',
       'Fixed bugs across different Drupal websites.',
       'Developed complex Drupal Views queries.',
+    ],
+    tech: [
+      { name: 'Drupal', note: 'Created Drupal websites from scratch and developed complex Drupal Views queries.' },
+      { name: 'JavaScript', note: 'Learnt at INDRIVO, 2017–2020.' },
+      { name: 'jQuery', note: 'Learnt at INDRIVO, 2017–2020.' },
+      { name: 'Vue.js', note: 'Implemented pixel-perfect user interfaces for .NET platforms using Vue.js.' },
     ],
   },
 ]
@@ -289,14 +356,21 @@ export const journey: Leg[] = [
     flagColours: ['#0046ae', '#ffd200', '#cc092f'],
     flagEmblem: true,
     segments: [
-      { id: 'born', kind: 'birth', label: 'Born, 1997', vehicle: 'walk', building: { kind: 'home', sign: '1997' } },
-      { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk', building: { kind: 'home', sign: 'Home' } },
-      { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college' } },
-      { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university' } },
-      { id: 'indrivo-drupal', kind: 'job', jobId: 'indrivo-drupal', vehicle: 'walk', from: '2017-04', label: 'INDRIVO: Drupal developer', building: { kind: 'office', floors: 2 } },
-      { id: 'indrivo-frontend', kind: 'job', jobId: 'indrivo-frontend', vehicle: 'polo-2010', from: '2019-07', label: 'INDRIVO: Frontend developer', building: { kind: 'office', floors: 3 } },
-      { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo', building: { kind: 'office', floors: 3 } },
-      { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group', building: { kind: 'studio' } },
+      { id: 'start', kind: 'about', label: 'Home: born 1997', vehicle: 'walk', building: { kind: 'home', sign: '1997', room: 'home' } },
+      { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college', room: 'classroom' } },
+      { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university', room: 'lecture' } },
+      {
+        id: 'indrivo',
+        kind: 'job',
+        jobId: 'indrivo-drupal',
+        alsoJobIds: ['indrivo-frontend'],
+        vehicle: 'polo-2010',
+        from: '2019-07',
+        label: 'INDRIVO',
+        building: { kind: 'office', floors: 2, room: 'agency' },
+      },
+      { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo', building: { kind: 'office', floors: 3, room: 'shop-dev' } },
+      { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group', building: { kind: 'studio', room: 'game-studio' } },
     ],
   },
   {
@@ -304,8 +378,8 @@ export const journey: Leg[] = [
     flag: '🇷🇴',
     flagColours: ['#002b7f', '#fcd116', '#ce1126'],
     segments: [
-      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', from: '2021-10', label: 'IT School', building: { kind: 'school' } },
-      { id: 'amdaris', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris', building: { kind: 'office', floors: 5 } },
+      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', from: '2021-10', label: 'IT School', building: { kind: 'school', room: 'it-class' } },
+      { id: 'amdaris', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris', building: { kind: 'office', floors: 3, room: 'team' } },
     ],
     leaveIn: { vehicle: 'tucson-2021', from: '2025-01' },
   },
@@ -314,9 +388,9 @@ export const journey: Leg[] = [
     flag: '🇧🇪',
     flagColours: ['#000000', '#fdda24', '#ef3340'],
     segments: [
-      { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra', building: { kind: 'office', floors: 6, glass: true } },
-      { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now', building: { kind: 'school' } },
-      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021', building: { kind: 'post', sign: 'Contact' } },
+      { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra', building: { kind: 'office', floors: 3, glass: true, room: 'open-plan' } },
+      { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now', building: { kind: 'school', room: 'kids' } },
+      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021', building: { kind: 'post', sign: 'Contact', room: 'meeting' } },
     ],
   },
 ]
@@ -331,6 +405,16 @@ export const roadAhead = { sign: 'Unknown future', note: 'Past the finish the ro
 export const checkpoints = journey.flatMap((leg) => leg.segments.map((segment) => ({ ...segment, country: leg.country })))
 
 export const jobById = (id: string): Job | undefined => experience.find((j) => j.id === id)
+/** Every role a stop stands for: its job, then any more roles at the same company (oldest first in the content). */
+export const segmentJobs = (segment: JourneySegment): Job[] =>
+  [segment.jobId, ...(segment.alsoJobIds ?? [])].map((id) => (id ? jobById(id) : undefined)).filter((j): j is Job => j !== undefined)
+/** The technologies of a stop (its room's items), from all of its roles, each name once. */
+export const segmentTech = (segment: JourneySegment): Tech[] => {
+  const seen = new Set<string>()
+  return segmentJobs(segment)
+    .flatMap((job) => job.tech ?? [])
+    .filter((t) => !seen.has(t.name) && (seen.add(t.name), true))
+}
 
 export const educationById = (id: string): Education | undefined => education.find((e) => e.id === id)
 

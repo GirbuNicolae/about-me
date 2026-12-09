@@ -58,7 +58,7 @@ export interface VehicleChange {
   previous: VehicleId
 }
 
-/** A stretch of grass along the road: one per country (the road crosses water between countries). */
+/** The stretch of road in one country (used to tell which country you are in; nothing is drawn for it). */
 export interface Verge {
   country: Country
   fromX: number
@@ -92,15 +92,15 @@ export interface Level {
 /** The road: width (z) and thickness; its top surface is y = 0. */
 export const ROAD = { width: 6, thickness: 0.4 }
 /** Distance between two stops in the same country. */
-export const STOP_SPACING = 12
+export const STOP_SPACING = 9
 /** Distance between the last stop of one country and the first stop of the next (over the water). */
-export const BORDER_SPACING = 20
+export const BORDER_SPACING = 14
 /** How much road there is before the first stop and after the last. */
 export const ROAD_END = 6
 /** How much closed road is drawn before the start, behind the roadblock. */
 export const ROAD_BEHIND = 40
 /** A stop's checkpoint covers this far either side of it along the road. */
-export const STOP_REACH = 4
+export const STOP_REACH = 3
 /** What `checkpointAt` returns at the kiosk (not a journey segment: it opens the chat). */
 export const ASK_KIOSK_ID = 'ask-me'
 /** The kiosk covers this far either side of it: exactly the gap between the first two stops' reaches. */
@@ -254,10 +254,10 @@ function groupSites(stops: BusStop[]): BuildingSite[] {
 /** A stop's accent colour (the shelter's stripe, the building's canopy): its country's flag colours in turn. */
 export const stopAccent = (stop: BusStop) => stop.flag[stop.indexInCountry % 3]
 
-/** The top of the grass: a little below the road, so the two never share a plane. */
-export const GRASS_TOP = -0.05
-/** The plain floor the countries stand on (and the road crosses between them), below the road. */
-export const FLOOR_Y = -0.9
+/** Where buildings, trees and benches stand: on the floor, level with the road's top (no raised land). */
+export const GRASS_TOP = 0
+/** The plain, flat floor everything stands on; the road lies on it, a little above, so the two never share a plane. */
+export const FLOOR_Y = -0.03
 
 /** One country on its own (used by tests). */
 export const buildLevel = (leg: Leg, startX = 0) => buildWorld([leg], startX)

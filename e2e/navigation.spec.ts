@@ -32,7 +32,7 @@ test('timeline details open inline from the keyboard, and "See this stop in 3D" 
   const summary = card.locator('summary')
   await summary.focus()
   await page.keyboard.press('Enter')
-  await expect(card.getByRole('heading', { level: 4 })).toContainText('Senior Front End Developer')
+  await expect(card.getByRole('heading', { level: 4 }).first()).toContainText('Senior Front End Developer')
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
   await page.keyboard.press('Enter')

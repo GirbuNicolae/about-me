@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cameraGoal, damp } from './camera.ts'
 import { gameKeys, moveVector } from './controls.ts'
-import { DRIVE_BRAKE, DRIVE_SPEED, driveVelocity, turnToward } from './driving.ts'
+import { DRIVE_BRAKE, DRIVE_SPEED, driveVelocity, LANE, laneDrive, turnToward } from './driving.ts'
 import { swapScale } from './player/swap.ts'
 import { carHeight, carShapes, wheelSpin } from './vehicles/shapes.ts'
 import { type VehicleId, vehicles } from '../content.ts'
@@ -108,5 +108,41 @@ describe('wheelSpin', () => {
   })
   it('stays within one turn', () => {
     expect(wheelSpin(6, 10, 0.3, 0.1)).toBeLessThan(Math.PI * 2)
+  })
+})
+
+describe('laneDrive (cars keep to the right-hand lane)', () => {
+  const step = (state: { v: { x: number; z: number }; z: number; h: 1 | -1 }, input: number, seconds: number) => {
+    const dt = 1 / 60
+    for (let t = 0; t < seconds; t += dt) {
+      const r = laneDrive(state.v, input, state.z, state.h, dt)
+      state.v = r.velocity
+      state.h = r.heading
+      state.z += r.velocity.z * dt
+    }
+    return state
+  }
+
+  it('heading to the finish, the car settles in the near (right-hand) lane', () => {
+    const s = step({ v: { x: 0, z: 0 }, z: 0, h: 1 }, 1, 3)
+    expect(s.z).toBeCloseTo(LANE, 1)
+    expect(s.v.x).toBeGreaterThan(0)
+  })
+
+  it('turning round moves it to the other lane, and stopping keeps the lane', () => {
+    const s = step({ v: { x: 0, z: 0 }, z: LANE, h: 1 }, -1, 3)
+    expect(s.h).toBe(-1)
+    expect(s.z).toBeCloseTo(-LANE, 1)
+    step(s, 0, 2)
+    expect(s.z).toBeCloseTo(-LANE, 1)
+    expect(Math.abs(s.v.x)).toBeLessThan(0.01)
+  })
+
+  it('never goes sideways past its lane', () => {
+    const s = { v: { x: 0, z: 0 }, z: 0, h: 1 as 1 | -1 }
+    for (let i = 0; i < 600; i++) {
+      step(s, i % 120 < 60 ? 1 : -1, 1 / 60)
+      expect(Math.abs(s.z)).toBeLessThanOrEqual(LANE + 1e-6)
+    }
   })
 })

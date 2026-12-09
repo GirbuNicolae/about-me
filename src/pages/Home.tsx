@@ -94,6 +94,7 @@ function Game({ area, setArea, moved }: GameProps) {
   const nearby = useStore(gameStore, (s) => s.nearby)
   const inside = useStore(gameStore, (s) => s.inside)
   const country = useStore(gameStore, (s) => s.country)
+  const nearItem = useStore(gameStore, (s) => s.nearItem)
   // While going into, being in or leaving a building, there is nothing to prompt for.
   const nearbySegment = inside ? undefined : playableSegments.find((s) => s.id === nearby)
   const atKiosk = !inside && nearby === ASK_KIOSK_ID
@@ -184,6 +185,7 @@ function Game({ area, setArea, moved }: GameProps) {
           <StopPrompt
             segment={nearbySegment}
             atKiosk={atKiosk}
+            item={inside?.phase === 'inside' ? nearItem : null}
             onOpen={(id) => {
               enterBuilding(id)
               // The button goes away while you walk in: keep focus in the game (Esc still turns back).

@@ -7,6 +7,8 @@ interface StopPromptProps {
   segment: JourneySegment | undefined
   /** At the Ask me kiosk instead. */
   atKiosk: boolean
+  /** Inside a building, at one of its technology items: its name and a line about it. */
+  item?: { name: string; note: string } | null
   onOpen: (segmentId: string) => void
   onAsk: () => void
 }
@@ -15,9 +17,9 @@ interface StopPromptProps {
  * The card in the bottom-right corner at a stop (its name, what it is, how to go in) or at the kiosk. The text is one live
  * region, always rendered, so screen readers announce each new stop.
  */
-export function StopPrompt({ segment, atKiosk, onOpen, onAsk }: StopPromptProps) {
+export function StopPrompt({ segment, atKiosk, item, onOpen, onAsk }: StopPromptProps) {
   const summary = segment && stopSummary(segment)
-  const shown = segment !== undefined || atKiosk
+  const shown = segment !== undefined || atKiosk || Boolean(item)
   return (
     <>
       <div className={shown ? 'play-prompt' : 'play-prompt play-prompt-empty'}>
@@ -30,6 +32,11 @@ export function StopPrompt({ segment, atKiosk, onOpen, onAsk }: StopPromptProps)
                 Press <kbd>E</kbd> or <kbd>Enter</kbd> to chat
               </span>
     </>
+        )}
+        {item && (
+          <>
+            <strong>{item.name}</strong> <span className="play-prompt-summary">{item.note}</span>
+          </>
         )}
         {segment && (
           <>
@@ -60,7 +67,13 @@ export function StopPrompt({ segment, atKiosk, onOpen, onAsk }: StopPromptProps)
     {/* A small hint floating over the building or kiosk (placed by the 3D world, see PromptAnchor.tsx). Decoration:
         the card above says the same. */}
     <p ref={setPromptElement} className="play-pill" aria-hidden="true" hidden={!shown}>
-      <kbd>E</kbd> {atKiosk ? 'Ask' : 'Go in'}
+      {item ? (
+        item.name
+      ) : (
+        <>
+          <kbd>E</kbd> {atKiosk ? 'Ask' : 'Go in'}
+        </>
+      )}
     </p>
     </>
   )

@@ -52,7 +52,8 @@ describe('Timeline page', () => {
     expect(details.open).toBe(false)
     await user.click(within(card).getByText('Details'))
     expect(details.open).toBe(true)
-    expect(within(card).getByRole('heading', { level: 4 })).toHaveTextContent('Software Engineer')
+    expect(within(card).getAllByRole('heading', { level: 4 })[0]).toHaveTextContent('Software Engineer')
+    expect(within(card).getByRole('heading', { level: 4, name: 'Technologies' })).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: 'See this stop in 3D: Collibra' })).toHaveAttribute('href', '/?stop=collibra')
   })
 

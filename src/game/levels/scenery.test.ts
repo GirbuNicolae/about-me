@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { journey } from '../../content.ts'
-import { BUILDING_FOOTPRINT, partsGeometry } from './buildings.ts'
+import { BUILDING_SITE as BUILDING_FOOTPRINT, partsGeometry } from './buildings.ts'
 import { BUILDING_FRONT_Z, buildingSites, buildWorld, ROAD, SHELTER_OFFSET_X, SHELTER_Z, SIDEWALK_OUTER, VERGE_HALF_DEPTH } from './layout.ts'
 import { WORKS_LENGTH } from './roadWorks.ts'
 import { BENCH_Z, BUSH_MAX_HEIGHT, buildScenery, CHUNK_LENGTH, crownRadius, NEAR_FENCE_Z, sceneryChunks, TREE_LINE_Z, treeParts } from './scenery.ts'

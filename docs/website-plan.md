@@ -279,6 +279,16 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    buildings, low bushes and wooden fences (`scenery.ts`, merged per 24 m chunk, placed so nothing covers a building,
    a door or a stop); and past the last stop the road goes on, closed by **road works** with an "Unknown future" sign
    (`roadAhead` in `content.ts`, also a line under the timeline). The scene triangle budget went from 8,000 to 12,000.
+9d. **Flat world, own rooms** (asked for after 9c): no raised land: the road, pavements, buildings and trees stand on
+   the plain floor. Cars only drive along the road and keep to the **right-hand lane** (`laneDrive` in `driving.ts`),
+   turning round to the other lane when they reverse; walking stays free. One stop per building: the two INDRIVO
+   roles are one stop (`alsoJobIds`), and the birth house and the start are one ("Home: born 1997"). Buildings drawn
+   at 0.7 scale, stops 9 m apart, smaller shelters. Each building has **its own room** (`rooms.ts`, theme in
+   `content.ts` `building.room`), seen from above at the road's angle, that you walk around (pure `roomStep`, walk out
+   of the door to leave). Each technology of the job (`Job.tech` in `content.ts`) is an item on a desk: at it, its name
+   floats over it and a card in the bottom-right corner gives a line about it; the inside card lists every technology,
+   so nothing is canvas-only. Notes with no CV line ("Learnt at INDRIVO", "Taught at IT School") are placeholders the
+   owner can rewrite; Impact Academies' items come from its Brussels courses page.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 
 Later:

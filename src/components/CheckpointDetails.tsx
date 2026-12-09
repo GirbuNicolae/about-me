@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { educationById, type JourneySegment, jobById, profile } from '../content.ts'
+import { educationById, type JourneySegment, profile, segmentJobs, segmentTech } from '../content.ts'
 import { ContactLinks } from './ContactLinks.tsx'
 import { JobEntry } from './JobEntry.tsx'
 
@@ -8,18 +8,14 @@ export function CheckpointDetails({ segment, headingLevel }: { segment: JourneyS
   if (segment.kind === 'about') {
     return (
       <>
+        <p>
+          Born in {profile.born.country}, in {profile.born.year}: every journey starts somewhere.
+        </p>
         <p>{profile.about}</p>
         <p>
           <Link to="/cv">Read the full CV</Link>
         </p>
       </>
-    )
-  }
-  if (segment.kind === 'birth') {
-    return (
-      <p>
-        Every journey starts somewhere: this one in {profile.born.country}, in {profile.born.year}.
-      </p>
     )
   }
   if (segment.kind === 'contact') {
@@ -45,7 +41,28 @@ export function CheckpointDetails({ segment, headingLevel }: { segment: JourneyS
       </>
     )
   }
-  const job = segment.jobId ? jobById(segment.jobId) : undefined
-  if (!job) return null
-  return <JobEntry job={job} headingLevel={headingLevel} />
+  const jobs = segmentJobs(segment)
+  if (jobs.length === 0) return null
+  const tech = segmentTech(segment)
+  const H = headingLevel ?? 'h3'
+  return (
+    <>
+      {jobs.map((job) => (
+        <JobEntry key={job.id} job={job} headingLevel={headingLevel} />
+      ))}
+      {tech.length > 0 && (
+        <>
+          <H className="job-title tech-title">Technologies</H>
+          <dl className="tech-list">
+            {tech.map((t) => (
+              <div key={t.name}>
+                <dt>{t.name}</dt>
+                <dd>{t.note}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+    </>
+  )
 }

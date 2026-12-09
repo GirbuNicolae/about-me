@@ -40,7 +40,7 @@ describe('content.ts', () => {
     for (const c of checkpoints) {
       expect(c.kind === 'job', c.id).toBe(Boolean(c.jobId))
     }
-    expect(checkpoints.map((c) => c.kind).slice(0, 2)).toEqual(['birth', 'about'])
+    expect(checkpoints.map((c) => c.kind).slice(0, 2)).toEqual(['about', 'education'])
     expect(checkpoints[checkpoints.length - 1].kind).toBe('contact')
   })
 
