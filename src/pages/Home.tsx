@@ -6,7 +6,7 @@ import { FastTravel } from '../components/FastTravel.tsx'
 import { FullscreenButton } from '../components/FullscreenButton.tsx'
 import { TouchJoystick } from '../components/TouchJoystick.tsx'
 import { InsideCard } from '../components/InsideCard.tsx'
-import { CountryStatus, CountryToast } from '../components/CountryStatus.tsx'
+import { CountryStatus } from '../components/CountryStatus.tsx'
 import { openChat } from '../chat/store.ts'
 import { ASK_KIOSK_ID, buildingSign, buildWorld } from '../game/levels/layout.ts'
 import { FirstVisitHint } from '../components/FirstVisitHint.tsx'
@@ -131,7 +131,7 @@ function Game({ area, setArea, moved }: GameProps) {
       return
     }
     if (gameKeys.has(e.code)) {
-      // Arrow keys and Space move the player, not the page.
+      // Arrow keys move the player, and Space does nothing: neither scrolls the page.
       e.preventDefault()
     } else if (interactKeys.has(e.code) && nearby) {
       e.preventDefault()
@@ -180,7 +180,6 @@ function Game({ area, setArea, moved }: GameProps) {
               <FirstVisitHint touch={touch} moved={moved || inside !== null} />
             </Suspense>
           </div>
-          <CountryToast country={country} />
           {touch && <TouchJoystick />}
           <StopPrompt
             segment={nearbySegment}
@@ -218,8 +217,6 @@ export default function Home() {
   usePageTitle()
   const [support] = useState(canRun3D)
   const moved = useStore(gameStore, (s) => s.moved)
-  // Going into a building folds the intro too, so it doesn't cover the stop's card (on phones especially).
-  const inBuilding = useStore(gameStore, (s) => s.inside !== null)
   useEffect(() => {
     if (moved) rememberMoved()
   }, [moved])
@@ -236,7 +233,7 @@ export default function Home() {
   return (
     // With the game, it fills the whole window and the intro floats over it (see play.css).
     <div className={game ? 'play play-full' : 'play'}>
-      <PlayIntro collapsible={game} collapseNow={moved || inBuilding} />
+      <PlayIntro collapsible={game} />
 
       {stage}
 
@@ -248,9 +245,6 @@ export default function Home() {
           </li>
           <li>
             <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>: step towards or away from the camera
-          </li>
-          <li>
-            <kbd>Space</kbd>: jump
           </li>
           <li>
             <kbd>E</kbd> or <kbd>Enter</kbd> at a bus stop: walk into its building and read about it (or use the Go in

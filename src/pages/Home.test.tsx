@@ -52,14 +52,16 @@ describe('Home (the 3D road trip)', () => {
     expect(screen.getByRole('heading', { level: 1, name: profile.name })).toBeInTheDocument()
     const area = gameArea()
     expect(area).toHaveAttribute('tabindex', '0')
-    expect(area).toHaveAccessibleDescription(/jump/)
+    expect(area).toHaveAccessibleDescription(/move along the road/)
     expect(await within(area).findByTestId('world')).toBeInTheDocument()
     expect(area).toHaveFocus()
     expect(await axeViolations(container)).toEqual([])
   })
 
-  it('links to the timeline and the CV for people who prefer reading', () => {
+  it('links to the timeline and the CV for people who prefer reading (in the folded intro)', async () => {
+    const user = userEvent.setup()
     renderHome()
+    await user.click(screen.getByRole('button', { name: 'Intro' }))
     expect(screen.getByRole('link', { name: 'Career timeline' })).toHaveAttribute('href', '/timeline')
     expect(screen.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/cv')
   })
@@ -269,7 +271,7 @@ describe('Home (the 3D road trip)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Moldova')
     act(() => gameStore.setState({ country: 'Romania' }))
     expect(screen.getByRole('status')).toHaveTextContent('Romania')
-    expect(screen.getByText('Welcome to Romania')).toBeInTheDocument()
+    expect(screen.queryByText(/Welcome to/)).not.toBeInTheDocument()
     // The car itself is only shown in the world: no text about it here.
     act(() => gameStore.setState({ vehicle: 'polo-2010' }))
     expect(screen.queryByText(/Polo/)).not.toBeInTheDocument()

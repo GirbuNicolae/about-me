@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { keyMap } from './controls.ts'
 import { BuildingEntry } from './BuildingEntry.tsx'
 import { FollowCamera } from './FollowCamera.tsx'
+import { PromptAnchor } from './PromptAnchor.tsx'
 import { JourneyLevel } from './levels/JourneyLevel.tsx'
 import { playableLegs } from './levels/built.ts'
 import { buildWorld } from './levels/layout.ts'
@@ -81,6 +82,7 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
         </Physics>
         <BuildingEntry level={level} calm={calm} />
         <FollowCamera level={level} calm={calm} />
+        <PromptAnchor level={level} />
         <RenderStats />
       </Canvas>
     </KeyboardControls>

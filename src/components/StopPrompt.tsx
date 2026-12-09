@@ -1,4 +1,5 @@
 import { type JourneySegment, profile } from '../content.ts'
+import { setPromptElement } from '../game/promptElement.ts'
 import { stopSummary } from './stopText.ts'
 
 interface StopPromptProps {
@@ -11,14 +12,15 @@ interface StopPromptProps {
 }
 
 /**
- * The card above the toolbar at a stop (its name, what it is, how to go in) or at the kiosk. The text is one live
+ * The card over the building (or above the toolbar, when the building is out of view) at a stop (its name, what it is, how to go in) or at the kiosk. The text is one live
  * region, always rendered, so screen readers announce each new stop.
  */
 export function StopPrompt({ segment, atKiosk, onOpen, onAsk }: StopPromptProps) {
   const summary = segment && stopSummary(segment)
   const shown = segment !== undefined || atKiosk
   return (
-    <div className={shown ? 'play-prompt' : 'play-prompt play-prompt-empty'}>
+    // In the game, the 3D world floats it over the building or kiosk (see PromptAnchor.tsx).
+    <div ref={setPromptElement} className={shown ? 'play-prompt' : 'play-prompt play-prompt-empty'}>
       <p aria-live="polite" className={shown ? 'play-prompt-text' : 'visually-hidden'}>
         {atKiosk && (
           <>

@@ -5,7 +5,6 @@ export const Control = {
   back: 'back',
   left: 'left',
   right: 'right',
-  jump: 'jump',
 } as const
 export type ControlName = (typeof Control)[keyof typeof Control]
 
@@ -14,11 +13,10 @@ export const keyMap: { name: ControlName; keys: string[] }[] = [
   { name: Control.back, keys: ['ArrowDown', 'KeyS'] },
   { name: Control.left, keys: ['ArrowLeft', 'KeyA'] },
   { name: Control.right, keys: ['ArrowRight', 'KeyD'] },
-  { name: Control.jump, keys: ['Space'] },
 ]
 
-/** Keys the game uses; the page must not scroll when they are pressed in the game area. */
-export const gameKeys = new Set(keyMap.flatMap((k) => k.keys))
+/** Keys the page must not scroll with while the game area has focus: the game's keys, and Space (no jumping). */
+export const gameKeys = new Set([...keyMap.flatMap((k) => k.keys), 'Space'])
 
 export type Pressed = Partial<Record<ControlName, boolean>>
 

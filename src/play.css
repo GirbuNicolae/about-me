@@ -183,6 +183,23 @@ kbd {
   color: #fff;
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
 }
+/* Floating over the building or kiosk the player is at (placed by the 3D world), with a small pointer below. */
+.play-prompt[data-anchored]:not(.play-prompt-empty) {
+  left: var(--anchor-x);
+  top: var(--anchor-y);
+  bottom: auto;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+.play-prompt[data-anchored]:not(.play-prompt-empty)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  translate: -50% 0;
+  border: 9px solid transparent;
+  border-bottom: 0;
+  border-top-color: rgb(15 23 42 / 0.9);
+}
 .play-prompt-text { margin: 0; max-width: 30rem; }
 .play-prompt-text strong,
 .play-prompt-summary,
@@ -209,33 +226,9 @@ kbd {
 .fast-travel-stop[aria-current] { font-weight: 700; border-width: 2px; }
 .fast-travel-stop:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 
-/* Current country (toolbar) and the "Welcome to" toast */
+/* Current country (toolbar) */
 .country-status { margin-right: auto; font-size: 0.95rem; }
 .country-status-label { font-weight: 700; }
-.country-toast {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 40%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 0.6rem 1.2rem;
-  border-radius: 0.75rem;
-  background: #facc15;
-  color: #0f172a;
-  font-weight: 700;
-  font-size: 1.1rem;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
-  pointer-events: none;
-  white-space: nowrap;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .country-toast { animation: country-toast-in 0.35s ease-out; }
-}
-@keyframes country-toast-in {
-  from { opacity: 0; transform: translate(-50%, 1rem); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
 
 /* Touch joystick: bottom-left, above the toolbar (touch screens only) */
 .joystick {
