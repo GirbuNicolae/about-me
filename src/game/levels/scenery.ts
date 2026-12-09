@@ -153,7 +153,7 @@ function sidewalkParts(fromX: number, toX: number): Part[] {
 
 /**
  * Everything along the road (pavements, trees, bushes, fences) cut into stretches of CHUNK_LENGTH, each a list of
- * parts to merge into one geometry. `key` names the stretch (for the geometry cache).
+ * parts to merge into one geometry. `key` names the world and the stretch (for the geometry cache).
  */
 export function sceneryChunks(level: Level, scenery = buildScenery(level)): { key: string; parts: Part[] }[] {
   const chunks = new Map<number, Part[]>()
@@ -176,5 +176,7 @@ export function sceneryChunks(level: Level, scenery = buildScenery(level)): { ke
   for (const tree of scenery.trees) add(tree.x, treeParts(tree))
   for (const bush of scenery.bushes) add(bush.x, bushParts(bush))
   for (const fence of scenery.fences) for (const [a, b] of pieces(fence.fromX, fence.toX)) add(a, fenceParts(a, b, fence.z))
-  return [...chunks.entries()].sort(([a], [b]) => a - b).map(([i, parts]) => ({ key: `scenery:${i}`, parts }))
+  // The key names the world too: the geometry cache is shared, and another layout must not reuse these stretches.
+  const world = `${level.road.fromX}:${level.ahead.toX}:${level.stops.length}`
+  return [...chunks.entries()].sort(([a], [b]) => a - b).map(([i, parts]) => ({ key: `scenery:${world}:${i}`, parts }))
 }
