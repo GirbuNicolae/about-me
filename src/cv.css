@@ -35,9 +35,9 @@
 .cv-headline li {
   padding: 0.2rem 0.7rem;
   border-radius: 999px;
-  background: rgb(29 78 216 / 0.1);
-  color: var(--link);
-  font-weight: 600;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 500;
   font-size: 0.95rem;
 }
 
@@ -57,7 +57,7 @@
   padding: 0.4rem 0.75rem;
   border-radius: 0 0 0.75rem 0.75rem;
   background: var(--bg);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  border-bottom: 1px solid var(--line);
 }
 .cv-sticky[hidden] { display: none; }
 /* Keep what gets keyboard focus clear of the bar (WCAG 2.4.11). */
@@ -83,7 +83,7 @@ html:has(.cv-sticky:not([hidden])) { scroll-padding-top: 4.5rem; }
 .cv section { margin-top: 2.5rem; }
 .cv h2 {
   font-size: 1.5rem;
-  border-bottom: 2px solid currentColor;
+  border-bottom: 1px solid var(--line);
   padding-bottom: 0.25rem;
 }
 
@@ -101,9 +101,10 @@ html:has(.cv-sticky:not([hidden])) { scroll-padding-top: 4.5rem; }
 }
 
 .cv-tags li {
-  border: 1px solid currentColor;
+  border: 1px solid var(--line);
   border-radius: 999px;
   padding: 0.15rem 0.75rem;
+  background: var(--card);
 }
 
 .email-reveal {
