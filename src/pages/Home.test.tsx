@@ -108,10 +108,11 @@ describe('Home (the 3D road trip)', () => {
     expect(screen.queryByText(second.label, { selector: 'strong' })).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    // At the door (the world moves this along): the card with the stop's details, focused on its heading.
+    // At the door (the world moves this along): the card with the stop's details; focus stays in the game, so the
+    // arrow keys walk you around the room at once.
     act(() => arriveInside())
     const card = screen.getByRole('region', { name: second.label })
-    expect(within(card).getByRole('heading', { name: second.label })).toHaveFocus()
+    expect(area).toHaveFocus()
     expect(card).toHaveTextContent(`Inside: ${buildingSign(second)}`)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])

@@ -127,7 +127,7 @@ test.describe('checkpoints', () => {
     await expect(page.locator('.play-prompt')).not.toContainText('Home: born 1997')
     const card = page.getByRole('region', { name: 'Home: born 1997' })
     await expect(card).toBeVisible({ timeout: 10_000 })
-    await expect(card.getByRole('heading', { name: 'Home: born 1997' })).toBeFocused()
+    await expect(area).toBeFocused()
     await expect(card).toContainText('Inside: Home')
     await expect(card.getByRole('link', { name: 'Read the full CV' })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -233,6 +233,18 @@ test.describe('checkpoints', () => {
     const x = (await player(page))![0]
     await page.waitForTimeout(600)
     expect((await player(page))![0]).toBeCloseTo(x, 1)
+  })
+
+  test('the arrow keys walk you around the room straight after going in, without a click', async ({ page }) => {
+    const { area } = await openGame(page)
+    await expect.poll(() => nearby(page)).toBe('start')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => insidePhase(page), { timeout: 10_000 }).toBe('inside')
+    await expect(area).toBeFocused()
+    const before = await page.evaluate(() => window.__aboutMeGame!.roomPos())
+    await page.keyboard.down('ArrowUp')
+    await expect.poll(async () => (await page.evaluate(() => window.__aboutMeGame!.roomPos()))![2]).toBeLessThan(before![2] - 0.5)
+    await page.keyboard.up('ArrowUp')
   })
 
   test('keys pressed on the Go in button do not move the player', async ({ page }) => {

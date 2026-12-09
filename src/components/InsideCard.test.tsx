@@ -18,10 +18,11 @@ function renderCard(onLeave = vi.fn()) {
 }
 
 describe('InsideCard', () => {
-  it("shows the stop's details as a region (not a dialog), focused on its heading", async () => {
+  it("shows the stop's details as a region (not a dialog), leaving focus in the game", async () => {
     const { container } = renderCard()
     const card = screen.getByRole('region', { name: jobStop.label })
-    expect(within(card).getByRole('heading', { level: 2, name: jobStop.label })).toHaveFocus()
+    expect(within(card).getByRole('heading', { level: 2, name: jobStop.label })).not.toHaveFocus()
+    expect(card).toHaveTextContent(`Inside ${job.company}. Walk around with the arrow keys`)
     expect(card).toHaveTextContent(`Inside: ${job.company}`)
     expect(card).toHaveTextContent(job.role)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -32,6 +33,7 @@ describe('InsideCard', () => {
     const onLeave = vi.fn()
     const user = userEvent.setup()
     renderCard(onLeave)
+    await user.click(screen.getByRole('heading', { level: 2 }))
     await user.keyboard('{Escape}')
     expect(onLeave).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole('button', { name: 'Leave the building' }))
