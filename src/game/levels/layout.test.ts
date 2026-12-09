@@ -7,6 +7,7 @@ import { playableSegments } from './built.ts'
 import {
   buildingSites,
   ROAD_AHEAD,
+  ROAD_BEHIND,
   arrivalPoint,
   ASK_KIOSK_ID,
   BORDER_SPACING,
@@ -49,6 +50,17 @@ describe('the road', () => {
     expect(walls).toHaveLength(4)
     expect(WALL_HEIGHT).toBeGreaterThan(JUMP_HEIGHT + 2)
     for (const wall of walls) expect(wall.halfExtents[1] * 2).toBe(WALL_HEIGHT)
+  })
+
+  it('comes from before the start, drawn but closed: the start wall stands at the roadblock', () => {
+    expect(world.behind.toX).toBe(world.road.fromX)
+    expect(world.behind.toX - world.behind.fromX).toBe(ROAD_BEHIND)
+    const drawn = roadBox(world, true)
+    expect(drawn.position[0] - drawn.size[0] / 2).toBe(world.behind.fromX)
+    const startWall = roadWalls(world).reduce((a, b) => (a.position[0] < b.position[0] ? a : b))
+    expect(startWall.position[0] - startWall.halfExtents[0]).toBeCloseTo(world.road.fromX, 5)
+    // The first country's land goes back beside it.
+    expect(world.verges[0].fromX).toBe(world.behind.fromX)
   })
 
   it('goes on past the finish, drawn but closed: the end wall stands where the road works start', () => {
@@ -204,10 +216,9 @@ describe('the buildings behind the stops', () => {
   it('keeps the same company in the same colours, growing taller along the road', () => {
     const company = (id: string) => world.stops.find((s) => s.segmentId === id)!.company
     expect(company('indrivo-drupal')).toBe(company('indrivo-frontend'))
-    expect(company('amdaris-start')).toBe(company('amdaris-last'))
     expect(company('planeo')).not.toBe(company('indrivo-frontend'))
-    const amdaris = world.stops.filter((s) => s.company === company('amdaris-start'))
-    expect(amdaris.map((s) => s.building.floors)).toEqual([3, 4, 5])
+    const indrivo = world.stops.filter((s) => s.company === company('indrivo-drupal'))
+    expect(indrivo.map((s) => s.building.floors)).toEqual([2, 3])
   })
 })
 
@@ -260,7 +271,7 @@ describe('buildings shared by neighbouring stops', () => {
     const indrivo = named('indrivo-drupal')
     expect(indrivo.stops.map((s) => s.segmentId)).toEqual(['indrivo-drupal', 'indrivo-frontend'])
     expect(indrivo.x).toBe((indrivo.stops[0].x + indrivo.stops[1].x) / 2)
-    expect(named('amdaris-last').stops.map((s) => s.segmentId)).toEqual(['amdaris-start', 'amdaris-lead', 'amdaris-last'])
+    expect(named('amdaris').stops.map((s) => s.segmentId)).toEqual(['amdaris'])
   })
 
   it('sends every stop of a shared building to its one entrance, in the middle', () => {

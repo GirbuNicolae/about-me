@@ -42,7 +42,7 @@ test('timeline details open inline from the keyboard, and "See this stop in 3D" 
   await expect(page).toHaveURL(/\/about-me\/$/)
   await expect
     .poll(() => page.evaluate(() => window.__aboutMeGame?.nearby() ?? null), { timeout: 20_000 })
-    .toBe('amdaris-start')
+    .toBe('amdaris')
 })
 
 test('Home opens with focus in the game; the skip links are one Shift+Tab sequence away', async ({ page }) => {

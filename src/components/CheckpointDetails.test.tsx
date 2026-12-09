@@ -28,7 +28,7 @@ describe('CheckpointDetails', () => {
   })
 
   it('shows the job for a job checkpoint, and nothing about cars', () => {
-    renderDetails('amdaris-lead')
+    renderDetails('amdaris')
     const job = jobById('amdaris')!
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(job.role)
     expect(screen.queryByText(/Lexus|car/i)).not.toBeInTheDocument()

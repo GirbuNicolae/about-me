@@ -78,6 +78,8 @@ export interface Level {
    * seen, never reached.
    */
   ahead: { fromX: number; toX: number }
+  /** Before the start the road comes from somewhere too, closed by a roadblock at `toX` (= `road.fromX`): seen, never reached. */
+  behind: { fromX: number; toX: number }
   stops: BusStop[]
   verges: Verge[]
   vehicleChanges: VehicleChange[]
@@ -95,6 +97,8 @@ export const STOP_SPACING = 12
 export const BORDER_SPACING = 20
 /** How much road there is before the first stop and after the last. */
 export const ROAD_END = 6
+/** How much closed road is drawn before the start, behind the roadblock. */
+export const ROAD_BEHIND = 40
 /** A stop's checkpoint covers this far either side of it along the road. */
 export const STOP_REACH = 4
 /** What `checkpointAt` returns at the kiosk (not a journey segment: it opens the chat). */
@@ -181,9 +185,13 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
   const end = stops[stops.length - 1].x + ROAD_END
   // The last country's land goes on with the closed road.
   verges[verges.length - 1].toX = end + ROAD_AHEAD
+  // And the first country's land goes back along the closed road before the start.
+  const start = first - ROAD_END
+  verges[0].fromX = start - ROAD_BEHIND
   return {
-    road: { fromX: first - ROAD_END, toX: end },
+    road: { fromX: start, toX: end },
     ahead: { fromX: end, toX: end + ROAD_AHEAD },
+    behind: { fromX: start - ROAD_BEHIND, toX: start },
     stops,
     verges,
     vehicleChanges,
@@ -238,10 +246,13 @@ export const GRASS_TOP = -0.05
 /** One country on its own (used by tests). */
 export const buildLevel = (leg: Leg, startX = 0) => buildWorld([leg], startX)
 
-/** The road as one box: centre and full size. `withAhead` adds the closed stretch past the finish (drawn, not walked). */
-export function roadBox(level: Level, withAhead = false): { position: Vec3; size: Vec3 } {
-  const { fromX } = level.road
-  const toX = withAhead ? level.ahead.toX : level.road.toX
+/**
+ * The road as one box: centre and full size. `withClosed` adds the closed stretches before the start and past the
+ * finish (drawn, not walked).
+ */
+export function roadBox(level: Level, withClosed = false): { position: Vec3; size: Vec3 } {
+  const fromX = withClosed ? level.behind.fromX : level.road.fromX
+  const toX = withClosed ? level.ahead.toX : level.road.toX
   return { position: [(fromX + toX) / 2, -ROAD.thickness / 2, 0], size: [toX - fromX, ROAD.thickness, ROAD.width] }
 }
 
