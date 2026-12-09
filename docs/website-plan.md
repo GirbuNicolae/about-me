@@ -287,6 +287,22 @@ Later:
 - **Projects:** fill them in when ready.
 - **Car models:** done: generated `.glb` models (`npm run models`). Could later be replaced with hand-made ones.
 
+## Delivery speed first; quality pass at the end
+Asked for during 9c: deliver the steps quickly now and do a quality pass at the end of the project.
+- **The rule for failing tests:** a test that still fails after **two fix attempts** is dropped, with `test.skip` and a reason that starts with `Dropped for speed:`. A CI re-run counts as an attempt. Every dropped test is listed below and in its PR.
+- **The routine per change:**
+  - before each push: `npm run check`, which must stay green;
+  - locally, only the e2e specs the change touches (CI runs the whole suite);
+  - Lighthouse and the full local e2e run once per PR;
+  - one review pass that covers bugs and rule breaks; polish goes to the backlog.
+- **The final quality step:** go through this backlog, restore the dropped tests, and run a full audit (Lighthouse, e2e at every size, a11y).
+
+### Quality backlog
+- **Car stopping depends on the frame rate.** `driveVelocity(v, dir, dt)` in `Walker.tsx` coasts further when frames are long, so on CI's software renderer a car can roll past a stop. The e2e uses `backUpTo` to compensate. A fixed-step brake, or a gentle stop at a stop, would fix the cause.
+- **Building names.** The troika `<Text>` on every building could be mounted only near the player, as the "Unknown future" sign is.
+- **Scenery shadows** are off (cheaper on slow GPUs). Turn them back on at high quality.
+- **Dropped tests:** none yet.
+
 ## Verification
 - `npm run check` = `eslint` (jsx-a11y errors fail the run), `vitest` (component axe tests), and `vite build` with a bundle-size check on the 3D chunk.
 - `npm run test:e2e` (Playwright) checks:
