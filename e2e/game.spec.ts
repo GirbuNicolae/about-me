@@ -120,14 +120,14 @@ test.describe('checkpoints', () => {
     test.skip(true, 'Dropped for speed: walks or drives in real time, so it times out on slow CI runners (see the Quality backlog)')
     const { area, errors } = await openGame(page)
     await expect.poll(() => nearby(page)).toBe('start')
-    await expect(page.locator('.play-prompt').getByText('Start: about me', { exact: true })).toBeVisible()
+    await expect(page.locator('.play-prompt').getByText('Home: born 1997', { exact: true })).toBeVisible()
     await page.keyboard.press('Enter')
     // First the walk to the door (the player stays where they were on the road).
     expect(await insidePhase(page)).toBe('entering')
-    await expect(page.locator('.play-prompt')).not.toContainText('Start: about me')
-    const card = page.getByRole('region', { name: 'Start: about me' })
+    await expect(page.locator('.play-prompt')).not.toContainText('Home: born 1997')
+    const card = page.getByRole('region', { name: 'Home: born 1997' })
     await expect(card).toBeVisible({ timeout: 10_000 })
-    await expect(card.getByRole('heading', { name: 'Start: about me' })).toBeFocused()
+    await expect(card.getByRole('heading', { name: 'Home: born 1997' })).toBeFocused()
     await expect(card).toContainText('Inside: Home')
     await expect(card.getByRole('link', { name: 'Read the full CV' })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -185,10 +185,10 @@ test.describe('checkpoints', () => {
     const strip = page.getByRole('navigation', { name: 'Journey' })
     const names = await strip.getByRole('button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? e.textContent))
     expect(names.slice(0, 4).map((n) => n?.replace(/ \(.*$/, ''))).toEqual([
-      'Start: about me',
+      'Home: born 1997',
       'College of Finance and Banking',
       'Academy of Economic Studies',
-      'INDRIVO: Drupal developer',
+      'INDRIVO',
     ])
     await strip.getByRole('button', { name: /^Academy of Economic Studies \(/ }).click()
     await expect(area).toBeFocused()
@@ -225,7 +225,7 @@ test.describe('checkpoints', () => {
     await openGame(page)
     await page.keyboard.down('ArrowRight')
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('region', { name: 'Start: about me' })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('region', { name: 'Home: born 1997' })).toBeVisible({ timeout: 10_000 })
     // Released while the card has focus: the game never sees this keyup.
     await page.keyboard.up('ArrowRight')
     await page.keyboard.press('Escape')
@@ -237,8 +237,8 @@ test.describe('checkpoints', () => {
 
   test('keys pressed on the Go in button do not move the player', async ({ page }) => {
     await openGame(page)
-    await expect.poll(() => nearby(page)).toBe('born')
-    const open = page.getByRole('button', { name: 'Go in: Born, 1997' })
+    await expect.poll(() => nearby(page)).toBe('start')
+    const open = page.getByRole('button', { name: 'Go in: Home: born 1997' })
     await page.keyboard.press('Tab')
     await expect(open).toBeFocused()
     const x = (await player(page))![0]
@@ -282,7 +282,7 @@ test.describe('vehicles', () => {
   test('walks back past where the Polo started and is on foot again', async ({ page }) => {
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
-    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO: Frontend developer' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO', exact: true }).click()
     await expect(area).toBeFocused()
     await expect.poll(() => vehicle(page)).toBe('polo-2010')
     const stopX = (await player(page))![0]
@@ -410,7 +410,7 @@ test.describe('touch screens', () => {
     test.skip(true, 'Dropped for speed: walks or drives in real time, so it times out on slow CI runners (see the Quality backlog)')
     const { area, errors } = await openGame(page)
     await page.getByRole('button', { name: 'Go in: Start: about me' }).tap()
-    const card = page.getByRole('region', { name: 'Start: about me' })
+    const card = page.getByRole('region', { name: 'Home: born 1997' })
     await expect(card).toBeVisible({ timeout: 10_000 })
     const viewport = page.viewportSize()!
     const box = (await card.boundingBox())!

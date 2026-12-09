@@ -11,6 +11,10 @@ import type { Vec3 } from './layout.ts'
  * (the road) and touches the footprint's front edge.
  */
 export const BUILDING_FOOTPRINT = { width: 9, depth: 6 }
+/** Buildings are drawn at this scale: small, and all about the same size, so the trip stays short. */
+export const BUILDING_SCALE = 0.7
+/** The ground a building covers on the road, as drawn (its footprint at BUILDING_SCALE). */
+export const BUILDING_SITE = { width: BUILDING_FOOTPRINT.width * BUILDING_SCALE, depth: BUILDING_FOOTPRINT.depth * BUILDING_SCALE }
 /** Height of one storey. */
 export const FLOOR_HEIGHT = 1.4
 

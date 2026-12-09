@@ -18,6 +18,10 @@ export interface GameState {
   inside: { segmentId: string; phase: InsidePhase } | null
   /** Where the figure walking in is (it leaves the road for the door), while it walks. */
   walkIn: Vec3 | null
+  /** Where you are in the room (world coordinates, feet), while inside a building. */
+  roomPos: Vec3 | null
+  /** The technology item you are standing at in the room: its name, its note, and where its pill floats (world). */
+  nearItem: { name: string; note: string; top: Vec3 } | null
   /** The current vehicle ('walk' = on foot). */
   vehicle: VehicleId
   /** The country the player is in. */
@@ -39,6 +43,8 @@ const initialState: GameState = {
   nearby: null,
   inside: null,
   walkIn: null,
+  roomPos: null,
+  nearItem: null,
   vehicle: 'walk',
   country: journey[0].country,
   travel: null,
@@ -84,10 +90,10 @@ export const arriveInside = () =>
 export const leaveBuilding = () =>
   gameStore.setState((s) => (s.inside && s.inside.phase !== 'leaving' ? { inside: { ...s.inside, phase: 'leaving' } } : {}))
 /** Back on the road. */
-export const leftBuilding = () => gameStore.setState({ inside: null, walkIn: null })
+export const leftBuilding = () => gameStore.setState({ inside: null, walkIn: null, roomPos: null, nearItem: null })
 /** Fast travel; from inside a building, straight back out to the road first. */
 export const travelTo = (segmentId: string) =>
-  gameStore.setState((s) => ({ travel: { segmentId, seq: (s.travel?.seq ?? 0) + 1 }, inside: null, walkIn: null }))
+  gameStore.setState((s) => ({ travel: { segmentId, seq: (s.travel?.seq ?? 0) + 1 }, inside: null, walkIn: null, roomPos: null, nearItem: null }))
 /** Back to a fresh game (the world was unmounted, e.g. the player left Home). */
 export const resetGame = () => gameStore.setState(initialState, true)
 
@@ -107,6 +113,9 @@ declare global {
       nearby: () => string | null
       /** The building the player is in or going into, and how far along. */
       inside: () => GameState['inside']
+      /** Where you are in the room, and the item you are at, while inside. */
+      roomPos: () => Vec3 | null
+      nearItem: () => string | null
       vehicle: () => VehicleId
       country: () => Country
       quality: () => Quality
@@ -124,6 +133,8 @@ if (typeof window !== 'undefined') {
     grounded: () => gameStore.getState().grounded,
     nearby: () => gameStore.getState().nearby,
     inside: () => gameStore.getState().inside,
+    roomPos: () => gameStore.getState().roomPos,
+    nearItem: () => gameStore.getState().nearItem?.name ?? null,
     vehicle: () => gameStore.getState().vehicle,
     country: () => gameStore.getState().country,
     quality: () => gameStore.getState().quality,

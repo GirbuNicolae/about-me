@@ -2,7 +2,7 @@
 // never hide anything the player needs: trees only behind the line of building fronts (the camera looks from the
 // near side, so they can't stand between it and a stop), low bushes elsewhere, and nothing on the road, the
 // pavements, a stop's way to its door, its shelter, the kiosk or a building.
-import { BUILDING_FOOTPRINT, type Part } from './buildings.ts'
+import { BUILDING_SITE as BUILDING_FOOTPRINT, type Part } from './buildings.ts'
 import { WORKS_LENGTH } from './roadWorks.ts'
 import { BUILDING_FRONT_Z, GRASS_TOP, type Level, ROAD, SHELTER_OFFSET_X, SIDEWALK_OUTER, STOP_SPACING, VERGE_HALF_DEPTH } from './layout.ts'
 

@@ -5,7 +5,7 @@ import { useRef } from 'react'
 import { useStore } from 'zustand'
 import type { Group } from 'three'
 import { type ControlName, inputDirection } from '../controls.ts'
-import { driveVelocity, TURN_RATE, turnToward } from '../driving.ts'
+import { type Heading, laneDrive, TURN_RATE, turnToward } from '../driving.ts'
 import { arrivalPoint, checkpointAt, countryAt, type Level, type Vec3, vehicleAt } from '../levels/layout.ts'
 import { WALK_SPEED } from '../physics.ts'
 import { gameStore } from '../store.ts'
@@ -24,6 +24,8 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
   const speed = useRef(0)
   /** The last fast-travel request handled. */
   const travelSeq = useRef(0)
+  /** Which way the car faces along the road (cars keep to the right-hand lane). */
+  const heading = useRef<Heading>(1)
   const [, getKeys] = useKeyboardControls<ControlName>()
   const vehicle = useStore(gameStore, (s) => s.vehicle)
   const { world, rapier } = useRapier()
@@ -52,19 +54,22 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     const driving = state.vehicle !== 'walk'
     // No jumping: gravity alone moves the player up or down.
     const vy = v.y
-    // On foot you move at once; a car speeds up, brakes and turns smoothly.
-    const ground = paused
-      ? { x: 0, z: 0 }
-      : driving
-        ? driveVelocity({ x: v.x, z: v.z }, dir, dt)
-        : { x: dir.x * WALK_SPEED, z: dir.z * WALK_SPEED }
+    // On foot you move at once, any way; a car only goes along the road, speeding up and braking smoothly, in its lane.
+    let ground = { x: dir.x * WALK_SPEED, z: dir.z * WALK_SPEED }
+    if (paused) ground = { x: 0, z: 0 }
+    else if (driving) {
+      const lane = laneDrive({ x: v.x, z: v.z }, dir.x, p.z, heading.current, dt)
+      heading.current = lane.heading
+      ground = lane.velocity
+    }
     rb.setLinvel({ x: ground.x, y: vy, z: ground.z }, true)
 
     // Face the direction of travel.
     const f = figure.current
     if (f) f.visible = !(state.inside && !driving)
-    if (f && driving && Math.hypot(ground.x, ground.z) > 0.5) {
-      f.rotation.y = turnToward(f.rotation.y, Math.atan2(ground.x, ground.z), TURN_RATE, dt)
+    if (f && driving) {
+      // Along the road, the way it is heading (turning round when it reverses).
+      f.rotation.y = turnToward(f.rotation.y, (heading.current * Math.PI) / 2, TURN_RATE, dt)
     } else if (f && !driving && (dir.x !== 0 || dir.z !== 0)) {
       f.rotation.y = Math.atan2(dir.x, dir.z)
     }

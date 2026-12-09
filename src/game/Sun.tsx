@@ -14,7 +14,9 @@ export function Sun({ shadows = true }: { shadows?: boolean }) {
   useFrame(() => {
     const l = light.current
     if (!l) return
-    const [x] = gameStore.getState().player
+    // In a room, it shines on the room (rooms are far from the road).
+    const { player, roomPos } = gameStore.getState()
+    const [x] = roomPos ?? player
     l.position.set(x + OFFSET[0], OFFSET[1], OFFSET[2])
     l.target.position.set(x, 0, 0)
     l.target.updateMatrixWorld()

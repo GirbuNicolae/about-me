@@ -10,8 +10,6 @@ import { Scenery } from './Scenery.tsx'
 import {
   type BusStop,
   buildingSites,
-  FLOOR_Y,
-  GRASS_TOP,
   type Level,
   type Vec3,
   ROAD,
@@ -20,15 +18,11 @@ import {
   SHELTER_OFFSET_X,
   SHELTER_Z,
   stopAccent,
-  type Verge,
-  VERGE_HALF_DEPTH,
 } from './layout.ts'
 
-const GRASS = '#b7c9a8'
-const EARTH = '#e3dfd8'
 const ASPHALT = '#a19e98'
 /** The shelter is drawn at this scale: small beside the building, whose name is the stop's main sign. */
-const SHELTER_SCALE = 0.65
+const SHELTER_SCALE = 0.5
 
 const finishId = checkpoints.find((c) => c.kind === 'contact')?.id
 
@@ -67,24 +61,6 @@ function Road({ level }: { level: Level }) {
           <meshStandardMaterial color="#e5e7eb" />
         </mesh>
       ))}
-    </group>
-  )
-}
-
-/** A country's land along the road: a low block standing on the floor, with a thin layer of grass on top. */
-function VergeLand({ verge }: { verge: Verge }) {
-  const length = verge.toX - verge.fromX
-  const body = GRASS_TOP - 0.1 - FLOOR_Y
-  return (
-    <group position={[(verge.fromX + verge.toX) / 2, 0, 0]}>
-      <mesh position={[0, GRASS_TOP - 0.05, 0]} receiveShadow>
-        <boxGeometry args={[length, 0.1, VERGE_HALF_DEPTH * 2]} />
-        <meshStandardMaterial color={GRASS} flatShading />
-      </mesh>
-      <mesh position={[0, FLOOR_Y + body / 2, 0]} receiveShadow>
-        <boxGeometry args={[length, body, VERGE_HALF_DEPTH * 2]} />
-        <meshStandardMaterial color={EARTH} flatShading />
-      </mesh>
     </group>
   )
 }
@@ -148,9 +124,6 @@ export function JourneyLevel({ level }: { level: Level }) {
         ))}
       </RigidBody>
       <Road level={level} />
-      {level.verges.map((verge) => (
-        <VergeLand key={verge.country} verge={verge} />
-      ))}
       {level.stops.map((stop) => (
         <Stop key={stop.segmentId} stop={stop} />
       ))}

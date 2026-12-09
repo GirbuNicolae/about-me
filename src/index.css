@@ -278,3 +278,9 @@ main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   background: transparent;
 }
 
+
+/* A stop's technologies (the items in its room in the game) */
+.tech-title { margin-top: 1.25rem; }
+.tech-list { margin: 0.5rem 0 0; display: grid; gap: 0.5rem; }
+.tech-list dt { font-weight: 600; }
+.tech-list dd { margin: 0; color: var(--muted); }

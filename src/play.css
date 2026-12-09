@@ -515,3 +515,11 @@ kbd {
   box-shadow: 0 10px 30px rgb(28 27 25 / 0.08);
 }
 .play-full .inside-card a { color: var(--ink); }
+
+/* In a room: the building's card sits at the top right, leaving the bottom-right corner to the card of the item
+   you are at (its name and a line about it), and the room in view on the left. */
+.play-full .inside-card { top: 4.5rem; bottom: auto; max-height: calc(100% - 15.5rem - var(--journey-h)); width: min(24rem, 38%); }
+.play-full .play-prompt { z-index: 4; max-width: min(22rem, calc(100% - 1.5rem)); }
+@media (max-width: 40rem) {
+  .play-full .inside-card { top: 4.25rem; bottom: auto; left: 0.75rem; right: 0.75rem; width: auto; max-height: 32%; }
+}

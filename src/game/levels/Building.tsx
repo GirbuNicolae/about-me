@@ -2,7 +2,7 @@ import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
 import { Text } from '@react-three/drei'
 import { Suspense, useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
-import { boardText, BUILDING_FOOTPRINT, buildingGeometry, frontShift, type SignSpot, signSpot } from './buildings.ts'
+import { boardText, BUILDING_SCALE, BUILDING_SITE, buildingGeometry, frontShift, type SignSpot, signSpot } from './buildings.ts'
 import { type BuildingSite, BUILDING_FRONT_Z, GRASS_TOP, stopAccent } from './layout.ts'
 
 /** One material for every building: the colours are in the geometry. */
@@ -50,7 +50,7 @@ export function Building({ site }: { site: BuildingSite }) {
   const shift = useMemo(() => frontShift(building, style), [building, style])
   const spot = signSpot(building)
   return (
-    <group position={[x, GRASS_TOP, BUILDING_FRONT_Z - BUILDING_FOOTPRINT.depth / 2]}>
+    <group position={[x, GRASS_TOP, BUILDING_FRONT_Z - BUILDING_SITE.depth / 2]} scale={BUILDING_SCALE}>
       <mesh geometry={geometry} material={material} castShadow receiveShadow />
       <group position={[0, 0, shift]}>
         <NameText spot={spot} text={first.sign} />

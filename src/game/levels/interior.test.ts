@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { journey } from '../../content.ts'
-import { BODY_HEIGHT, doorPoint, interiorOrigin, interiorView, ROOM, WALK_IN_SPEED, walkInAt, walkInTime } from './interior.ts'
+import { BODY_HEIGHT, doorPoint, interiorOrigin, WALK_IN_SPEED, walkInAt, walkInTime } from './interior.ts'
 import { BUILDING_FRONT_Z, buildWorld, type Vec3 } from './layout.ts'
 
 const level = buildWorld(journey)
@@ -39,18 +39,5 @@ describe('the walk into a building', () => {
 describe('the room', () => {
   it('is far from the road', () => {
     expect(interiorOrigin(level)[0]).toBeLessThan(level.road.fromX - 200)
-  })
-
-  it('puts the camera inside the room, looking at the back wall; still when calm', () => {
-    const [ox] = interiorOrigin(level)
-    for (const t of [0, 3, 10]) {
-      const { position, lookAt } = interiorView(level, t, false)
-      expect(Math.abs(position[0] - ox)).toBeLessThan(ROOM.width / 2)
-      expect(position[1]).toBeLessThan(ROOM.height)
-      expect(Math.abs(position[2])).toBeLessThan(ROOM.depth / 2)
-      expect(lookAt[2]).toBeLessThan(position[2])
-    }
-    expect(interiorView(level, 3, true)).toEqual(interiorView(level, 10, true))
-    expect(interiorView(level, 3, false)).not.toEqual(interiorView(level, 10, false))
   })
 })

@@ -34,7 +34,7 @@ import {
   VERGE_HALF_DEPTH,
   WALL_HEIGHT,
 } from './layout.ts'
-import { BUILDING_FOOTPRINT, buildingGeometry } from './buildings.ts'
+import { BUILDING_SCALE, BUILDING_SITE, buildingGeometry } from './buildings.ts'
 
 const world = buildWorld(journey)
 const segments = journey.flatMap((leg) => leg.segments)
@@ -195,20 +195,21 @@ describe('the buildings behind the stops', () => {
   const extent = (i: number) => {
     const stop = world.stops[i]
     const box = buildingGeometry(stop.building, { seed: stop.company, flag: stop.flag, accent: stopAccent(stop) }).boundingBox!
-    const [x, y, z] = buildingPosition(stop, BUILDING_FOOTPRINT.depth)
-    return { minX: x + box.min.x, maxX: x + box.max.x, minZ: z + box.min.z, maxZ: z + box.max.z, minY: y + box.min.y }
+    const [x, y, z] = buildingPosition(stop, BUILDING_SITE.depth)
+    const k = BUILDING_SCALE
+    return { minX: x + k * box.min.x, maxX: x + k * box.max.x, minZ: z + k * box.min.z, maxZ: z + k * box.max.z, minY: y + k * box.min.y }
   }
 
   it('gives every stop the building set for it in content.ts', () => {
     expect(world.stops.map((s) => s.building)).toEqual(segments.map((s) => s.building))
   })
 
-  it('stands each building behind its shelter, on the grass, without touching the next one', () => {
+  it('stands each building behind its shelter, on the floor, without touching the next one', () => {
     world.stops.forEach((stop, i) => {
       const e = extent(i)
       expect(e.maxZ, stop.segmentId).toBeLessThan(SHELTER_Z - 0.7) // the shelter's back
       expect(e.minZ, stop.segmentId).toBeGreaterThan(-VERGE_HALF_DEPTH)
-      expect(e.minY, stop.segmentId).toBeLessThan(0) // sits on the grass, below the road's top
+      expect(e.minY, stop.segmentId).toBeCloseTo(0, 5) // stands on the floor, level with the road's top
       const verge = world.verges.find((v) => v.country === stop.country)!
       expect(e.minX, stop.segmentId).toBeGreaterThanOrEqual(verge.fromX)
       expect(e.maxX, stop.segmentId).toBeLessThanOrEqual(verge.toX)
@@ -216,12 +217,9 @@ describe('the buildings behind the stops', () => {
     })
   })
 
-  it('keeps the same company in the same colours, growing taller along the road', () => {
-    const company = (id: string) => world.stops.find((s) => s.segmentId === id)!.company
-    expect(company('indrivo-drupal')).toBe(company('indrivo-frontend'))
-    expect(company('planeo')).not.toBe(company('indrivo-frontend'))
-    const indrivo = world.stops.filter((s) => s.company === company('indrivo-drupal'))
-    expect(indrivo.map((s) => s.building.floors)).toEqual([2, 3])
+  it('gives every stop a building of its own, all small and about the same size', () => {
+    expect(buildingSites(world).every((site) => site.stops.length === 1)).toBe(true)
+    for (const stop of world.stops) expect(stop.building.floors ?? 2, stop.segmentId).toBeLessThanOrEqual(3)
   })
 })
 
@@ -270,11 +268,8 @@ describe('buildings shared by neighbouring stops', () => {
   const sites = buildingSites(buildWorld(journey))
   const named = (id: string) => sites.find((s) => s.stops.some((stop) => stop.segmentId === id))!
 
-  it('puts neighbouring stops with the same name in one building, centred between them', () => {
-    const indrivo = named('indrivo-drupal')
-    expect(indrivo.stops.map((s) => s.segmentId)).toEqual(['indrivo-drupal', 'indrivo-frontend'])
-    expect(indrivo.x).toBe((indrivo.stops[0].x + indrivo.stops[1].x) / 2)
-    expect(named('amdaris').stops.map((s) => s.segmentId)).toEqual(['amdaris'])
+  it('gives INDRIVO one stop, one building', () => {
+    expect(named('indrivo').stops.map((s) => s.segmentId)).toEqual(['indrivo'])
   })
 
   it('sends every stop of a shared building to its one entrance, in the middle', () => {

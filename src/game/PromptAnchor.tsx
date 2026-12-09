@@ -21,8 +21,9 @@ export function PromptAnchor({ level }: { level: Level }) {
   useFrame(() => {
     const el = promptElement()
     if (!el) return
-    const { nearby, inside } = gameStore.getState()
-    const anchor = inside === null ? promptAnchorPoint(level, nearby) : null
+    const { nearby, inside, nearItem } = gameStore.getState()
+    // On the road: over the building or kiosk you are at. In a room: over the item you are at.
+    const anchor = inside === null ? promptAnchorPoint(level, nearby) : inside.phase === 'inside' ? (nearItem?.top ?? null) : null
     if (!anchor) {
       el.removeAttribute('data-anchored')
       return
