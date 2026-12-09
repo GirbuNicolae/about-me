@@ -311,6 +311,8 @@ Asked for during 9c: deliver the steps quickly now and do a quality pass at the 
   - "drives over the border bridge into Romania and gets the Mégane"
   - "finishes in Belgium, where the car parks and you walk into Contact"
   - "taps Go in at a stop: the card fits the screen, has no axe violations, and Leave goes back out"
+  - "starts at school: the college and the academy come before the first job"
+  - "does not keep walking after a key is released inside a building"
 
 ## Verification
 - `npm run check` = `eslint` (jsx-a11y errors fail the run), `vitest` (component axe tests), and `vite build` with a bundle-size check on the 3D chunk.
