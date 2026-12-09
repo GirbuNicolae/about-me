@@ -316,6 +316,15 @@ export function vehicleAt(level: Level, x: number): VehicleId {
   return level.stops[0].vehicle
 }
 
+/**
+ * The journey step at road position x: the last stop reached (within STOP_REACH of it, or past it), else the first.
+ * The figure wears that step's outfit.
+ */
+export function stepAt(level: Level, x: number): string {
+  const reached = level.stops.filter((s) => s.x - STOP_REACH <= x)
+  return (reached.length > 0 ? reached[reached.length - 1] : level.stops[0]).segmentId
+}
+
 /** The country at road position x: the one whose border you last crossed. */
 export function countryAt(level: Level, x: number): Country {
   const crossed = level.borders.filter((b) => b.x <= x)

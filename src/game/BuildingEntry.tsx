@@ -5,6 +5,7 @@ import type { Group, Mesh, MeshBasicMaterial } from 'three'
 import { BODY_HEIGHT, doorPoint, FADE_TIME, WALK_IN_SPEED, walkInAt, walkInTime } from './levels/interior.ts'
 import { Interior } from './levels/Interior.tsx'
 import type { Level, Vec3 } from './levels/layout.ts'
+import { outfitFor } from './player/outfit.ts'
 import { Person } from './player/Person.tsx'
 import { arriveInside, gameStore, leftBuilding } from './store.ts'
 
@@ -96,7 +97,7 @@ export function BuildingEntry({ level, calm }: { level: Level; calm: boolean }) 
   return (
     <>
       <group ref={walker} visible={false}>
-        <Person speed={walkSpeed} />
+        <Person speed={walkSpeed} outfit={outfitFor(inside?.segmentId)} />
       </group>
       {/* The room is drawn only while inside (or on the way in or out). */}
       {stop && inside.phase !== 'entering' && <Interior level={level} stop={stop} />}

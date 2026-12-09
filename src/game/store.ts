@@ -24,6 +24,8 @@ export interface GameState {
   nearItem: { name: string; note: string; top: Vec3 } | null
   /** The current vehicle ('walk' = on foot). */
   vehicle: VehicleId
+  /** The journey step (segment id) the player has reached: what the figure wears. */
+  step: string
   /** The country the player is in. */
   country: Country
   /** A pending fast-travel request; `seq` changes on every request, so travelling to the same place twice works. */
@@ -46,6 +48,7 @@ const initialState: GameState = {
   roomPos: null,
   nearItem: null,
   vehicle: 'walk',
+  step: journey[0].segments[0].id,
   country: journey[0].country,
   travel: null,
   stick: { x: 0, z: 0 },
