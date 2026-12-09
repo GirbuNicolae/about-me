@@ -112,11 +112,15 @@ function Game({ area, setArea, moved }: GameProps) {
     return () => document.removeEventListener('keydown', onKey)
   }, [inside])
 
-  // On the way out (Esc or "Leave the building"): focus goes back to the game, so the keys work at once.
+  // In the room and on the way out (Esc or "Leave the building"): focus is on the game, so the keys work at once.
   const wasInRoom = useRef(false)
   useEffect(() => {
-    if (insideSegment) wasInRoom.current = true
-    else if (wasInRoom.current) {
+    if (insideSegment) {
+      wasInRoom.current = true
+      // In the room you walk with the arrow keys: keep (or put back) focus on the game, e.g. when the Go in button
+      // that had it has gone.
+      if (!document.activeElement || document.activeElement === document.body) area?.focus({ preventScroll: true })
+    } else if (wasInRoom.current) {
       wasInRoom.current = false
       area?.focus({ preventScroll: true })
     }
