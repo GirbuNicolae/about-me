@@ -4,7 +4,8 @@ import { BODY_HEIGHT, doorPoint, interiorOrigin, interiorView, ROOM, WALK_IN_SPE
 import { BUILDING_FRONT_Z, buildWorld, type Vec3 } from './layout.ts'
 
 const level = buildWorld(journey)
-const stop = level.stops[3]
+// A stop with a building of its own, so its door is in line with it
+const stop = level.stops.find((s) => s.doorX === s.x && level.stops.every((o) => o === s || o.doorX !== s.x))!
 
 describe('the walk into a building', () => {
   it('ends in the doorway, behind the front of the building, in line with the stop', () => {

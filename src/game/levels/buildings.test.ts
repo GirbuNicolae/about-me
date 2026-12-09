@@ -81,17 +81,17 @@ describe('bus stop buildings', () => {
 
 describe('a building shared by two stops', () => {
   const style: BuildingStyle = { seed: 'INDRIVO', flag: ['#0046ae', '#ffd200', '#cc092f'], accent: '#ffd200' }
-  const shared = { kind: 'office' as const, floors: 3, doors: [-6, 6] }
+  const shared = { kind: 'office' as const, floors: 3, span: 12 }
 
-  it('spans both doors, with an entrance at each and no window over either', () => {
+  it('reaches behind both stops, with one entrance in the middle and no window over it', () => {
     const parts = buildingParts(shared, style)
     const xs = parts.map((p) => [p.position[0] - p.size[0] / 2, p.position[0] + p.size[0] / 2])
     expect(Math.min(...xs.map(([a]) => a))).toBeLessThan(-6 - 0.8)
     expect(Math.max(...xs.map(([, b]) => b))).toBeGreaterThan(6 + 0.8)
     const entrances = parts.filter((p) => p.colour === '#1e293b')
-    expect(entrances.map((p) => p.position[0])).toEqual([-6, 6])
+    expect(entrances.map((p) => p.position[0])).toEqual([0])
     const groundWindows = parts.filter((p) => p.colour === '#3b5b7a' && p.position[1] < 1.4)
-    for (const w of groundWindows) for (const door of [-6, 6]) expect(Math.abs(w.position[0] - door)).toBeGreaterThan(1)
+    for (const w of groundWindows) expect(Math.abs(w.position[0])).toBeGreaterThan(1)
   })
 
   it('has one name board, in the middle', () => {
@@ -99,3 +99,14 @@ describe('a building shared by two stops', () => {
   })
 })
 
+
+describe('flags', () => {
+  const moldova: BuildingStyle = { seed: 'ASE', flag: ['#0046ae', '#ffd200', '#cc092f'], emblem: true, accent: '#ffd200' }
+  const romania: BuildingStyle = { seed: 'IT School', flag: ['#002b7f', '#fcd116', '#ce1126'], accent: '#fcd116' }
+  const eagle = (style: BuildingStyle) => buildingParts({ kind: 'university' }, style).filter((p) => p.colour === '#a8743a')
+
+  it("puts Moldova's coat of arms (the eagle) on its flag, and nothing on a plain tricolour", () => {
+    expect(eagle(moldova).length).toBeGreaterThan(0)
+    expect(eagle(romania)).toEqual([])
+  })
+})

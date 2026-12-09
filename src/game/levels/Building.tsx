@@ -33,19 +33,19 @@ function NameText({ spot, text }: { spot: SignSpot; text: string }) {
 }
 
 /**
- * The building behind a bus stop, or behind neighbouring stops of one company (one wide building with a door at each
- * stop and the name once): one mesh (one draw call) with its name board, and the name on it.
+ * The building behind a bus stop, or behind neighbouring stops of one company (one wide building, with one entrance in
+ * the middle and the name once): one mesh (one draw call) with its name board, and the name on it.
  */
 export function Building({ site }: { site: BuildingSite }) {
   const { stops, x } = site
   const first = stops[0]
-  const style = useMemo(() => ({ seed: first.company, flag: first.flag, accent: stopAccent(first) }), [first])
-  // A shared building takes the tallest of its stops' buildings, and a door at each of them.
+  const style = useMemo(() => ({ seed: first.company, flag: first.flag, emblem: first.flagEmblem, accent: stopAccent(first) }), [first])
+  // A shared building takes the tallest of its stops' buildings, as wide as all their shelters, with one entrance.
   const building = useMemo(() => {
     if (stops.length === 1) return first.building
     const tallest = stops.reduce((a, b) => ((b.building.floors ?? 2) > (a.building.floors ?? 2) ? b : a))
-    return { ...tallest.building, doors: stops.map((s) => s.x - x) }
-  }, [stops, first, x])
+    return { ...tallest.building, span: stops[stops.length - 1].x - first.x }
+  }, [stops, first])
   const geometry = useMemo(() => buildingGeometry(building, style), [building, style])
   const shift = useMemo(() => frontShift(building, style), [building, style])
   const spot = signSpot(building)
