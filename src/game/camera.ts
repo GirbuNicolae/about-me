@@ -4,7 +4,7 @@ import type { Vec3 } from './levels/layout.ts'
  * Camera sits behind, well above and to the side of the player, looking down at about 45° (more map than side view),
  * a bit ahead along the road.
  */
-export const CAMERA_OFFSET: Vec3 = [-4, 10.5, 9.5]
+export const CAMERA_OFFSET: Vec3 = [-5, 13, 12]
 export const LOOK_AHEAD: Vec3 = [3, 0.5, 0]
 
 /**

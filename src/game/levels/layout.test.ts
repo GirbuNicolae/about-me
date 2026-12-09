@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { journey } from '../../content.ts'
-import { JUMP_HEIGHT, WALK_SPEED } from '../physics.ts'
+import { WALK_SPEED } from '../physics.ts'
 import { DRIVE_SPEED } from '../driving.ts'
 import { carShapes } from '../vehicles/shapes.ts'
 import { playableSegments } from './built.ts'
@@ -8,6 +8,8 @@ import {
   buildingSites,
   ROAD_AHEAD,
   ROAD_BEHIND,
+  PROMPT_HEIGHT,
+  promptAnchorPoint,
   arrivalPoint,
   ASK_KIOSK_ID,
   BORDER_SPACING,
@@ -24,6 +26,7 @@ import {
   roadBox,
   roadWalls,
   SHELTER_Z,
+  BUILDING_FRONT_Z,
   stopAccent,
   STOP_REACH,
   STOP_SPACING,
@@ -45,10 +48,10 @@ describe('the road', () => {
     for (const shape of Object.values(carShapes)) expect(shape.width).toBeLessThan(ROAD.width / 2)
   })
 
-  it('is walled along both kerbs and across both ends, well above the highest jump', () => {
+  it('is walled along both kerbs and across both ends, taller than the player', () => {
     const walls = roadWalls(world)
     expect(walls).toHaveLength(4)
-    expect(WALL_HEIGHT).toBeGreaterThan(JUMP_HEIGHT + 2)
+    expect(WALL_HEIGHT).toBeGreaterThan(2)
     for (const wall of walls) expect(wall.halfExtents[1] * 2).toBe(WALL_HEIGHT)
   })
 
@@ -84,7 +87,7 @@ describe('the road', () => {
     const length = world.road.toX - world.road.fromX
     expect(length / DRIVE_SPEED).toBeLessThan(20)
     // The walk to the first car is a few seconds.
-    expect((world.vehicleChanges[0].x - world.spawn[0]) / WALK_SPEED).toBeLessThan(6)
+    expect((world.vehicleChanges[0].x - world.spawn[0]) / WALK_SPEED).toBeLessThan(8)
   })
 })
 
@@ -283,3 +286,13 @@ describe('buildings shared by neighbouring stops', () => {
   })
 })
 
+
+describe('where the stop prompt floats', () => {
+  it('over the entrance of the stop the player is at, over the kiosk, or nowhere', () => {
+    const stop = world.stops[2]
+    expect(promptAnchorPoint(world, stop.segmentId)).toEqual([stop.doorX, PROMPT_HEIGHT, BUILDING_FRONT_Z])
+    expect(promptAnchorPoint(world, ASK_KIOSK_ID)).toEqual([world.kiosk!.x, PROMPT_HEIGHT, SHELTER_Z])
+    expect(promptAnchorPoint(world, null)).toBeNull()
+    expect(promptAnchorPoint(world, 'nowhere')).toBeNull()
+  })
+})

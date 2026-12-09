@@ -2,7 +2,6 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { playableLegs } from './levels/built.ts'
 import { buildWorld, type Level, roadBox, roadWalls } from './levels/layout.ts'
-import { JUMP_SPEED } from './physics.ts'
 
 // A real (headless) Rapier world, so the walls are tested without rendering or timing.
 beforeAll(() => RAPIER.init())
@@ -23,7 +22,7 @@ function roadWorld(l: Level, walls = true) {
   return w
 }
 
-/** Runs (and jumps whenever standing) at full driving speed in one direction for 3 s; returns the lowest height. */
+/** Runs at full driving speed in one direction for 3 s; returns the lowest height. */
 function runFrom(l: Level, x: number, angle: number, walls = true) {
   const w = roadWorld(l, walls)
   const player = w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, 1, 0).lockRotations())
@@ -31,10 +30,7 @@ function runFrom(l: Level, x: number, angle: number, walls = true) {
   let lowest = Infinity
   for (let i = 0; i < 180; i++) {
     const v = player.linvel()
-    // Jump whenever standing on the road (as in the game: only from the ground). Standing, the capsule's
-    // centre is 0.85 above the road.
-    const standing = player.translation().y < 0.9 && Math.abs(v.y) < 0.5
-    player.setLinvel({ x: Math.cos(angle) * 11, y: standing ? JUMP_SPEED : v.y, z: Math.sin(angle) * 11 }, true)
+    player.setLinvel({ x: Math.cos(angle) * 11, y: v.y, z: Math.sin(angle) * 11 }, true)
     w.step()
     lowest = Math.min(lowest, player.translation().y)
   }
@@ -52,7 +48,7 @@ const starts = [
 ] as const
 
 describe('no falling', () => {
-  it.each(starts)('keeps you on the road from %s, whichever way you run and jump', (_, x) => {
+  it.each(starts)('keeps you on the road from %s, whichever way you run', (_, x) => {
     for (const angle of directions) expect(runFrom(level, x, angle), `angle ${angle}`).toBeGreaterThan(0)
   })
 

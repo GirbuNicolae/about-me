@@ -105,7 +105,7 @@ export const STOP_REACH = 4
 export const ASK_KIOSK_ID = 'ask-me'
 /** The kiosk covers this far either side of it: exactly the gap between the first two stops' reaches. */
 export const KIOSK_REACH = STOP_SPACING / 2 - STOP_REACH
-/** How far above the road a checkpoint still counts (so a jump doesn't flicker the prompt). */
+/** How far above the road a checkpoint still counts (so a small bump doesn't flicker the prompt). */
 export const CHECKPOINT_REACH = 3
 /** The vehicle changes this far before the stop, so arriving at the stop (fast travel) is past it. */
 export const CHANGE_OFFSET = 2.5
@@ -117,7 +117,7 @@ export const SHELTER_OFFSET_X = -2.6
 export const BUILDING_FRONT_Z = SHELTER_Z - 1.2
 /** The grass along the road reaches this far either side of its centre line. */
 export const VERGE_HALF_DEPTH = 14
-/** Height of the invisible walls along both kerbs and across both ends: well above the highest jump. */
+/** Height of the invisible walls along both kerbs and across both ends: well above the player. */
 export const WALL_HEIGHT = 4
 /** How far the closed road goes on past the finish (it fades into the fog). */
 export const ROAD_AHEAD = 70
@@ -201,6 +201,20 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
   }
 }
 
+/** How high over the road the stop prompt's pointer is: just above a building's entrance canopy, or the kiosk. */
+export const PROMPT_HEIGHT = 2.5
+
+/**
+ * The point the stop prompt floats over, for what the player is at (`nearby`, as in the game store): just above the
+ * stop's building entrance, or above the kiosk. Null when at neither.
+ */
+export function promptAnchorPoint(level: Level, nearby: string | null): Vec3 | null {
+  if (nearby === null) return null
+  if (nearby === ASK_KIOSK_ID) return level.kiosk ? [level.kiosk.x, PROMPT_HEIGHT, SHELTER_Z] : null
+  const stop = level.stops.find((s) => s.segmentId === nearby)
+  return stop ? [stop.doorX, PROMPT_HEIGHT, BUILDING_FRONT_Z] : null
+}
+
 /**
  * Where a stop's building stands: centred on the stop along the road, its front at BUILDING_FRONT_Z, on the grass.
  * `depth` is the building's footprint depth (see BUILDING_FOOTPRINT in buildings.ts).
@@ -242,6 +256,8 @@ export const stopAccent = (stop: BusStop) => stop.flag[stop.indexInCountry % 3]
 
 /** The top of the grass: a little below the road, so the two never share a plane. */
 export const GRASS_TOP = -0.05
+/** The plain floor the countries stand on (and the road crosses between them), below the road. */
+export const FLOOR_Y = -0.9
 
 /** One country on its own (used by tests). */
 export const buildLevel = (leg: Leg, startX = 0) => buildWorld([leg], startX)

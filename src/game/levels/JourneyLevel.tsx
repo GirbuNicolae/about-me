@@ -1,20 +1,16 @@
-import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
-import { Text } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
-import { Fragment, Suspense, useMemo } from 'react'
+import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
-import { checkpoints, type Country, journey } from '../../content.ts'
-import { welcomeText } from '../../components/countryText.ts'
+import { checkpoints } from '../../content.ts'
 import { Building } from './Building.tsx'
 import { bayParts, partsGeometry, shelterParts } from './buildings.ts'
 import { Kiosk } from './Kiosk.tsx'
-import { CountryLand } from './CountryLand.tsx'
 import { RoadWorks } from './RoadWorks.tsx'
 import { Scenery } from './Scenery.tsx'
 import {
-  type Border,
   type BusStop,
   buildingSites,
+  FLOOR_Y,
   GRASS_TOP,
   type Level,
   type Vec3,
@@ -28,14 +24,11 @@ import {
   VERGE_HALF_DEPTH,
 } from './layout.ts'
 
-const GRASS = '#6fae4f'
-const EARTH = '#8a7a66'
-const ASPHALT = '#3f4652'
+const GRASS = '#b7c9a8'
+const EARTH = '#e3dfd8'
+const ASPHALT = '#a19e98'
 /** The shelter is drawn at this scale: small beside the building, whose name is the stop's main sign. */
 const SHELTER_SCALE = 0.65
-
-const flagColours = (country: Country | undefined) =>
-  journey.find((leg) => leg.country === country)?.flagColours ?? ['#64748b', '#94a3b8', '#cbd5e1']
 
 const finishId = checkpoints.find((c) => c.kind === 'contact')?.id
 
@@ -78,17 +71,18 @@ function Road({ level }: { level: Level }) {
   )
 }
 
-/** A country's land along the road: grass on top, earth below, floating over the water. */
+/** A country's land along the road: a low block standing on the floor, with a thin layer of grass on top. */
 function VergeLand({ verge }: { verge: Verge }) {
   const length = verge.toX - verge.fromX
+  const body = GRASS_TOP - 0.1 - FLOOR_Y
   return (
     <group position={[(verge.fromX + verge.toX) / 2, 0, 0]}>
-      <mesh position={[0, GRASS_TOP - 0.25, 0]} receiveShadow>
-        <boxGeometry args={[length, 0.5, VERGE_HALF_DEPTH * 2]} />
+      <mesh position={[0, GRASS_TOP - 0.05, 0]} receiveShadow>
+        <boxGeometry args={[length, 0.1, VERGE_HALF_DEPTH * 2]} />
         <meshStandardMaterial color={GRASS} flatShading />
       </mesh>
-      <mesh position={[0, -1.6, 0]}>
-        <boxGeometry args={[length - 1, 2.1, VERGE_HALF_DEPTH * 2 - 1]} />
+      <mesh position={[0, FLOOR_Y + body / 2, 0]} receiveShadow>
+        <boxGeometry args={[length, body, VERGE_HALF_DEPTH * 2]} />
         <meshStandardMaterial color={EARTH} flatShading />
       </mesh>
     </group>
@@ -114,59 +108,6 @@ function Stop({ stop }: { stop: BusStop }) {
           <meshStandardMaterial color="#93c5fd" transparent opacity={0.55} />
         </mesh>
       </group>
-    </group>
-  )
-}
-
-/** A vertical tricolour flag panel. */
-function Tricolour({ colours, width, height }: { colours: readonly string[]; width: number; height: number }) {
-  return (
-    <>
-      {colours.map((colour, i) => (
-        <mesh key={i} position={[(i - 1) * (width / 3), 0, 0]}>
-          <boxGeometry args={[width / 3, height, 0.06]} />
-          <meshStandardMaterial color={colour} />
-        </mesh>
-      ))}
-    </>
-  )
-}
-
-/** The border: a big "Welcome to …" board beside the road, over the water, with the new country's flag. */
-function BorderGate({ border }: { border: Border }) {
-  const colours = flagColours(border.country)
-  return (
-    <group position={[border.x, 0, -(ROAD.width / 2 + 0.6)]}>
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 4.2, 1.8, -0.1]} castShadow>
-          <cylinderGeometry args={[0.12, 0.12, 3.6, 6]} />
-          <meshStandardMaterial color="#e5e7eb" />
-        </mesh>
-      ))}
-      <mesh position={[0, 3.2, 0]} castShadow>
-        <boxGeometry args={[9, 1.6, 0.14]} />
-        <meshStandardMaterial color="#1f2937" />
-      </mesh>
-      <group position={[-3.3, 3.2, 0.09]}>
-        {/* A light frame, so a black stripe (Belgium) still stands out on the dark board */}
-        <mesh position={[0, 0, -0.02]}>
-          <boxGeometry args={[1.7, 1.2, 0.04]} />
-          <meshStandardMaterial color="#f8fafc" />
-        </mesh>
-        <Tricolour colours={colours} width={1.5} height={1} />
-      </group>
-      <Suspense fallback={null}>
-        <Text
-          font={interBold}
-          position={[0.8, 3.2, 0.09]}
-          fontSize={0.62}
-          anchorX="center"
-          anchorY="middle"
-          color="#ffffff"
-        >
-          {welcomeText(border.country)}
-        </Text>
-      </Suspense>
     </group>
   )
 }
@@ -208,10 +149,7 @@ export function JourneyLevel({ level }: { level: Level }) {
       </RigidBody>
       <Road level={level} />
       {level.verges.map((verge) => (
-        <Fragment key={verge.country}>
-          <VergeLand verge={verge} />
-          <CountryLand verge={verge} />
-        </Fragment>
+        <VergeLand key={verge.country} verge={verge} />
       ))}
       {level.stops.map((stop) => (
         <Stop key={stop.segmentId} stop={stop} />
@@ -222,9 +160,6 @@ export function JourneyLevel({ level }: { level: Level }) {
       {level.kiosk && <Kiosk kiosk={level.kiosk} />}
       <Scenery level={level} />
       <RoadWorks level={level} />
-      {level.borders.map((border) => (
-        <BorderGate key={border.x} border={border} />
-      ))}
       {level.stops
         .filter((stop) => stop.segmentId === finishId)
         .map((stop) => (

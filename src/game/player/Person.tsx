@@ -17,7 +17,7 @@ type Joint = RefObject<Group | null>
 
 /**
  * The player on foot: a low-poly man modelled on the profile photo (short dark hair with faded sides, a smile,
- * black T-shirt), with a walk cycle driven by how fast he actually moves and a jump pose in the air.
+ * black T-shirt), with a walk cycle driven by how fast he actually moves and an in-the-air pose while falling (as at the start).
  * The feet stand at y = 0 of this group; he faces +z.
  */
 export function Person({ speed }: { speed: RefObject<number> }) {

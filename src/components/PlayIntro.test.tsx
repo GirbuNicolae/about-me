@@ -6,45 +6,32 @@ import { profile } from '../content.ts'
 import { axeViolations } from '../test/axe.ts'
 import { PlayIntro } from './PlayIntro.tsx'
 
-const renderIntro = (collapseNow: boolean, collapsible = true) =>
+const renderIntro = (collapsible = true) =>
   render(
     <MemoryRouter>
-      <PlayIntro collapsible={collapsible} collapseNow={collapseNow} />
+      <PlayIntro collapsible={collapsible} />
     </MemoryRouter>,
   )
 
 describe('PlayIntro', () => {
-  it('starts open, then folds to the name once the player sets off', async () => {
-    const { container, rerender } = renderIntro(false)
+  it('starts folded to the photo and name, and opens and closes with the Intro button', async () => {
+    const user = userEvent.setup()
+    const { container } = renderIntro()
     const toggle = screen.getByRole('button', { name: 'Intro' })
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText(profile.shortHeadline)).toBeVisible()
-    expect(await axeViolations(container)).toEqual([])
-
-    rerender(
-      <MemoryRouter>
-        <PlayIntro collapsible collapseNow />
-      </MemoryRouter>,
-    )
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('heading', { level: 1, name: profile.name })).toBeInTheDocument()
     expect(screen.getByText(profile.shortHeadline)).not.toBeVisible()
     expect(await axeViolations(container)).toEqual([])
-  })
-
-  it('opens and closes with the Intro button', async () => {
-    const user = userEvent.setup()
-    renderIntro(true)
-    const toggle = screen.getByRole('button', { name: 'Intro' })
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText(profile.shortHeadline)).toBeVisible()
+    expect(await axeViolations(container)).toEqual([])
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('has no button when it cannot fold (no 3D game)', () => {
-    renderIntro(true, false)
+    renderIntro(false)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.getByText(profile.shortHeadline)).toBeVisible()
   })

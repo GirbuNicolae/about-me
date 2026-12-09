@@ -94,45 +94,14 @@ test.describe('3D road trip', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore)
   })
 
-  test('jumps with Space and lands again', async ({ page }) => {
-    const { area } = await openGame(page)
-    await area.focus()
-    const before = (await player(page))![1]
-    await page.keyboard.press('Space')
-    await expect.poll(async () => (await player(page))![1], { timeout: 2000 }).toBeGreaterThan(before + 0.5)
-    await expect.poll(() => grounded(page), { timeout: 3000 }).toBe(true)
-  })
-
-  test('still jumps when every frame is slow (a quick tap must not expire before it is used)', async ({ page }) => {
-    const { area } = await openGame(page)
-    await area.focus()
-    // Make every frame take ~250 ms, longer than the jump buffer, like a very slow device.
-    await page.evaluate(() => {
-      const raf = window.requestAnimationFrame.bind(window)
-      window.requestAnimationFrame = (cb) =>
-        raf((t) => {
-          const end = performance.now() + 250
-          while (performance.now() < end);
-          cb(t)
-        })
-    })
-    await page.waitForTimeout(800)
-    const before = (await player(page))![1]
-    await page.keyboard.press('Space')
-    await expect.poll(async () => (await player(page))![1], { timeout: 5000 }).toBeGreaterThan(before + 0.3)
-  })
-
   test("can't fall off: walls keep you on the road", async ({ page }) => {
     test.skip(true, 'Dropped for speed: walks or drives in real time, so it times out on slow CI runners (see the Quality backlog)')
     const { area } = await openGame(page)
     await area.focus()
-    // Run (and jump) at the near edge, the far edge and the start's outer end; each time you stay on top.
+    // Run at the near edge, the far edge and the start's outer end; each time you stay on top.
     for (const key of ['ArrowDown', 'ArrowUp', 'ArrowLeft']) {
       await page.keyboard.down(key)
-      for (let i = 0; i < 4; i++) {
-        await page.keyboard.press('Space')
-        await page.waitForTimeout(350)
-      }
+      await page.waitForTimeout(1400)
       await page.keyboard.up(key)
       await expect.poll(() => grounded(page), { timeout: 5000 }).toBe(true)
       const [x, y, z] = (await player(page))!
@@ -240,17 +209,12 @@ test.describe('checkpoints', () => {
     await expect.poll(() => nearby(page)).toBe('planeo')
     await expect(dot).toHaveAttribute('aria-current', 'step')
     await expect(page.locator('.play-prompt')).toContainText('planeo')
-    // Fast travel is not "setting off": the intro stays open until the visitor moves.
-    await expect(page.getByRole('button', { name: 'Intro' })).toHaveAttribute('aria-expanded', 'true')
   })
 
-  test('folds the intro card once the player sets off, and the Intro button opens it again', async ({ page }) => {
+  test('starts with the intro card folded, and the Intro button opens it', async ({ page }) => {
     await openGame(page)
     const toggle = page.getByRole('button', { name: 'Intro' })
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await page.keyboard.down('ArrowRight')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await page.keyboard.up('ArrowRight')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
@@ -273,8 +237,8 @@ test.describe('checkpoints', () => {
 
   test('keys pressed on the Go in button do not move the player', async ({ page }) => {
     await openGame(page)
-    await expect.poll(() => nearby(page)).toBe('start')
-    const open = page.getByRole('button', { name: 'Go in: Start: about me' })
+    await expect.poll(() => nearby(page)).toBe('born')
+    const open = page.getByRole('button', { name: 'Go in: Born, 1997' })
     await page.keyboard.press('Tab')
     await expect(open).toBeFocused()
     const x = (await player(page))![0]
@@ -312,12 +276,6 @@ test.describe('vehicles', () => {
     // Drive right along the road and onto planeo's island, until the figure turns into the Jetta.
     await holdUntilVehicle(page, 'ArrowRight', 'jetta-hybrid-2013')
     await backUpTo(page, 'planeo')
-    // Cars don't jump.
-    await expect.poll(() => grounded(page)).toBe(true)
-    const y = (await player(page))![1]
-    await page.keyboard.press('Space')
-    await page.waitForTimeout(400)
-    expect((await player(page))![1]).toBeCloseTo(y, 1)
     expect(errors).toEqual([])
   })
 
@@ -380,10 +338,8 @@ test.describe('the whole journey', () => {
     await expect.poll(() => vehicle(page)).toBe('jetta-hybrid-2013')
     await expect(status).toContainText('Moldova')
 
-    const welcome = page.getByText('Welcome to Romania').waitFor({ state: 'visible' })
     // Drive on until the car changes on the first Romanian island.
     await holdUntilVehicle(page, 'ArrowRight', 'megane-sw-2010')
-    await welcome
     expect(await country(page)).toBe('Romania')
     await backUpTo(page, 'it-school')
     await expect(status).toContainText('Romania')
