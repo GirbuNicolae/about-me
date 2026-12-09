@@ -45,7 +45,10 @@ function carReflections(gl: WebGLRenderer) {
   let texture = reflections.get(gl)
   if (!texture) {
     const pmrem = new PMREMGenerator(gl)
-    texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    const room = new RoomEnvironment()
+    texture = pmrem.fromScene(room, 0.04).texture
+    // Baked into the texture: the scene and the generator are no longer needed.
+    room.dispose()
     pmrem.dispose()
     reflections.set(gl, texture)
   }
