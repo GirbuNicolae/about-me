@@ -19,6 +19,7 @@ import {
   Group,
   Matrix4,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Quaternion,
   Shape,
@@ -37,6 +38,7 @@ type MaterialName =
   | 'trim'
   | 'chrome'
   | 'rim'
+  | 'rim-face'
   | 'tyre'
   | 'headlight'
   | 'taillight'
@@ -64,6 +66,10 @@ interface CarStyle {
   /** A charging-port flap on the rear quarter (plug-in hybrid). */
   chargePort?: boolean
   rimColour: string
+  /** Rims: plain alloy (default), or gloss black with the spoke faces and lip machined to bright silver. */
+  rimStyle?: 'alloy' | 'diamond-cut'
+  /** Clear-coated, mirror-like paint: dark paint shows its shape and details through its reflections. */
+  glossPaint?: boolean
 }
 
 const styles: Record<CarId, CarStyle> = {
@@ -133,22 +139,36 @@ const styles: Record<CarId, CarStyle> = {
     spoiler: 'roof',
     cladding: true,
     chargePort: true,
-    rimColour: '#5b6069',
+    rimColour: '#121316',
+    rimStyle: 'diamond-cut',
+    glossPaint: true,
   },
 }
 
-function materials(paint: string, rim: string): Record<MaterialName, MeshStandardMaterial> {
+function materials(paint: string, st: CarStyle): Record<MaterialName, MeshStandardMaterial> {
   const m = (name: MaterialName, opts: ConstructorParameters<typeof MeshStandardMaterial>[0]) => {
     const material = new MeshStandardMaterial(opts)
     material.name = name
     return material
   }
+  const glossy = (name: MaterialName, opts: ConstructorParameters<typeof MeshPhysicalMaterial>[0]) => {
+    const material = new MeshPhysicalMaterial(opts)
+    material.name = name
+    return material
+  }
+  const diamondCut = st.rimStyle === 'diamond-cut'
   return {
-    paint: m('paint', { color: paint, metalness: 0.35, roughness: 0.42 }),
+    paint: st.glossPaint
+      ? glossy('paint', { color: paint, metalness: 0.55, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04 })
+      : m('paint', { color: paint, metalness: 0.35, roughness: 0.42 }),
     glass: m('glass', { color: '#1b2430', metalness: 0.5, roughness: 0.15 }),
     trim: m('trim', { color: '#1c1e22', metalness: 0.1, roughness: 0.85 }),
     chrome: m('chrome', { color: '#cfd4db', metalness: 0.9, roughness: 0.25 }),
-    rim: m('rim', { color: rim, metalness: 0.8, roughness: 0.35 }),
+    rim: diamondCut
+      ? glossy('rim', { color: st.rimColour, metalness: 0.4, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 })
+      : m('rim', { color: st.rimColour, metalness: 0.8, roughness: 0.35 }),
+    // Machined (diamond-cut) aluminium: bright and almost mirror-smooth.
+    'rim-face': m('rim-face', { color: '#e4e7eb', metalness: 1, roughness: 0.12 }),
     tyre: m('tyre', { color: '#111111', metalness: 0, roughness: 0.95 }),
     headlight: m('headlight', { color: '#fff7d6', emissive: '#fff3b0', emissiveIntensity: 0.5 }),
     taillight: m('taillight', { color: '#b91c1c', emissive: '#7f1d1d', emissiveIntensity: 0.6 }),
@@ -238,7 +258,7 @@ function buildCar(id: CarId) {
   const s: CarShape = carShapes[id]
   const st = styles[id]
   const parts = new Parts()
-  const mats = materials(vehicles[id].colourHex, st.rimColour)
+  const mats = materials(vehicles[id].colourHex, st)
   const L2 = s.length / 2
   const W2 = s.width / 2
   const H0 = s.clearance
@@ -345,6 +365,22 @@ function buildCar(id: CarId) {
     const w = new Parts()
     w.add('tyre', new CylinderGeometry(wr, wr, 0.24, 18), [0, 0, 0], [0, 0, Math.PI / 2])
     w.add('rim', new CylinderGeometry(wr * 0.64, wr * 0.64, 0.25, 18), [0, 0, 0], [0, 0, Math.PI / 2])
+    if (st.rimStyle === 'diamond-cut') {
+      // Five twin spokes and the outer lip, machined to silver on the outer face of the gloss-black wheel; the
+      // pockets between the spokes stay black. A box's length (z) runs out from the hub after turning it by -a.
+      const face = side * 0.128
+      for (let k = 0; k < 5; k++) {
+        for (const twin of [-0.11, 0.11]) {
+          const a = (k / 5) * Math.PI * 2 + twin
+          const r = wr * 0.36
+          w.box('rim-face', [0.008, wr * 0.09, wr * 0.42], [face, Math.sin(a) * r, Math.cos(a) * r], [-a, 0, 0])
+        }
+      }
+      w.add('rim-face', new TorusGeometry(wr * 0.6, wr * 0.035, 4, 24), [face, 0, 0], [0, Math.PI / 2, 0])
+      w.add('rim', new CylinderGeometry(wr * 0.14, wr * 0.14, 0.262, 10), [0, 0, 0], [0, 0, Math.PI / 2])
+      w.add('rim-face', new TorusGeometry(wr * 0.14, wr * 0.025, 4, 12), [face + side * 0.003, 0, 0], [0, Math.PI / 2, 0])
+      return w
+    }
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * Math.PI * 2
       w.box('trim', [0.008, wr * 0.13, wr * 0.26], [side * 0.127, Math.sin(a) * wr * 0.38, Math.cos(a) * wr * 0.38], [a, 0, 0])
