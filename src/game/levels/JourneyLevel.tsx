@@ -13,6 +13,7 @@ import { Scenery } from './Scenery.tsx'
 import {
   type Border,
   type BusStop,
+  buildingSites,
   GRASS_TOP,
   type Level,
   type Vec3,
@@ -193,6 +194,7 @@ function FinishFlags({ stop }: { stop: BusStop }) {
 
 /** Renders the journey: one road with its walls (physics), the land along it, the stops, borders and finish. */
 export function JourneyLevel({ level }: { level: Level }) {
+  const sites = useMemo(() => buildingSites(level), [level])
   const road = roadBox(level)
   return (
     <>
@@ -210,8 +212,8 @@ export function JourneyLevel({ level }: { level: Level }) {
       {level.stops.map((stop) => (
         <Stop key={stop.segmentId} stop={stop} />
       ))}
-      {level.stops.map((stop) => (
-        <Building key={stop.segmentId} stop={stop} />
+      {sites.map((site) => (
+        <Building key={site.stops[0].segmentId} site={site} />
       ))}
       {level.kiosk && <Kiosk kiosk={level.kiosk} />}
       <Scenery level={level} />

@@ -3,7 +3,7 @@ import { Text } from '@react-three/drei'
 import { Suspense, useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
 import { boardText, BUILDING_FOOTPRINT, buildingGeometry, frontShift, type SignSpot, signSpot } from './buildings.ts'
-import { type BusStop, buildingPosition, stopAccent } from './layout.ts'
+import { type BuildingSite, BUILDING_FRONT_Z, GRASS_TOP, stopAccent } from './layout.ts'
 
 /** One material for every building: the colours are in the geometry. */
 const material = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 })
@@ -32,17 +32,28 @@ function NameText({ spot, text }: { spot: SignSpot; text: string }) {
   )
 }
 
-/** The building behind a bus stop: one mesh (one draw call) with its name board, and the name on it. */
-export function Building({ stop }: { stop: BusStop }) {
-  const style = useMemo(() => ({ seed: stop.company, flag: stop.flag, accent: stopAccent(stop) }), [stop])
-  const geometry = useMemo(() => buildingGeometry(stop.building, style), [stop.building, style])
-  const shift = useMemo(() => frontShift(stop.building, style), [stop.building, style])
-  const spot = signSpot(stop.building)
+/**
+ * The building behind a bus stop, or behind neighbouring stops of one company (one wide building with a door at each
+ * stop and the name once): one mesh (one draw call) with its name board, and the name on it.
+ */
+export function Building({ site }: { site: BuildingSite }) {
+  const { stops, x } = site
+  const first = stops[0]
+  const style = useMemo(() => ({ seed: first.company, flag: first.flag, accent: stopAccent(first) }), [first])
+  // A shared building takes the tallest of its stops' buildings, and a door at each of them.
+  const building = useMemo(() => {
+    if (stops.length === 1) return first.building
+    const tallest = stops.reduce((a, b) => ((b.building.floors ?? 2) > (a.building.floors ?? 2) ? b : a))
+    return { ...tallest.building, doors: stops.map((s) => s.x - x) }
+  }, [stops, first, x])
+  const geometry = useMemo(() => buildingGeometry(building, style), [building, style])
+  const shift = useMemo(() => frontShift(building, style), [building, style])
+  const spot = signSpot(building)
   return (
-    <group position={buildingPosition(stop, BUILDING_FOOTPRINT.depth)}>
+    <group position={[x, GRASS_TOP, BUILDING_FRONT_Z - BUILDING_FOOTPRINT.depth / 2]}>
       <mesh geometry={geometry} material={material} castShadow receiveShadow />
       <group position={[0, 0, shift]}>
-        <NameText spot={spot} text={stop.sign} />
+        <NameText spot={spot} text={first.sign} />
       </group>
     </group>
   )
