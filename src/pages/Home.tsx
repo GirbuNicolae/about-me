@@ -99,6 +99,18 @@ function Game({ area, setArea, moved }: GameProps) {
   const atKiosk = !inside && nearby === ASK_KIOSK_ID
   const insideSegment = inside?.phase === 'inside' ? playableSegments.find((s) => s.id === inside.segmentId) : undefined
 
+  // Esc leaves the building from anywhere on the page (the toolbar, the header), not just the game and the card,
+  // unless a dialog (Fast travel, the chat) is open: its own Esc closes it first.
+  useEffect(() => {
+    if (!inside) return
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return
+      leaveBuilding()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [inside])
+
   // On the way out (Esc or "Leave the building"): focus goes back to the game, so the keys work at once.
   const wasInRoom = useRef(false)
   useEffect(() => {

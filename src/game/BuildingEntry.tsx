@@ -78,8 +78,9 @@ export function BuildingEntry({ level, calm }: { level: Level; calm: boolean }) 
     }
     step.current = current
 
-    // The walker shows only while walking (or fading at the door).
-    if (walker.current) walker.current.visible = current.kind === 'walk' || (current.kind === 'fadeOut' && current.then === 'room')
+    // The walker shows while walking and while the screen fades at the door (into the room, or back to the road when
+    // turned around halfway; from the room it is out of view anyway).
+    if (walker.current) walker.current.visible = current.kind === 'walk' || current.kind === 'fadeOut'
     // The black screen sits just in front of the camera.
     const f = fade.current
     if (f) {

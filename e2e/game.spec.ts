@@ -176,6 +176,13 @@ test.describe('checkpoints', () => {
     const card = page.getByRole('region', { name: 'planeo' })
     await expect(card).toBeVisible({ timeout: 10_000 })
     await expect(card).toContainText('planeo | F & P GmbH')
+    // Esc first closes a dialog opened from inside (Fast travel), and only then leaves the building.
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    const travel = page.getByRole('dialog', { name: 'Fast travel' })
+    await expect(travel).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(travel).toBeHidden()
+    expect(await insidePhase(page)).toBe('inside')
     // The toolbar stays usable inside.
     await page.getByRole('navigation', { name: 'Journey' }).getByRole('button', { name: /^Collibra \(/ }).click()
     await expect(card).toBeHidden()

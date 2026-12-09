@@ -142,6 +142,26 @@ describe('Home (the 3D road trip)', () => {
     expect(area).toHaveFocus()
   })
 
+  it('Esc leaves the building from the toolbar too, but first closes an open dialog', async () => {
+    const user = userEvent.setup()
+    renderHome()
+    act(() => {
+      gameStore.setState({ nearby: second.id })
+      enterBuilding(second.id)
+      arriveInside()
+    })
+    const fastTravel = screen.getByRole('button', { name: 'Fast travel' })
+    await user.click(fastTravel)
+    expect(screen.getByRole('dialog', { name: 'Fast travel' })).toBeInTheDocument()
+    // (jsdom doesn't close a dialog on Esc; the browser does, and the e2e tests cover it.)
+    await user.keyboard('{Escape}')
+    expect(gameStore.getState().inside?.phase).toBe('inside')
+    await user.click(screen.getByRole('button', { name: 'Close Fast travel' }))
+    fastTravel.focus()
+    await user.keyboard('{Escape}')
+    expect(gameStore.getState().inside?.phase).toBe('leaving')
+  })
+
   it('fast travel from inside a building goes straight back out to the road', () => {
     renderHome()
     act(() => {
