@@ -301,6 +301,7 @@ Asked for during 9c: deliver the steps quickly now and do a quality pass at the 
 - **Car stopping depends on the frame rate.** `driveVelocity(v, dir, dt)` in `Walker.tsx` coasts further when frames are long, so on CI's software renderer a car can roll past a stop. The e2e uses `backUpTo` to compensate. A fixed-step brake, or a gentle stop at a stop, would fix the cause.
 - **Building names.** The troika `<Text>` on every building could be mounted only near the player, as the "Unknown future" sign is.
 - **Scenery shadows** are off (cheaper on slow GPUs). Turn them back on at high quality.
+- **Country shapes** (PR #22): where an outline is narrow, at the ends of each country's stretch, the rectangular strip under the road shows past it. Clip the strip to the outline, or widen the outline there.
 - **Dropped tests:** none yet.
 
 ## Verification
