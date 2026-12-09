@@ -25,9 +25,9 @@
   padding: 0.75rem 1rem;
   border-radius: 1rem;
   background: rgb(248 250 252 / 0.9);
-  color: #0f172a;
+  color: var(--ink);
 }
-.play-full .play-intro a { color: #1d4ed8; }
+.play-full .play-intro a { color: var(--ink); }
 @media (max-width: 40rem) {
   .play-full .play-photo,
   .play-full .play-headline { display: none; }
@@ -46,7 +46,7 @@
 }
 .play-stage:focus { outline: none; }
 /* Inset ring, since the game touches the window edges */
-.play-stage:focus-visible { outline: 4px solid #f59e0b; outline-offset: -4px; }
+.play-stage:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
 .play-stage canvas { display: block; }
 
 .play-hint {
@@ -75,12 +75,12 @@
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  color: #0f172a;
+  color: var(--ink);
   font-size: 1.1rem;
 }
-.play-loading a { color: #1d4ed8; min-height: 44px; display: inline-flex; align-items: center; }
+.play-loading a { color: var(--ink); min-height: 44px; display: inline-flex; align-items: center; }
 .play-loading-bar { width: min(16rem, 70%); height: 0.5rem; border-radius: 999px; background: rgb(15 23 42 / 0.15); overflow: hidden; }
-.play-loading-bar div { width: 40%; height: 100%; border-radius: inherit; background: #1d4ed8; }
+.play-loading-bar div { width: 40%; height: 100%; border-radius: inherit; background: var(--ink); }
 @media (prefers-reduced-motion: no-preference) {
   .play-loading-bar div { animation: play-loading 1.2s ease-in-out infinite; }
 }
@@ -207,7 +207,7 @@ kbd {
   cursor: pointer;
 }
 .fast-travel-stop[aria-current] { font-weight: 700; border-width: 2px; }
-.fast-travel-stop:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.fast-travel-stop:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* Current country (toolbar) */
 .country-status { margin-right: auto; font-size: 0.95rem; }
@@ -360,7 +360,7 @@ kbd {
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.3);
 }
 .inside-card-header h2 { margin: 0 0 0.5rem; font-size: 1.35rem; }
-.inside-card-header h2:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+.inside-card-header h2:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .inside-card-place { margin: 0 0 0.2rem; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .inside-card-body .job-title { font-size: 1.05rem; }
 .inside-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 1rem 0 0; }
@@ -380,10 +380,6 @@ kbd {
 
 /* ---------- Minimal look: a pale world on a plain white floor, thin dark type, small controls ---------- */
 .play-full {
-  --ink: #1c1b19;
-  --muted: #5f5c57;
-  --line: #e2dfd9;
-  --paper: #f3f2ef;
   color: var(--ink);
   background: var(--paper);
 }

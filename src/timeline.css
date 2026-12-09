@@ -12,6 +12,8 @@
   height: 4px;
   border-radius: 2px;
   background: linear-gradient(to right, var(--flag-a) 0 33.3%, var(--flag-b) 33.3% 66.6%, var(--flag-c) 66.6%);
+  /* Pale, like the 3D world */
+  filter: saturate(0.45) brightness(1.05);
 }
 
 .timeline-stops { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
@@ -21,17 +23,15 @@
   grid-template-columns: 9.5rem 1fr;
   gap: 0.25rem 1.25rem;
   padding: 1rem 1.25rem;
-  border: 1px solid rgb(100 116 139 / 0.45);
-  border-left: 5px solid var(--flag-a);
+  border: 1px solid var(--line);
   border-radius: 0.75rem;
+  background: var(--card);
 }
-.timeline-card:nth-child(3n + 2) { border-left-color: var(--flag-b); }
-.timeline-card:nth-child(3n) { border-left-color: var(--flag-c); }
 .timeline-date { margin: 0.2rem 0 0; font-weight: 600; font-size: 0.95rem; }
 .timeline-body { min-width: 0; grid-column: 2; }
 .timeline-card h3 { margin: 0; font-size: 1.15rem; }
 .timeline-card p { margin: 0.25rem 0; }
-.timeline-meta { opacity: 0.85; }
+.timeline-meta { color: var(--muted); }
 .timeline-details summary {
   min-height: 44px;
   display: inline-flex;
@@ -53,4 +53,4 @@
 }
 
 /* The closed road past the finish (the road works in the 3D world) */
-.timeline-ahead { margin: 2rem 0 0; padding: 0.75rem 1rem; border-left: 4px dashed #f59e0b; font-style: italic; }
+.timeline-ahead { margin: 2rem 0 0; padding: 0.75rem 1rem; border-left: 3px dashed var(--muted); font-style: italic; }

@@ -1,19 +1,18 @@
 :root {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
-  --link: #1d4ed8;
-  --bg: #f8fafc;
-  color: #0f172a;
+  /* One pale, minimal palette for the whole site (the same as the game's world); light only. */
+  --ink: #1c1b19;
+  --muted: #5f5c57;
+  --line: #e2dfd9;
+  --paper: #f3f2ef;
+  --card: #fff;
+  --soft: #e9e7e2;
+  --link: var(--ink);
+  --bg: var(--paper);
+  color: var(--ink);
   background: var(--bg);
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #e2e8f0;
-    --bg: #0f172a;
-    --link: #93c5fd;
-  }
+  color-scheme: light;
 }
 
 /* Inter for headings (self-hosted, latin only; the body keeps the system font). The bold one is preloaded (see
@@ -46,7 +45,7 @@ main {
 h1 { font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.1; }
 
 a { color: var(--link); }
-:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -61,25 +60,19 @@ a { color: var(--link); }
   font: inherit;
   min-height: 44px;
   padding: 0.5rem 1.1rem;
-  border-radius: 0.5rem;
-  border: 2px solid #1d4ed8;
-  background: #1d4ed8;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
   color: #fff;
   cursor: pointer;
 }
-.button:hover { background: #1e40af; border-color: #1e40af; }
+.button:hover { background: #3a3834; border-color: #3a3834; }
 .button-small { padding: 0.35rem 0.8rem; }
 /* A secondary button: outlined, in the link colour */
 .button-outline { background: transparent; color: var(--link); border-color: currentColor; }
-.button-outline:hover { background: rgb(29 78 216 / 0.08); border-color: currentColor; }
+.button-outline:hover { background: rgb(28 27 25 / 0.06); border-color: currentColor; }
 a.button { text-decoration: none; display: inline-flex; align-items: center; }
 
-@media (prefers-color-scheme: dark) {
-  .button { background: #93c5fd; border-color: #93c5fd; color: #0f172a; }
-  .button:hover { background: #bfdbfe; border-color: #bfdbfe; }
-  .button-outline, .button-outline:hover { background: transparent; color: var(--link); border-color: currentColor; }
-  .button-outline:hover { background: rgb(147 197 253 / 0.12); }
-}
 
 .visually-hidden {
   position: absolute;
@@ -114,19 +107,9 @@ body:has(.play-full) .site-header {
   padding-block: 0.5rem;
   background: rgb(243 242 239 / 0.86);
   backdrop-filter: blur(8px);
-  color: #1c1b19;
 }
-/* Minimal, on the game's white: small dark type, no underlines but on the current page */
-/* The game page is always light (a white world), in dark mode too. */
-body:has(.play-full) { background: #f3f2ef; color: #1c1b19; color-scheme: light; --link: #1d4ed8; }
-body:has(.play-full) .site-name { font-size: 1rem; font-weight: 600; }
-body:has(.play-full) .site-nav { gap: 0 1.5rem; }
-body:has(.play-full) .site-nav a { color: #1c1b19; font-size: 0.85rem; text-decoration: none; }
-body:has(.play-full) .site-nav a:hover,
-body:has(.play-full) .site-nav a[aria-current='page'] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; font-weight: 500; }
-body:has(.play-full) .ask-button { border: 1px solid #1c1b19; background: #1c1b19; color: #fff; border-radius: 999px; font-size: 0.85rem; }
 main h1:focus { outline: none; }
-main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
+main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
 .skip-links { position: absolute; top: 0; left: 0; z-index: 100; }
 .skip-link {
@@ -135,7 +118,7 @@ main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
   top: -10rem;
   white-space: nowrap;
   padding: 0.75rem 1rem;
-  background: #0f172a;
+  background: var(--ink);
   color: #fff;
   border-radius: 0 0 0.5rem 0.5rem;
 }
@@ -152,17 +135,20 @@ main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
   margin: 0 auto;
   padding: 0.5rem clamp(1rem, 4vw, 3rem);
 }
-.site-name { margin-right: auto; font-weight: 700; font-size: 1.1rem; text-decoration: none; color: inherit; min-height: 44px; display: inline-flex; align-items: center; }
-.site-nav { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
-.site-nav a { min-height: 44px; display: inline-flex; align-items: center; }
-.site-nav a[aria-current='page'] { font-weight: 700; text-decoration-thickness: 3px; }
+.site-name { margin-right: auto; font-weight: 600; font-size: 1rem; text-decoration: none; color: inherit; min-height: 44px; display: inline-flex; align-items: center; }
+.site-nav { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+/* Minimal: small dark type, underlined only on hover and on the current page */
+.site-nav a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); font-size: 0.85rem; text-decoration: none; }
+.site-nav a:hover,
+.site-nav a[aria-current='page'] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; font-weight: 500; }
+.ask-button { border-radius: 999px; font-size: 0.85rem; }
 
 .site-footer {
   max-width: 72rem;
   width: 100%;
   margin: 3rem auto 0;
   padding: 1.5rem clamp(1rem, 4vw, 3rem) 2rem;
-  border-top: 1px solid currentColor;
+  border-top: 1px solid var(--line);
 }
 .site-footer-title { font-size: 1.15rem; margin: 0 0 0.5rem; }
 .footer-actions { list-style: none; margin: 0.75rem 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
@@ -182,7 +168,7 @@ main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
 /* ---------- Job entry (CV + panels) ---------- */
 .job-title { font-size: 1.15rem; margin: 0; }
 .job-company { font-weight: 400; }
-.job-meta { margin: 0.25rem 0 0.5rem; font-size: 0.95rem; opacity: 0.85; }
+.job-meta { margin: 0.25rem 0 0.5rem; font-size: 0.95rem; color: var(--muted); }
 .job-highlights { padding-left: 1.25rem; margin: 0; }
 .job-highlights li + li { margin-top: 0.35rem; }
 
@@ -194,16 +180,13 @@ main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
   border: none;
   border-radius: 1rem;
   color: inherit;
-  background: #fff;
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+  background: var(--card);
+  box-shadow: 0 16px 48px rgb(28 27 25 / 0.18);
 }
-.panel::backdrop { background: rgb(15 23 42 / 0.6); }
+.panel::backdrop { background: rgb(28 27 25 / 0.4); }
 .panel-body { padding: clamp(1rem, 4vw, 1.75rem); }
 .panel-header { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; margin-bottom: 0.75rem; }
 .panel-header h2 { margin: 0; font-size: 1.35rem; }
-@media (prefers-color-scheme: dark) {
-  .panel { background: #1e293b; }
-}
 
 /* The chat: a drawer docked to the right, full height; the whole width on phones. */
 .panel-drawer {
@@ -220,17 +203,18 @@ main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
   margin: 0;
   padding: 0.6rem 0.8rem;
   border-radius: 0.5rem;
-  background: #fef3c7;
-  color: #713f12;
+  border: 1px solid var(--line);
+  background: #efe9dc;
+  color: var(--ink);
   font-size: 0.95rem;
 }
 .chat-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .chat-message { max-width: 90%; display: flex; gap: 0.5rem; align-items: flex-end; }
 .chat-bubble { padding: 0.6rem 0.8rem; border-radius: 0.75rem; overflow-wrap: anywhere; min-width: 0; }
 .chat-question { align-self: flex-end; }
-.chat-question .chat-bubble { background: #1d4ed8; color: #fff; border-bottom-right-radius: 0.2rem; }
+.chat-question .chat-bubble { background: var(--ink); color: #fff; border-bottom-right-radius: 0.2rem; }
 .chat-answer { align-self: flex-start; }
-.chat-answer .chat-bubble { background: #e2e8f0; color: #0f172a; border-bottom-left-radius: 0.2rem; }
+.chat-answer .chat-bubble { background: var(--soft); color: var(--ink); border-bottom-left-radius: 0.2rem; }
 .chat-avatar { width: 2rem; height: 2rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 /* "Typing": three dots that bounce (still with reduced motion) */
 .chat-typing { display: inline-flex; gap: 0.3rem; align-items: center; min-height: 2.6rem; }
@@ -272,13 +256,13 @@ main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
   min-height: 44px;
   padding: 0.4rem 0.8rem;
   border-radius: 999px;
-  border: 2px solid #1d4ed8;
+  border: 1px solid var(--ink);
   background: transparent;
   color: var(--link);
   cursor: pointer;
   text-align: left;
 }
-.chat-suggestion:hover { background: rgb(29 78 216 / 0.08); }
+.chat-suggestion:hover { background: rgb(28 27 25 / 0.06); }
 .chat-form { display: flex; flex-direction: column; gap: 0.35rem; }
 .chat-form label { font-weight: 600; }
 .chat-form-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -288,16 +272,9 @@ main h1:focus-visible { outline: 3px solid #f59e0b; outline-offset: 4px; }
   min-height: 44px;
   font: inherit;
   padding: 0.4rem 0.7rem;
-  border: 2px solid #64748b;
+  border: 1px solid #8a867f;
   border-radius: 0.5rem;
   color: inherit;
   background: transparent;
-}
-@media (prefers-color-scheme: dark) {
-  .chat-preview { background: #422006; color: #fef3c7; }
-  .chat-question .chat-bubble { background: #93c5fd; color: #0f172a; }
-  .chat-answer .chat-bubble { background: #334155; color: #f1f5f9; }
-  .chat-suggestion { border-color: #93c5fd; }
-  .chat-form input { border-color: #94a3b8; }
 }
 
