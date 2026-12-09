@@ -12,5 +12,6 @@ export function qualitySettings(quality: Quality): { dpr: [number, number]; shad
  * calls and 3,100 triangles; the budget leaves room for about 2.5× that. Step 9c (buildings, trees, bushes, fences,
  * pavements and the road works) brought the worst view to about 103 calls and 9,000 triangles, so the triangle limit
  * went up to 12,000: still tiny for any GPU, and the scenery is merged into a few meshes, so calls barely moved.
+ * With the smooth, dressed walking figure (outfits per step) the owner raised the whole budget 4×.
  */
-export const SCENE_BUDGET = { calls: 150, triangles: 12000 }
+export const SCENE_BUDGET = { calls: 600, triangles: 48000 }

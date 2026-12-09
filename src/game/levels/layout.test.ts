@@ -30,6 +30,7 @@ import {
   stopAccent,
   STOP_REACH,
   STOP_SPACING,
+  stepAt,
   vehicleAt,
   VERGE_HALF_DEPTH,
   WALL_HEIGHT,
@@ -289,5 +290,16 @@ describe('where the stop prompt floats', () => {
     expect(promptAnchorPoint(world, ASK_KIOSK_ID)).toEqual([world.kiosk!.x, PROMPT_HEIGHT, SHELTER_Z])
     expect(promptAnchorPoint(world, null)).toBeNull()
     expect(promptAnchorPoint(world, 'nowhere')).toBeNull()
+  })
+})
+
+describe('stepAt', () => {
+  it('is the last stop reached, so the clothes change as you arrive at a stop (and change back going back)', () => {
+    const [first, second] = world.stops
+    expect(stepAt(world, first.x - 20)).toBe(first.segmentId)
+    expect(stepAt(world, second.x - STOP_REACH - 0.1)).toBe(first.segmentId)
+    expect(stepAt(world, second.x - STOP_REACH + 0.1)).toBe(second.segmentId)
+    const last = world.stops[world.stops.length - 1]
+    expect(stepAt(world, last.x + 50)).toBe(last.segmentId)
   })
 })

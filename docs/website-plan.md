@@ -230,7 +230,7 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    player stays in view. drei `PerformanceMonitor` switches between **high** (DPR up to 1.5, shadows) and **low**
    (DPR 1, no shadows). **Everything 3D loads lazily**: simple cars first, the detailed `.glb` cars afterwards
    (`src/game/vehicles/modelLoader.ts`), with the three download tiers above (150 KB / 1.5 MB / 2.5 MB). An e2e test
-   keeps one frame under `SCENE_BUDGET` (150 draw calls, 8,000 triangles; about 60 and 3,100 measured).
+   keeps one frame under `SCENE_BUDGET` (now 600 draw calls and 48,000 triangles, raised 4× for the smooth figure; about 60 and 3,100 measured at first).
    Also in step 8, the world was simplified: **one straight road with bus stops** instead of islands joined by
    roads (no more flickering where they overlapped), **a shorter trip** (stops 12 m apart, borders 20 m), and the
    vehicle change **pops without spinning**.
@@ -295,6 +295,9 @@ Later:
 - **Chat backend:** a streaming endpoint (e.g. a Vercel Function using the AI SDK with Claude) that follows `docs/chat-api.md`.
   Set `VITE_CHAT_API_URL` and the mock switches off.
 - **Projects:** fill them in when ready.
+- **Outfits:** done: the walking figure (`Person.tsx`, smooth shapes) wears each step's `outfit` from `content.ts`
+  (T-shirt, hoodie with a hood, polo or shirt; jeans or chinos; trainers or shoes), changing as you reach a stop
+  (`stepAt`) with a little pop; in a building it wears that stop's. Decoration only, like the cars: no text about it.
 - **Car models:** done: generated `.glb` models (`npm run models`). Could later be replaced with hand-made ones.
 
 ## Delivery speed first; quality pass at the end

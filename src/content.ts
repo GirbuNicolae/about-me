@@ -76,6 +76,17 @@ export type RoomTheme =
   | 'kids'
   | 'meeting'
 
+/** What the walking figure wears at a step of the journey (different garments, not only colours). */
+export interface Outfit {
+  /** T-shirt and polo: short sleeves; hoodie (with a hood) and shirt: long sleeves; polo and shirt have a collar. */
+  top: 'tshirt' | 'hoodie' | 'polo' | 'shirt'
+  topColour: string
+  bottom: 'jeans' | 'chinos'
+  bottomColour: string
+  shoes: 'trainers' | 'shoes'
+  shoesColour: string
+}
+
 export interface JourneySegment {
   /** Unique, stable id: used for keys, fast travel and deep links. */
   id: string
@@ -93,6 +104,8 @@ export interface JourneySegment {
   /** Month the vehicle was in use from (milestone for the swap). */
   from?: string // YYYY-MM
   label: string
+  /** What the figure wears from this stop on (and in its building). */
+  outfit: Outfit
 }
 
 export interface Leg {
@@ -119,14 +132,11 @@ export const profile = {
   photo: { src: 'photo.jpg', alt: 'Portrait of Nicolae Girbu', width: 800, height: 800 },
 }
 
-/** Colours of the walking figure in the game, taken from the profile photo (short dark hair, black T-shirt). */
+/** Colours of the walking figure in the game, taken from the profile photo (short dark hair). Clothes: `outfit`. */
 export const avatar = {
   skin: '#eec0a0',
   hair: '#3b2a20',
   eyes: '#3d2b1f',
-  shirt: '#222629',
-  trousers: '#2f3d55',
-  shoes: '#f2f2ee',
   teeth: '#ffffff',
 }
 
@@ -356,9 +366,9 @@ export const journey: Leg[] = [
     flagColours: ['#0046ae', '#ffd200', '#cc092f'],
     flagEmblem: true,
     segments: [
-      { id: 'start', kind: 'about', label: 'Home: born 1997', vehicle: 'walk', building: { kind: 'home', sign: '1997', room: 'home' } },
-      { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college', room: 'classroom' } },
-      { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university', room: 'lecture' } },
+      { id: 'start', kind: 'about', label: 'Home: born 1997', vehicle: 'walk', building: { kind: 'home', sign: '1997', room: 'home' }, outfit: { top: 'tshirt', topColour: '#222629', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college', room: 'classroom' }, outfit: { top: 'hoodie', topColour: '#9cc7a4', bottom: 'jeans', bottomColour: '#3a4d6b', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university', room: 'lecture' }, outfit: { top: 'hoodie', topColour: '#9dbfe0', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
       {
         id: 'indrivo',
         kind: 'job',
@@ -367,10 +377,11 @@ export const journey: Leg[] = [
         vehicle: 'polo-2010',
         from: '2019-07',
         label: 'INDRIVO',
+        outfit: { top: 'tshirt', topColour: '#8a8f96', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#e8e8e2' },
         building: { kind: 'office', floors: 2, room: 'agency' },
       },
-      { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo', building: { kind: 'office', floors: 3, room: 'shop-dev' } },
-      { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group', building: { kind: 'studio', room: 'game-studio' } },
+      { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo', building: { kind: 'office', floors: 3, room: 'shop-dev' }, outfit: { top: 'tshirt', topColour: '#1f2d4d', bottom: 'jeans', bottomColour: '#3a4d6b', shoes: 'trainers', shoesColour: '#e8e8e2' } },
+      { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group', building: { kind: 'studio', room: 'game-studio' }, outfit: { top: 'tshirt', topColour: '#6e1f2c', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#e8e8e2' } },
     ],
   },
   {
@@ -378,8 +389,8 @@ export const journey: Leg[] = [
     flag: '🇷🇴',
     flagColours: ['#002b7f', '#fcd116', '#ce1126'],
     segments: [
-      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', from: '2021-10', label: 'IT School', building: { kind: 'school', room: 'it-class' } },
-      { id: 'amdaris', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris', building: { kind: 'office', floors: 3, room: 'team' } },
+      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', from: '2021-10', label: 'IT School', building: { kind: 'school', room: 'it-class' }, outfit: { top: 'polo', topColour: '#2e6f5e', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'amdaris', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris', building: { kind: 'office', floors: 3, room: 'team' }, outfit: { top: 'shirt', topColour: '#a9c8e8', bottom: 'chinos', bottomColour: '#3b3a36', shoes: 'shoes', shoesColour: '#3a2619' } },
     ],
     leaveIn: { vehicle: 'tucson-2021', from: '2025-01' },
   },
@@ -388,9 +399,9 @@ export const journey: Leg[] = [
     flag: '🇧🇪',
     flagColours: ['#000000', '#fdda24', '#ef3340'],
     segments: [
-      { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra', building: { kind: 'office', floors: 3, glass: true, room: 'open-plan' } },
-      { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now', building: { kind: 'school', room: 'kids' } },
-      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021', building: { kind: 'post', sign: 'Contact', room: 'meeting' } },
+      { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra', building: { kind: 'office', floors: 3, glass: true, room: 'open-plan' }, outfit: { top: 'shirt', topColour: '#f4f4f1', bottom: 'chinos', bottomColour: '#1f2a44', shoes: 'shoes', shoesColour: '#22201e' } },
+      { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now', building: { kind: 'school', room: 'kids' }, outfit: { top: 'tshirt', topColour: '#1b1d20', bottom: 'jeans', bottomColour: '#1e2533', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021', building: { kind: 'post', sign: 'Contact', room: 'meeting' }, outfit: { top: 'tshirt', topColour: '#1b1d20', bottom: 'jeans', bottomColour: '#1e2533', shoes: 'trainers', shoesColour: '#f2f2ee' } },
     ],
   },
 ]

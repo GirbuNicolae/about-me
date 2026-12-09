@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { type Group, MeshStandardMaterial } from 'three'
 import { checkpoints, segmentTech } from '../../content.ts'
 import { type ControlName, inputDirection } from '../controls.ts'
+import { outfitFor } from '../player/outfit.ts'
 import { Person } from '../player/Person.tsx'
 import { gameStore, leaveBuilding } from '../store.ts'
 import { partsGeometry } from './buildings.ts'
@@ -77,7 +78,7 @@ export function Interior({ level, stop }: { level: Level; stop: BusStop }) {
         <pointLight position={[0, 3, 0]} intensity={8} distance={14} color="#fff4e0" />
       </group>
       <group ref={figure} position={toWorld(room.entry)} rotation={[0, Math.PI, 0]}>
-        <Person speed={speed} />
+        <Person speed={speed} outfit={outfitFor(stop.segmentId)} />
       </group>
     </group>
   )

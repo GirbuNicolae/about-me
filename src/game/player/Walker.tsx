@@ -6,9 +6,10 @@ import { useStore } from 'zustand'
 import type { Group } from 'three'
 import { type ControlName, inputDirection } from '../controls.ts'
 import { type Heading, laneDrive, TURN_RATE, turnToward } from '../driving.ts'
-import { arrivalPoint, checkpointAt, countryAt, type Level, type Vec3, vehicleAt } from '../levels/layout.ts'
+import { arrivalPoint, checkpointAt, countryAt, type Level, stepAt, type Vec3, vehicleAt } from '../levels/layout.ts'
 import { WALK_SPEED } from '../physics.ts'
 import { gameStore } from '../store.ts'
+import { outfitFor } from './outfit.ts'
 import { Avatar } from './Avatar.tsx'
 
 const HALF_HEIGHT = 0.45
@@ -28,6 +29,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
   const heading = useRef<Heading>(1)
   const [, getKeys] = useKeyboardControls<ControlName>()
   const vehicle = useStore(gameStore, (s) => s.vehicle)
+  const step = useStore(gameStore, (s) => s.step)
   const { world, rapier } = useRapier()
   /** One ground ray, reused every frame (no per-frame allocation). */
   const groundRay = useRef<InstanceType<typeof rapier.Ray> | null>(null)
@@ -87,12 +89,14 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     const nearby = checkpointAt(level, position)
     const vehicle = vehicleAt(level, position[0])
     const country = countryAt(level, position[0])
+    const step = stepAt(level, position[0])
     gameStore.setState({
       player: position,
       grounded,
       ...(nearby !== state.nearby && { nearby }),
       ...(vehicle !== state.vehicle && { vehicle }),
       ...(country !== state.country && { country }),
+      ...(step !== state.step && { step }),
     })
     onMove?.(position)
   })
@@ -109,7 +113,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     >
       <CapsuleCollider args={[HALF_HEIGHT, RADIUS]} />
       <group ref={figure}>
-        <Avatar vehicle={vehicle} feetY={-(HALF_HEIGHT + RADIUS)} speed={speed} />
+        <Avatar vehicle={vehicle} outfit={outfitFor(step)} feetY={-(HALF_HEIGHT + RADIUS)} speed={speed} />
       </group>
     </RigidBody>
   )
