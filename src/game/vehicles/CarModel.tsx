@@ -1,6 +1,7 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { type RefObject, useMemo, useRef } from 'react'
-import type { Group, Mesh, Object3D } from 'three'
+import { type Group, type Mesh, type MeshStandardMaterial, type Object3D, PMREMGenerator, type Texture, type WebGLRenderer } from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { useStore } from 'zustand'
 import { carVariant, modelStore } from './modelLoader.ts'
 import { vehicles } from '../../content.ts'
@@ -34,16 +35,45 @@ function useWheelSpin(id: CarId, speed: RefObject<number> | undefined, wheels: (
   })
 }
 
+const reflections = new WeakMap<WebGLRenderer, Texture>()
+
+/**
+ * A soft studio environment for the cars' paint, glass and metal to reflect (the world has none, so glossy dark
+ * paint would read as a flat silhouette). Generated, not downloaded; made once per renderer and used only by cars.
+ */
+function carReflections(gl: WebGLRenderer) {
+  let texture = reflections.get(gl)
+  if (!texture) {
+    const pmrem = new PMREMGenerator(gl)
+    const room = new RoomEnvironment()
+    texture = pmrem.fromScene(room, 0.04).texture
+    // Baked into the texture: the scene and the generator are no longer needed.
+    room.dispose()
+    pmrem.dispose()
+    reflections.set(gl, texture)
+  }
+  return texture
+}
+
 function DetailedCar({ id, scene, speed }: { id: CarId; scene: Group; speed?: RefObject<number> }) {
+  const gl = useThree((s) => s.gl)
   const { object, wheels } = useMemo(() => {
     const copy = scene.clone(true)
     const found: Object3D[] = []
+    const env = carReflections(gl)
     copy.traverse((o) => {
-      if ((o as Mesh).isMesh) o.castShadow = true
+      if ((o as Mesh).isMesh) {
+        o.castShadow = true
+        // Shared with the other copies of this car, so this is the same every time.
+        const material = (o as Mesh).material as MeshStandardMaterial
+        material.envMap = env
+        // Smooth surfaces reflect it; matte ones (tyres, plastic trim) only a little, so they stay dark.
+        material.envMapIntensity = material.roughness > 0.6 ? 0.15 : 0.8
+      }
       if (o.name.startsWith('wheel-')) found.push(o)
     })
     return { object: copy, wheels: found }
-  }, [scene])
+  }, [scene, gl])
   useWheelSpin(id, speed, () => wheels)
   return <primitive object={object} />
 }
