@@ -302,7 +302,15 @@ Asked for during 9c: deliver the steps quickly now and do a quality pass at the 
 - **Building names.** The troika `<Text>` on every building could be mounted only near the player, as the "Unknown future" sign is.
 - **Scenery shadows** are off (cheaper on slow GPUs). Turn them back on at high quality.
 - **Country shapes** (PR #22): where an outline is narrow, at the ends of each country's stretch, the rectangular strip under the road shows past it. Clip the strip to the outline, or widen the outline there.
-- **Dropped tests:** none yet.
+- **Dropped tests** (PR #22, all in `e2e/game.spec.ts`). They walk or drive in real time, so on a slow CI runner they time out or stop at the wrong place. On the user's request, they were dropped at once rather than after two attempts. Restore them once movement is frame-rate independent (see the first item):
+  - "can't fall off: walls keep you on the road"
+  - "at a stop, Enter walks into the building; inside, the details show beside the room; Esc goes back out"
+  - "fast-travels to a job and goes in with E; fast travel from inside goes back out to the road"
+  - "turns into the Polo at INDRIVO and drives the road to planeo, where the Jetta waits"
+  - "walking on from the start reaches the kiosk, where Enter opens the chat and Esc returns to the game"
+  - "drives over the border bridge into Romania and gets the Mégane"
+  - "finishes in Belgium, where the car parks and you walk into Contact"
+  - "taps Go in at a stop: the card fits the screen, has no axe violations, and Leave goes back out"
 
 ## Verification
 - `npm run check` = `eslint` (jsx-a11y errors fail the run), `vitest` (component axe tests), and `vite build` with a bundle-size check on the 3D chunk.
