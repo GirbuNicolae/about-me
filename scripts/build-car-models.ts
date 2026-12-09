@@ -564,15 +564,21 @@ function buildCar(id: CarId) {
   // ---- Mirrors, door handles, extras ----
   const surfaceX = (z: number) => halfWidth(z) * 0.99
   const mirrorZ = design.windscreen[0] + 170
-  const mirrorY = belt(mirrorZ) + 60
-  // Housing: 150 mm out from the window line, 105 mm tall, 60 mm deep, rounded; a short arm joins it to the door.
-  const mirror = new Shape([new Vector2(mm(40), 0), new Vector2(mm(165), mm(8)), new Vector2(mm(175), mm(95)), new Vector2(mm(50), mm(105))])
+  const mirrorY = belt(mirrorZ) + 20
+  // Housing in plan view (out from the window line × along the car, forward = -v here): a teardrop, deeper at the
+  // outer end and tapering in to the door, 190 mm out and 95 mm tall; stood up and seated on the door at the belt.
+  const plan: P[] = [[0, -25], [70, -45], [160, -55], [192, -30], [195, 25], [175, 40], [60, 30], [0, 20]]
+  const housingShape = new Shape(plan.map(([u, v]) => new Vector2(mm(u), mm(v))))
+  const housing = new ExtrudeGeometry(housingShape, { depth: mm(95), bevelEnabled: true, bevelSize: mm(10), bevelThickness: mm(10), bevelSegments: 2, curveSegments: 4 })
+  housing.rotateX(-Math.PI / 2) // the extrusion now runs up, and the plan's v runs along -z (backwards)
   for (const side of [1, -1]) {
-    const x0 = side * mm(halfWidth(mirrorZ) * 0.93 - 20)
-    const housing = new ExtrudeGeometry(mirror, { depth: mm(60), bevelEnabled: true, bevelSize: mm(15), bevelThickness: mm(18), bevelSegments: 2 })
-    housing.translate(0, 0, -mm(30))
-    parts.box('trim', [mm(70), mm(30), mm(50)], [x0 + side * mm(35), mm(mirrorY + 10), zOf(mirrorZ) + mm(10)])
-    parts.add('paint', side > 0 ? housing : mirrored(housing), [x0, mm(mirrorY), zOf(mirrorZ)])
+    const x0 = side * mm(halfWidth(mirrorZ) * 0.93)
+    const z0 = zOf(mirrorZ)
+    // Arm on the top of the door, then the housing, then its glass on the back face.
+    parts.box('trim', [mm(80), mm(35), mm(90)], [x0 + side * mm(30), mm(mirrorY - 5), z0])
+    parts.add('paint', side > 0 ? housing : mirrored(housing), [x0, mm(mirrorY + 10), z0])
+    const glass = new PlaneGeometry(mm(150), mm(80))
+    parts.add('glass', glass, [x0 + side * mm(105), mm(mirrorY + 57), z0 - mm(52)], [0, Math.PI, 0])
     for (const [i, span] of design.sideWindows.slice(0, 2).entries()) {
       const z = span[1] - (i === 0 ? 260 : 220)
       parts.box('chrome', [mm(14), mm(26), mm(150)], [side * (mm(surfaceX(z)) + 0.004), mm(belt(z) - 85), zOf(z)])
