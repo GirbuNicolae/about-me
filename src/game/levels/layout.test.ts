@@ -303,3 +303,15 @@ describe('stepAt', () => {
     expect(stepAt(world, last.x + 50)).toBe(last.segmentId)
   })
 })
+
+describe('borders', () => {
+  it('has a painted line at each border, between the country you leave and the one you enter', () => {
+    expect(world.borders.map((b) => `${b.previous}|${b.country}`)).toEqual(['Moldova|Romania', 'Romania|Belgium'])
+    for (const b of world.borders) {
+      const before = world.stops.filter((s) => s.x < b.x).at(-1)!
+      const after = world.stops.find((s) => s.x > b.x)!
+      expect(before.country).toBe(b.previous)
+      expect(after.country).toBe(b.country)
+    }
+  })
+})

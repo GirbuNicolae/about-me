@@ -295,6 +295,8 @@ Later:
 - **Chat backend:** a streaming endpoint (e.g. a Vercel Function using the AI SDK with Claude) that follows `docs/chat-api.md`.
   Set `VITE_CHAT_API_URL` and the mock switches off.
 - **Projects:** fill them in when ready.
+- **Border lines:** done: a solid line painted across the road at each border, with the country you leave and the one
+  you enter written along it, one on each side (MOLDOVA | ROMANIA, ROMANIA | BELGIUM). The status bar names the country in HTML.
 - **Outfits:** done: the walking figure (`Person.tsx`, smooth shapes) wears each step's `outfit` from `content.ts`
   (T-shirt, hoodie with a hood, polo or shirt; jeans or chinos; trainers or shoes), changing as you reach a stop
   (`stepAt`) with a little pop; in a building it wears that stop's. Decoration only, like the cars: no text about it.

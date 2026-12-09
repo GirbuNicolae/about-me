@@ -2,6 +2,7 @@ import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
 import { checkpoints } from '../../content.ts'
+import { BorderLine } from './BorderLine.tsx'
 import { Building } from './Building.tsx'
 import { bayParts, partsGeometry, shelterParts } from './buildings.ts'
 import { Kiosk } from './Kiosk.tsx'
@@ -129,6 +130,9 @@ export function JourneyLevel({ level }: { level: Level }) {
       ))}
       {sites.map((site) => (
         <Building key={site.stops[0].segmentId} site={site} />
+      ))}
+      {level.borders.map((border) => (
+        <BorderLine key={border.x} border={border} />
       ))}
       {level.kiosk && <Kiosk kiosk={level.kiosk} />}
       <Scenery level={level} />
