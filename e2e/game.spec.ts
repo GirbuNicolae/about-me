@@ -291,18 +291,18 @@ test.describe('vehicles', () => {
     expect(errors).toEqual([])
   })
 
-  test('walks back past where the Polo started and is on foot again', async ({ page }) => {
+  test('stays on foot, on the pavement, until you walk up to a parked car: no car of its own at a stop', async ({ page }) => {
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO', exact: true }).click()
     await expect(area).toBeFocused()
-    await expect.poll(() => vehicle(page)).toBe('polo-2010')
-    const stopX = (await player(page))![0]
-    await holdUntilVehicle(page, 'ArrowLeft', 'walk')
-    // Back on foot, behind where the Polo started (just before the INDRIVO stop). Not asserting the stop itself:
-    // a slow frame on a loaded runner can carry the car past its 4 m reach before it changes back.
-    expect((await player(page))![0]).toBeLessThan(stopX)
-    await page.waitForTimeout(300)
+    await expect.poll(async () => (await player(page))![2]).toBeLessThan(-3.3)
+    expect(await vehicle(page)).toBe('walk')
+    // Off a crossing the road is for cars: walking towards it stops at the kerb.
+    await page.keyboard.down('ArrowDown')
+    await page.waitForTimeout(800)
+    await page.keyboard.up('ArrowDown')
+    expect((await player(page))![2]).toBeLessThan(-3.3)
     expect(await vehicle(page)).toBe('walk')
   })
 })

@@ -25,6 +25,13 @@ import {
   ROAD,
   roadBox,
   roadWalls,
+  parkings,
+  CROSSING_OFFSET,
+  walkable,
+  WALK_Z,
+  parkingAt,
+  PARKED_Z,
+  doorPaths,
   SHELTER_Z,
   BUILDING_FRONT_Z,
   stopAccent,
@@ -49,9 +56,11 @@ describe('the road', () => {
     for (const shape of Object.values(carShapes)) expect(shape.width).toBeLessThan(ROAD.width / 2)
   })
 
-  it('is walled along both kerbs and across both ends, taller than the player', () => {
+  it('is walled along the near kerb, the back of the far pavement (open at each door) and both ends, taller than the player', () => {
     const walls = roadWalls(world)
-    expect(walls).toHaveLength(4)
+    const doors = doorPaths(world).length
+    // Near wall, far wall in doors + 1 pieces, two ends, and three walls around each door's path.
+    expect(walls).toHaveLength(1 + doors + 1 + 2 + 3 * doors)
     expect(WALL_HEIGHT).toBeGreaterThan(2)
     for (const wall of walls) expect(wall.halfExtents[1] * 2).toBe(WALL_HEIGHT)
   })
@@ -313,5 +322,34 @@ describe('borders', () => {
       expect(before.country).toBe(b.previous)
       expect(after.country).toBe(b.country)
     }
+  })
+})
+
+describe('parkings and crossings', () => {
+  const spots = parkings(world)
+
+  it('has one parking per car, across the road, each with a zebra crossing just before it', () => {
+    expect(spots.map((p) => p.car)).toEqual(['polo-2010', 'jetta-hybrid-2013', 'megane-sw-2010', 'ct200h-2012', 'tucson-2021'])
+    for (const p of spots) expect(p.x - p.crossingX).toBeCloseTo(CROSSING_OFFSET, 6)
+  })
+
+  it('swaps the Jetta for the Mégane at the Moldova/Romania border', () => {
+    const megane = spots.find((p) => p.car === 'megane-sw-2010')!
+    expect(megane.x).toBe(world.borders[0].x)
+  })
+
+  it('lets you walk on the pavements, and on the road only on a crossing', () => {
+    const p = spots[0]
+    expect(walkable(world, p.x, WALK_Z)).toBe(true)
+    expect(walkable(world, p.x, -WALK_Z)).toBe(true)
+    expect(walkable(world, p.x, 0)).toBe(false)
+    expect(walkable(world, p.crossingX, 0)).toBe(true)
+  })
+
+  it('gets you into a car by walking into its bay, not from the road or the far side', () => {
+    const p = spots[0]
+    expect(parkingAt(world, [p.x, 1, PARKED_Z])?.car).toBe(p.car)
+    expect(parkingAt(world, [p.x, 1, 0])).toBeNull()
+    expect(parkingAt(world, [p.x, 1, WALK_Z])).toBeNull()
   })
 })

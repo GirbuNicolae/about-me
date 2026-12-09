@@ -1,12 +1,29 @@
 import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
 import { Text } from '@react-three/drei'
 import { Suspense, useMemo } from 'react'
-import { MeshStandardMaterial } from 'three'
-import { boardText, BUILDING_SCALE, BUILDING_SITE, buildingGeometry, frontShift, type SignSpot, signSpot } from './buildings.ts'
+import { Color, MeshStandardMaterial } from 'three'
+import { windowGlow } from '../night.ts'
+import { boardText, BUILDING_SCALE, GLASS_FACADE, WINDOW, BUILDING_SITE, buildingGeometry, frontShift, type SignSpot, signSpot } from './buildings.ts'
 import { type BuildingSite, BUILDING_FRONT_Z, GRASS_TOP, stopAccent } from './layout.ts'
 
 /** One material for every building: the colours are in the geometry. */
 const material = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 })
+// At night the windows light up: faces in the window colour glow warm (a glass facade, more softly). The colours
+// are compared in the shader, so it stays one material and one draw call per building.
+material.onBeforeCompile = (shader) => {
+  shader.uniforms.uGlow = windowGlow
+  shader.uniforms.uWindow = { value: new Color(WINDOW) }
+  shader.uniforms.uGlass = { value: new Color(GLASS_FACADE) }
+  shader.fragmentShader = shader.fragmentShader
+    .replace('void main() {', 'uniform float uGlow;\nuniform vec3 uWindow;\nuniform vec3 uGlass;\nvoid main() {')
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      float isWindow = 1.0 - step(0.02, distance(vColor.rgb, uWindow));
+      float isGlass = 1.0 - step(0.02, distance(vColor.rgb, uGlass));
+      totalEmissiveRadiance += uGlow * (isWindow * 0.55 + isGlass * 0.18) * vec3(1.0, 0.72, 0.34);`,
+    )
+}
 
 /**
  * The name on the building's board (the board itself is part of the building's geometry). The same name is in the

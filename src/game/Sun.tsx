@@ -7,8 +7,11 @@ import { gameStore } from './store.ts'
 const OFFSET = [20, 30, 15] as const
 const SHADOW_HALF = 40
 
-/** The sun: a shadow-casting light that travels with the player, so shadows work along the whole journey. */
-export function Sun({ shadows = true }: { shadows?: boolean }) {
+/**
+ * The sun (the moon at night, dimmer and bluer): a shadow-casting light that travels with the player, so shadows work
+ * along the whole journey.
+ */
+export function Sun({ shadows = true, colour = '#ffffff', intensity = 1.6 }: { shadows?: boolean; colour?: string; intensity?: number }) {
   const light = useRef<DirectionalLight>(null)
 
   useFrame(() => {
@@ -27,7 +30,8 @@ export function Sun({ shadows = true }: { shadows?: boolean }) {
       ref={light}
       castShadow={shadows}
       position={OFFSET}
-      intensity={1.6}
+      color={colour}
+      intensity={intensity}
       shadow-mapSize={[1024, 1024]}
       shadow-camera-left={-SHADOW_HALF}
       shadow-camera-right={SHADOW_HALF}

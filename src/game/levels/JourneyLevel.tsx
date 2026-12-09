@@ -4,13 +4,18 @@ import { MeshStandardMaterial } from 'three'
 import { checkpoints } from '../../content.ts'
 import { BorderLine } from './BorderLine.tsx'
 import { Building } from './Building.tsx'
-import { bayParts, partsGeometry, shelterParts } from './buildings.ts'
+import { partsGeometry, shelterParts } from './buildings.ts'
 import { Kiosk } from './Kiosk.tsx'
+import { Lamps } from './Lamps.tsx'
+import { Parkings } from './Parkings.tsx'
 import { RoadWorks } from './RoadWorks.tsx'
 import { Scenery } from './Scenery.tsx'
 import {
   type BusStop,
   buildingSites,
+  doorPathFloor,
+  doorPaths,
+  pavementFloors,
   type Level,
   type Vec3,
   ROAD,
@@ -23,7 +28,7 @@ import {
 
 const ASPHALT = '#a19e98'
 /** The shelter is drawn at this scale: small beside the building, whose name is the stop's main sign. */
-const SHELTER_SCALE = 0.5
+const SHELTER_SCALE = 0.35
 
 const finishId = checkpoints.find((c) => c.kind === 'contact')?.id
 
@@ -69,14 +74,12 @@ function Road({ level }: { level: Level }) {
 /** One material for the merged shelters and bays: the colours are in the geometry. */
 const solid = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 })
 
-/** A bus stop: a yellow bay on the road and a small shelter behind the far kerb (its name is on the building). */
+/** A bus stop: a small shelter behind the far kerb (its name is on the building; no markings on the road). */
 function Stop({ stop }: { stop: BusStop }) {
   const accent = stopAccent(stop)
   const shelter = useMemo(() => partsGeometry(`shelter:${accent}`, () => shelterParts(accent)), [accent])
-  const bay = useMemo(() => partsGeometry('bay', () => bayParts(-ROAD.width / 2)), [])
   return (
     <group position={[stop.x, 0, 0]}>
-      <mesh geometry={bay} material={solid} />
       {/* Beside the stop, so the path from the bay to the building's door stays clear */}
       <group position={[SHELTER_OFFSET_X, 0, SHELTER_Z]} scale={SHELTER_SCALE}>
         <mesh geometry={shelter} material={solid} castShadow />
@@ -123,6 +126,14 @@ export function JourneyLevel({ level }: { level: Level }) {
         {roadWalls(level).map((wall, i) => (
           <CuboidCollider key={i} args={wall.halfExtents} position={wall.position} />
         ))}
+        {/* The pavements you walk on (with the parking bays), and each building's path up to its door */}
+        {pavementFloors(level).map((floor) => (
+          <CuboidCollider key={floor.position[2]} args={floor.halfExtents} position={floor.position} />
+        ))}
+        {doorPaths(level).map((path) => {
+          const floor = doorPathFloor(path)
+          return <CuboidCollider key={path.x} args={floor.halfExtents} position={floor.position} />
+        })}
       </RigidBody>
       <Road level={level} />
       {level.stops.map((stop) => (
@@ -136,6 +147,8 @@ export function JourneyLevel({ level }: { level: Level }) {
       ))}
       {level.kiosk && <Kiosk kiosk={level.kiosk} />}
       <Scenery level={level} />
+      <Lamps level={level} />
+      <Parkings level={level} />
       <RoadWorks level={level} />
       {level.stops
         .filter((stop) => stop.segmentId === finishId)

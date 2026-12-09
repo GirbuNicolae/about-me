@@ -383,13 +383,14 @@ export const journey: Leg[] = [
       { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo', building: { kind: 'office', floors: 3, room: 'shop-dev' }, outfit: { top: 'tshirt', topColour: '#1f2d4d', bottom: 'jeans', bottomColour: '#3a4d6b', shoes: 'trainers', shoesColour: '#e8e8e2' } },
       { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group', building: { kind: 'studio', room: 'game-studio' }, outfit: { top: 'tshirt', topColour: '#6e1f2c', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#e8e8e2' } },
     ],
+    leaveIn: { vehicle: 'megane-sw-2010', from: '2021-10' },
   },
   {
     country: 'Romania',
     flag: '🇷🇴',
     flagColours: ['#002b7f', '#fcd116', '#ce1126'],
     segments: [
-      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', from: '2021-10', label: 'IT School', building: { kind: 'school', room: 'it-class' }, outfit: { top: 'polo', topColour: '#2e6f5e', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School', building: { kind: 'school', room: 'it-class' }, outfit: { top: 'polo', topColour: '#2e6f5e', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
       { id: 'amdaris', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris', building: { kind: 'office', floors: 3, room: 'team' }, outfit: { top: 'shirt', topColour: '#a9c8e8', bottom: 'chinos', bottomColour: '#3b3a36', shoes: 'shoes', shoesColour: '#3a2619' } },
     ],
     leaveIn: { vehicle: 'tucson-2021', from: '2025-01' },
