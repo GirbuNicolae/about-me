@@ -13,6 +13,7 @@ import {
   buildingPosition,
   buildWorld,
   CHANGE_OFFSET,
+  LEAVE_OFFSET,
   CHECKPOINT_REACH,
   checkpointAt,
   KIOSK_REACH,
@@ -107,13 +108,33 @@ describe('bus stops', () => {
 })
 
 describe('vehicle changes', () => {
-  it('changes the vehicle just before every stop where the journey does, across borders too', () => {
-    const expected = segments.flatMap((s, i) => (i > 0 && s.vehicle !== segments[i - 1].vehicle ? [[s.id, segments[i - 1].vehicle, s.vehicle]] : []))
+  it('changes the vehicle just before every stop where the journey does, and just after a country left in another', () => {
+    const expected: [string, string, string][] = []
+    let previous = segments[0].vehicle
+    journey.forEach((leg, i) => {
+      for (const s of leg.segments) {
+        if (s.vehicle !== previous) expected.push([s.id, previous, s.vehicle])
+        previous = s.vehicle
+      }
+      const next = journey[i + 1]
+      if (leg.leaveIn && next && leg.leaveIn.vehicle !== previous) {
+        expected.push([next.segments[0].id, previous, leg.leaveIn.vehicle])
+        previous = leg.leaveIn.vehicle
+      }
+    })
     expect(world.vehicleChanges.map((c) => [c.segmentId, c.previous, c.vehicle])).toEqual(expected)
     for (const change of world.vehicleChanges) {
+      // Either just before the stop it is for, or just after the last stop of the country being left.
       const stop = world.stops.find((s) => s.segmentId === change.segmentId)!
-      expect(stop.x - change.x).toBe(CHANGE_OFFSET)
+      const passed = world.stops.findLast((s) => s.x < change.x)!
+      expect(stop.x - change.x === CHANGE_OFFSET || change.x - passed.x === LEAVE_OFFSET).toBe(true)
     }
+  })
+
+  it('leaves Romania in the Tucson, right after its last stop', () => {
+    const last = world.stops.findLast((s) => s.country === 'Romania')!
+    expect(vehicleAt(world, last.x + LEAVE_OFFSET + 0.1)).toBe('tucson-2021')
+    expect(vehicleAt(world, last.x)).toBe('ct200h-2012')
   })
 
   it('swaps as you pass the change point, both ways, and gives fast travellers the stop\'s vehicle', () => {
@@ -239,11 +260,11 @@ describe('buildings shared by neighbouring stops', () => {
     const indrivo = named('indrivo-drupal')
     expect(indrivo.stops.map((s) => s.segmentId)).toEqual(['indrivo-drupal', 'indrivo-frontend'])
     expect(indrivo.x).toBe((indrivo.stops[0].x + indrivo.stops[1].x) / 2)
-    expect(named('amdaris-last').stops.map((s) => s.segmentId)).toEqual(['amdaris-lead', 'amdaris-last'])
+    expect(named('amdaris-last').stops.map((s) => s.segmentId)).toEqual(['amdaris-start', 'amdaris-lead', 'amdaris-last'])
   })
 
-  it('keeps a stop of the same company apart when another stop stands between them', () => {
-    expect(named('amdaris-start').stops.map((s) => s.segmentId)).toEqual(['amdaris-start'])
+  it('sends every stop of a shared building to its one entrance, in the middle', () => {
+    for (const site of sites) for (const stop of site.stops) expect(stop.doorX).toBe(site.x)
   })
 
   it('gives every stop exactly one building', () => {

@@ -375,7 +375,7 @@ test.describe('the whole journey', () => {
     await holdUntilVehicle(page, 'ArrowRight', 'megane-sw-2010')
     await welcome
     expect(await country(page)).toBe('Romania')
-    await backUpTo(page, 'amdaris-start')
+    await backUpTo(page, 'it-school')
     await expect(status).toContainText('Romania')
     expect(errors).toEqual([])
   })

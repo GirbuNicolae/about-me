@@ -15,10 +15,10 @@ export const BUILDING_FOOTPRINT = { width: 9, depth: 6 }
 export const FLOOR_HEIGHT = 1.4
 
 /**
- * A building as drawn: the content's building, and for one shared by neighbouring stops (an office only) the x of
- * each stop's door, relative to the building's centre. The building is then as wide as its doors need.
+ * A building as drawn: the content's building, and for one shared by neighbouring stops (an office only) how much
+ * wider it is, to reach behind all of their shelters. It keeps one entrance, in the middle.
  */
-export type Building = ContentBuilding & { doors?: number[] }
+export type Building = ContentBuilding & { span?: number }
 
 export type Part =
   /** A box, centred on `position`. */
@@ -99,9 +99,7 @@ function home(style: BuildingStyle): Part[] {
 
 function office(building: Building, style: BuildingStyle): Part[] {
   const floors = Math.max(1, building.floors ?? 2)
-  const doors = building.doors ?? [0]
-  const span = Math.max(...doors) - Math.min(...doors)
-  const [w, d] = [8 + span, 4.6]
+  const [w, d] = [8 + (building.span ?? 0), 4.6]
   const columns = Math.round(w / 2)
   const h = floors * FLOOR_HEIGHT + 0.3
   const walls = OFFICE_WALLS[hash(style.seed) % OFFICE_WALLS.length]
@@ -113,13 +111,14 @@ function office(building: Building, style: BuildingStyle): Part[] {
   } else {
     parts.push(box([w, h, d], [0, h / 2, 0], walls))
     for (let f = 1; f < floors; f++) parts.push(...windowRow(w, d / 2, f * FLOOR_HEIGHT + 0.75, columns))
-    parts.push(...windowRow(w, d / 2, 0.85, columns, doors))
+    parts.push(...windowRow(w, d / 2, 0.85, columns, [0]))
   }
-  // Roof edge; at each door, an entrance and a canopy in the stop's colour
-  parts.push(box([w + 0.3, 0.25, d + 0.3], [0, h + 0.12, 0], FRAME))
-  for (const x of doors) {
-    parts.push(box([1.6, 1.9, 0.08], [x, 0.95, d / 2 + 0.06], '#1e293b'), box([2.4, 0.14, 0.9], [x, 2.1, d / 2 + 0.45], style.accent))
-  }
+  parts.push(
+    // Roof edge, entrance and a canopy in the stop's colour
+    box([w + 0.3, 0.25, d + 0.3], [0, h + 0.12, 0], FRAME),
+    box([1.6, 1.9, 0.08], [0, 0.95, d / 2 + 0.06], '#1e293b'),
+    box([2.4, 0.14, 0.9], [0, 2.1, d / 2 + 0.45], style.accent),
+  )
   return parts
 }
 

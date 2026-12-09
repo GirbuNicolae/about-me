@@ -37,9 +37,9 @@ export const WALK_IN_SPEED = 4
 /** How long the screen takes to fade to black, or back (s). */
 export const FADE_TIME = 0.35
 
-/** Where the walk to a stop's building ends: in its doorway, centred on the stop. */
+/** Where the walk to a stop's building ends: in its doorway (one door per building, so shared by neighbouring stops of one company). */
 export function doorPoint(stop: BusStop): Vec3 {
-  return [stop.x, BODY_HEIGHT, BUILDING_FRONT_Z - 0.8]
+  return [stop.doorX, BODY_HEIGHT, BUILDING_FRONT_Z - 0.8]
 }
 
 /** How long the walk from `from` to `to` takes (s). */

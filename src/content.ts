@@ -77,6 +77,8 @@ export interface Leg {
   /** The flag has a coat of arms on its middle band (Moldova's eagle holding the shield). */
   flagEmblem?: boolean
   segments: JourneySegment[]
+  /** A vehicle swapped in after the country's last stop, just before its border (the one you leave the country in). */
+  leaveIn?: { vehicle: VehicleId; from?: string }
 }
 
 export const profile = {
@@ -299,11 +301,12 @@ export const journey: Leg[] = [
     flag: '🇷🇴',
     flagColours: ['#002b7f', '#fcd116', '#ce1126'],
     segments: [
-      { id: 'amdaris-start', kind: 'job', jobId: 'amdaris', vehicle: 'megane-sw-2010', from: '2021-10', label: 'Amdaris', building: { kind: 'office', floors: 3 } },
-      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School', building: { kind: 'school' } },
-      { id: 'amdaris-lead', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris: team lead years', building: { kind: 'office', floors: 4 } },
-      { id: 'amdaris-last', kind: 'job', jobId: 'amdaris', vehicle: 'tucson-2021', from: '2025-01', label: 'Amdaris: last stretch', building: { kind: 'office', floors: 5 } },
+      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', from: '2021-10', label: 'IT School', building: { kind: 'school' } },
+      { id: 'amdaris-start', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris', building: { kind: 'office', floors: 3 } },
+      { id: 'amdaris-lead', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', label: 'Amdaris: team lead years', building: { kind: 'office', floors: 4 } },
+      { id: 'amdaris-last', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', label: 'Amdaris: last stretch', building: { kind: 'office', floors: 5 } },
     ],
+    leaveIn: { vehicle: 'tucson-2021', from: '2025-01' },
   },
   {
     country: 'Belgium',

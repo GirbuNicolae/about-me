@@ -26,6 +26,8 @@ export interface BusStop {
   flagEmblem: boolean
   /** The name over the building's entrance. */
   sign: string
+  /** Where along the road (x) its building's entrance is: at the stop, or in the middle of a shared building. */
+  doorX: number
 }
 
 /**
@@ -49,6 +51,7 @@ export interface Border {
  * (or back into `previous` when you go the other way). Nothing marks it in the world.
  */
 export interface VehicleChange {
+  /** The stop it comes just before, or for a change on the way out of a country (`Leg.leaveIn`), the stop just after. */
   segmentId: string
   x: number
   vehicle: VehicleId
@@ -116,6 +119,8 @@ export const WALL_HEIGHT = 4
 export const ROAD_AHEAD = 70
 /** The pavement along each side of the road: from the kerb out to this far from the centre line. */
 export const SIDEWALK_OUTER = ROAD.width / 2 + 1.6
+/** Where a country's leaving vehicle (`Leg.leaveIn`) is swapped in: this far past its last stop (beyond its reach). */
+export const LEAVE_OFFSET = 5
 /** The grass along the road reaches this far past a country's first and last stops. */
 const VERGE_END = 6
 
@@ -148,19 +153,28 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
         flag: leg.flagColours,
         flagEmblem: leg.flagEmblem ?? false,
         sign: buildingSign(segment),
+        doorX: x,
       })
       if (previous && previous !== segment.vehicle) {
         vehicleChanges.push({ segmentId: segment.id, x: x - CHANGE_OFFSET, vehicle: segment.vehicle, previous })
       }
       previous = segment.vehicle
     })
-    verges.push({ country: leg.country, fromX: fromX - VERGE_END, toX: x + VERGE_END })
+    // A vehicle for leaving the country: swapped in past the last stop's reach, before the land ends.
     const next = legs[legIndex + 1]
+    if (leg.leaveIn && next && previous !== leg.leaveIn.vehicle) {
+      vehicleChanges.push({ segmentId: next.segments[0].id, x: x + LEAVE_OFFSET, vehicle: leg.leaveIn.vehicle, previous: previous! })
+      previous = leg.leaveIn.vehicle
+    }
+    verges.push({ country: leg.country, fromX: fromX - VERGE_END, toX: x + VERGE_END })
     if (next) {
       borders.push({ x: x + BORDER_SPACING / 2, country: next.country, previous: leg.country })
       x += BORDER_SPACING
     }
   })
+
+  // Neighbouring stops of one company share a building, entered in its middle.
+  for (const site of groupSites(stops)) for (const stop of site.stops) stop.doorX = site.x
 
   const first = stops[0].x
   const kiosk = stops.length > 1 && stops[1].x - first === STOP_SPACING ? { x: first + STOP_SPACING / 2 } : null
@@ -198,9 +212,11 @@ export interface BuildingSite {
 }
 
 /** The buildings along the road: neighbouring stops (one STOP_SPACING apart, same country) with the same name share one. */
-export function buildingSites(level: Level): BuildingSite[] {
+export const buildingSites = (level: Level): BuildingSite[] => groupSites(level.stops)
+
+function groupSites(stops: BusStop[]): BuildingSite[] {
   const sites: BuildingSite[] = []
-  for (const stop of level.stops) {
+  for (const stop of stops) {
     const site = sites[sites.length - 1]
     const prev = site?.stops[site.stops.length - 1]
     if (prev && prev.sign === stop.sign && prev.country === stop.country && stop.x - prev.x === STOP_SPACING) {
