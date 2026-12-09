@@ -88,6 +88,14 @@ function site(): Part[] {
 }
 
 /** Everything at the road works, as parts around the end of the open road. */
+/**
+ * The roadblock before the start (x = 0 here is `level.behind.toX`, where the start wall stands): the same barrier
+ * and cones as the road works, turned to face the start, with nothing to read.
+ */
+export function roadblockParts(): Part[] {
+  return [...barrier(), ...cones()].map((part) => ({ ...part, position: [-part.position[0], part.position[1], part.position[2]] as Vec3 }))
+}
+
 export function roadWorksParts(): Part[] {
   return [...barrier(), ...sign(), ...cones(), ...digger(), ...site()]
 }
