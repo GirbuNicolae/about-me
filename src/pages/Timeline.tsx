@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { CheckpointDetails } from '../components/CheckpointDetails.tsx'
-import { jobById, journey } from '../content.ts'
-import { formatRange } from '../lib/dates.ts'
+import { stopDates, stopRole } from '../components/stopText.ts'
+import { journey, roadAhead } from '../content.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../timeline.css'
 
@@ -35,13 +35,14 @@ export default function Timeline() {
           </h2>
           <ol className="timeline-stops" role="list">
             {leg.segments.map((segment) => {
-              const job = segment.jobId ? jobById(segment.jobId) : undefined
+              const dates = stopDates(segment)
+              const role = stopRole(segment)
               return (
                 <li key={segment.id} className="timeline-card">
-                  {job && <p className="timeline-date">{formatRange(job.start, job.end)}</p>}
+                  {dates && <p className="timeline-date">{dates}</p>}
                   <div className="timeline-body">
                     <h3>{segment.label}</h3>
-                    {job && <p className="timeline-meta">{job.role}</p>}
+                    {role && <p className="timeline-meta">{role}</p>}
                     <details className="timeline-details">
                       <summary aria-label={`Details: ${segment.label}`}>Details</summary>
                       <div className="timeline-details-body">
@@ -63,6 +64,8 @@ export default function Timeline() {
           </ol>
         </section>
       ))}
+      {/* The road works at the end of the 3D road, in words. */}
+      <p className="timeline-ahead">{roadAhead.note}</p>
     </div>
   )
 }

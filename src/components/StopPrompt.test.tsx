@@ -11,7 +11,7 @@ const jobStop = segments.find((s) => s.jobId)!
 const job = jobById(jobStop.jobId!)!
 
 describe('StopPrompt', () => {
-  it('shows the stop, the role and dates of its job, and opens it', async () => {
+  it('shows the stop, the role and dates of its job, and goes in', async () => {
     const onOpen = vi.fn()
     const user = userEvent.setup()
     const { container } = render(<StopPrompt segment={jobStop} atKiosk={false} onOpen={onOpen} onAsk={vi.fn()} />)
@@ -20,8 +20,14 @@ describe('StopPrompt', () => {
     expect(text).toHaveTextContent(job.role)
     expect(text).toHaveTextContent(formatRange(job.start, job.end))
     expect(await axeViolations(container)).toEqual([])
-    await user.click(screen.getByRole('button', { name: `Open ${jobStop.label}` }))
+    await user.click(screen.getByRole('button', { name: `Go in: ${jobStop.label}` }))
     expect(onOpen).toHaveBeenCalledWith(jobStop.id)
+  })
+
+  it('at a school, shows the degree and years', () => {
+    const school = segments.find((s) => s.kind === 'education')!
+    render(<StopPrompt segment={school} atKiosk={false} onOpen={vi.fn()} onAsk={vi.fn()} />)
+    expect(screen.getByText(school.label).closest('p')).toHaveTextContent(/Informatics · \d{4} – \d{4}/)
   })
 
   it('at the start stop, shows the short headline', () => {

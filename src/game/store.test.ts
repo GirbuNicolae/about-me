@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { gameStore, MOVED_DISTANCE, resetGame } from './store.ts'
+import { arriveInside, enterBuilding, gameStore, leaveBuilding, leftBuilding, MOVED_DISTANCE, resetGame, travelTo } from './store.ts'
 
 describe('gameStore.moved', () => {
   afterEach(() => resetGame())
@@ -29,5 +29,39 @@ describe('gameStore.moved', () => {
     gameStore.setState({ moved: true })
     resetGame()
     expect(gameStore.getState().moved).toBe(false)
+  })
+})
+
+describe('going into a building', () => {
+  afterEach(() => resetGame())
+
+  it('walks in, is inside, leaves and is back on the road', () => {
+    enterBuilding('planeo')
+    expect(gameStore.getState().inside).toEqual({ segmentId: 'planeo', phase: 'entering' })
+    // A second request while going in changes nothing.
+    enterBuilding('collibra')
+    expect(gameStore.getState().inside?.segmentId).toBe('planeo')
+    gameStore.setState({ walkIn: [1, 0.85, -3] })
+    arriveInside()
+    expect(gameStore.getState()).toMatchObject({ inside: { segmentId: 'planeo', phase: 'inside' }, walkIn: null })
+    leaveBuilding()
+    expect(gameStore.getState().inside?.phase).toBe('leaving')
+    // Arriving can't undo leaving.
+    arriveInside()
+    expect(gameStore.getState().inside?.phase).toBe('leaving')
+    leftBuilding()
+    expect(gameStore.getState().inside).toBeNull()
+  })
+
+  it('leaving does nothing on the road', () => {
+    leaveBuilding()
+    expect(gameStore.getState().inside).toBeNull()
+  })
+
+  it('fast travel goes straight back out', () => {
+    enterBuilding('planeo')
+    gameStore.setState({ walkIn: [1, 0.85, -3] })
+    travelTo('collibra')
+    expect(gameStore.getState()).toMatchObject({ inside: null, walkIn: null, travel: { segmentId: 'collibra' } })
   })
 })

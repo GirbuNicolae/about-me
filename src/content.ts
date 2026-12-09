@@ -28,6 +28,7 @@ export interface Job {
 }
 
 export interface Education {
+  id: string
   school: string
   degree: string
   field: string
@@ -36,7 +37,7 @@ export interface Education {
 }
 
 /** The kind of building behind a stop in the 3D world (decoration: no text, no logos). */
-export type BuildingKind = 'home' | 'office' | 'studio' | 'school' | 'post'
+export type BuildingKind = 'home' | 'office' | 'studio' | 'school' | 'college' | 'university' | 'post'
 
 export interface Building {
   kind: BuildingKind
@@ -44,15 +45,22 @@ export interface Building {
   floors?: number
   /** A glass tower rather than a block with windows (offices only). */
   glass?: boolean
+  /**
+   * The name over the entrance. Job and education stops show their company or school; set this for the others
+   * (the start and the finish).
+   */
+  sign?: string
 }
 
 export interface JourneySegment {
   /** Unique, stable id: used for keys, fast travel and deep links. */
   id: string
-  /** What the checkpoint opens: a job, the about card (start) or contact (finish). */
-  kind: 'job' | 'about' | 'contact'
+  /** What the checkpoint opens: a job, a school, the about card (start) or contact (finish). */
+  kind: 'job' | 'education' | 'about' | 'contact'
   /** Experience entry this checkpoint opens (kind 'job' only). */
   jobId?: string
+  /** Education entry this checkpoint opens (kind 'education' only). */
+  educationId?: string
   vehicle: VehicleId
   /** The building behind this stop in the 3D world. */
   building: Building
@@ -231,8 +239,8 @@ export const experience: Job[] = [
 ]
 
 export const education: Education[] = [
-  { school: 'Academy of Economic Studies of Moldova', degree: 'Honours Bachelor Degree', field: 'Informatics', start: 2016, end: 2020 },
-  { school: 'College of Finance and Banking', degree: 'Professional bachelor', field: 'Informatics', start: 2013, end: 2017 },
+  { id: 'ase', school: 'Academy of Economic Studies of Moldova', degree: 'Honours Bachelor Degree', field: 'Informatics', start: 2016, end: 2020 },
+  { id: 'cfb', school: 'College of Finance and Banking', degree: 'Professional bachelor', field: 'Informatics', start: 2013, end: 2017 },
 ]
 
 export const skills = {
@@ -274,7 +282,9 @@ export const journey: Leg[] = [
     flag: '🇲🇩',
     flagColours: ['#0046ae', '#ffd200', '#cc092f'],
     segments: [
-      { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk', building: { kind: 'home' } },
+      { id: 'start', kind: 'about', label: 'Start: about me', vehicle: 'walk', building: { kind: 'home', sign: 'Home' } },
+      { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college' } },
+      { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university' } },
       { id: 'indrivo-drupal', kind: 'job', jobId: 'indrivo-drupal', vehicle: 'walk', from: '2017-04', label: 'INDRIVO: Drupal developer', building: { kind: 'office', floors: 2 } },
       { id: 'indrivo-frontend', kind: 'job', jobId: 'indrivo-frontend', vehicle: 'polo-2010', from: '2019-07', label: 'INDRIVO: Frontend developer', building: { kind: 'office', floors: 3 } },
       { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo', building: { kind: 'office', floors: 3 } },
@@ -299,15 +309,23 @@ export const journey: Leg[] = [
     segments: [
       { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra', building: { kind: 'office', floors: 6, glass: true } },
       { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now', building: { kind: 'school' } },
-      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021', building: { kind: 'post' } },
+      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021', building: { kind: 'post', sign: 'Contact' } },
     ],
   },
 ]
+
+/**
+ * Past the finish the road goes on, but it is closed: a road-works fence with this sign. The timeline says the same in
+ * HTML.
+ */
+export const roadAhead = { sign: 'Unknown future', note: 'Past the finish the road goes on: road works ahead, unknown future.' }
 
 /** All journey segments in travel order, with their country. */
 export const checkpoints = journey.flatMap((leg) => leg.segments.map((segment) => ({ ...segment, country: leg.country })))
 
 export const jobById = (id: string): Job | undefined => experience.find((j) => j.id === id)
+
+export const educationById = (id: string): Education | undefined => education.find((e) => e.id === id)
 
 export const projects: { name: string; description: string; url?: string }[] = []
 

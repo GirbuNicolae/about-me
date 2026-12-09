@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { checkpoints, jobById, profile } from '../content.ts'
+import { checkpoints, educationById, jobById, profile } from '../content.ts'
 import { axeViolations } from '../test/axe.ts'
 import { CheckpointDetails } from './CheckpointDetails.tsx'
 
@@ -38,5 +38,15 @@ describe('CheckpointDetails', () => {
     renderDetails('finish')
     expect(screen.getByRole('button', { name: 'Show email' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'LinkedIn' })).toBeInTheDocument()
+  })
+})
+
+describe('CheckpointDetails at a school', () => {
+  it('shows the degree, school, field and years', () => {
+    const school = checkpoints.find((c) => c.kind === 'education')!
+    const entry = educationById(school.educationId!)!
+    renderDetails(school.id)
+    expect(screen.getByRole('heading', { name: `${entry.degree} · ${entry.school}` })).toBeInTheDocument()
+    expect(screen.getByText(`${entry.field} · ${entry.start} – ${entry.end}`)).toBeInTheDocument()
   })
 })

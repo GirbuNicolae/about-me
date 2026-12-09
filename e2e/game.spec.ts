@@ -8,6 +8,8 @@ const grounded = (page: Page) => page.evaluate(() => window.__aboutMeGame?.groun
 const vehicle = (page: Page) => page.evaluate(() => window.__aboutMeGame?.vehicle() ?? null)
 const country = (page: Page) => page.evaluate(() => window.__aboutMeGame?.country() ?? null)
 const nearby = (page: Page) => page.evaluate(() => window.__aboutMeGame?.nearby() ?? null)
+const insidePhase = (page: Page) => page.evaluate(() => window.__aboutMeGame?.inside()?.phase ?? null)
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']
 /**
  * Holds `key` until the player is in `target`, then lets go in that same frame (from inside the page): on a slow
  * runner, a round trip to release it would carry the player on past the stop.
@@ -24,6 +26,21 @@ async function holdUntilVehicle(page: Page, key: string, target: string) {
     { polling: 'raf', timeout: 15_000 },
   )
   await page.keyboard.up(key)
+}
+
+/**
+ * Waits for the player to be at stop `id`. On a slow runner a car can roll on past the stop after the key is let go
+ * (each frame is long), so if it is not there it backs up in short taps, as a player would.
+ */
+async function backUpTo(page: Page, id: string) {
+  await expect.poll(() => nearby(page), { timeout: 1_500 }).toBe(id).catch(() => {})
+  for (let i = 0; i < 20 && (await nearby(page)) !== id; i++) {
+    await page.keyboard.down('ArrowLeft')
+    await page.waitForTimeout(200)
+    await page.keyboard.up('ArrowLeft')
+    await page.waitForTimeout(400)
+  }
+  await expect.poll(() => nearby(page)).toBe(id)
 }
 
 async function openGame(page: Page) {
@@ -129,30 +146,83 @@ test.describe('checkpoints', () => {
   test.describe.configure({ mode: 'serial' })
   test.skip(({ isMobile }) => isMobile, 'Keyboard play-through; touch is tested separately')
 
-  test('prompts at a checkpoint and opens its panel with Enter; Esc returns to the game', async ({ page }) => {
-    const { area } = await openGame(page)
+  test('at a stop, Enter walks into the building; inside, the details show beside the room; Esc goes back out', async ({ page }) => {
+    const { area, errors } = await openGame(page)
     await expect.poll(() => nearby(page)).toBe('start')
     await expect(page.locator('.play-prompt').getByText('Start: about me', { exact: true })).toBeVisible()
     await page.keyboard.press('Enter')
-    const dialog = page.getByRole('dialog', { name: 'Start: about me' })
-    await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('link', { name: 'Read the full CV' })).toBeVisible()
-    const results = await new AxeBuilder({ page }).include('dialog').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    // First the walk to the door (the player stays where they were on the road).
+    expect(await insidePhase(page)).toBe('entering')
+    await expect(page.locator('.play-prompt')).not.toContainText('Start: about me')
+    const card = page.getByRole('region', { name: 'Start: about me' })
+    await expect(card).toBeVisible({ timeout: 10_000 })
+    await expect(card.getByRole('heading', { name: 'Start: about me' })).toBeFocused()
+    await expect(card).toContainText('Inside: Home')
+    await expect(card.getByRole('link', { name: 'Read the full CV' })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
     await page.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
+    await expect(card).toBeHidden()
+    await expect(area).toBeFocused()
+    await expect.poll(() => insidePhase(page)).toBeNull()
+    expect(await nearby(page)).toBe('start')
+    expect(errors).toEqual([])
+  })
+
+  test('with reduced motion, goes straight in and out', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const { area } = await openGame(page)
+    await page.keyboard.press('Enter')
+    await expect.poll(() => insidePhase(page), { timeout: 1000 }).toBe('inside')
+    await page.getByRole('button', { name: 'Leave the building' }).click()
+    await expect.poll(() => insidePhase(page), { timeout: 1000 }).toBeNull()
     await expect(area).toBeFocused()
   })
 
-  test('fast-travels to a job island and opens it with E', async ({ page }) => {
+  test('fast-travels to a job and goes in with E; fast travel from inside goes back out to the road', async ({ page }) => {
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'planeo' }).click()
     await expect(area).toBeFocused()
     await expect.poll(() => nearby(page)).toBe('planeo')
-    await expect(page.getByRole('button', { name: 'Open planeo' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Go in: planeo' })).toBeVisible()
     await page.keyboard.press('KeyE')
-    await expect(page.getByRole('dialog', { name: 'planeo' })).toBeVisible()
+    const card = page.getByRole('region', { name: 'planeo' })
+    await expect(card).toBeVisible({ timeout: 10_000 })
+    await expect(card).toContainText('planeo | F & P GmbH')
+    // Esc first closes a dialog opened from inside (Fast travel), and only then leaves the building.
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    const travel = page.getByRole('dialog', { name: 'Fast travel' })
+    await expect(travel).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(travel).toBeHidden()
+    expect(await insidePhase(page)).toBe('inside')
+    // The toolbar stays usable inside.
+    await page.getByRole('navigation', { name: 'Journey' }).getByRole('button', { name: /^Collibra \(/ }).click()
+    await expect(card).toBeHidden()
+    await expect.poll(() => nearby(page)).toBe('collibra')
+    expect(await insidePhase(page)).toBeNull()
+  })
+
+  test('starts at school: the college and the academy come before the first job', async ({ page }) => {
+    const { area } = await openGame(page)
+    const strip = page.getByRole('navigation', { name: 'Journey' })
+    const names = await strip.getByRole('button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? e.textContent))
+    expect(names.slice(0, 4).map((n) => n?.replace(/ \(.*$/, ''))).toEqual([
+      'Start: about me',
+      'College of Finance and Banking',
+      'Academy of Economic Studies',
+      'INDRIVO: Drupal developer',
+    ])
+    await strip.getByRole('button', { name: /^Academy of Economic Studies \(/ }).click()
+    await expect(area).toBeFocused()
+    await expect.poll(() => nearby(page)).toBe('ase')
+    expect(await vehicle(page)).toBe('walk')
+    await page.keyboard.press('Enter')
+    const card = page.getByRole('region', { name: 'Academy of Economic Studies' })
+    await expect(card).toBeVisible({ timeout: 10_000 })
+    await expect(card).toContainText('Informatics · 2016 – 2020')
   })
 
   test('fast-travels from a dot on the journey strip, which then marks that stop', async ({ page }) => {
@@ -180,23 +250,24 @@ test.describe('checkpoints', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   })
 
-  test('does not keep walking after a key is released inside a panel', async ({ page }) => {
+  test('does not keep walking after a key is released inside a building', async ({ page }) => {
     await openGame(page)
     await page.keyboard.down('ArrowRight')
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('dialog', { name: 'Start: about me' })).toBeVisible()
-    // Released while the panel has focus: the game never sees this keyup.
+    await expect(page.getByRole('region', { name: 'Start: about me' })).toBeVisible({ timeout: 10_000 })
+    // Released while the card has focus: the game never sees this keyup.
     await page.keyboard.up('ArrowRight')
     await page.keyboard.press('Escape')
+    await expect.poll(() => insidePhase(page)).toBeNull()
     const x = (await player(page))![0]
     await page.waitForTimeout(600)
     expect((await player(page))![0]).toBeCloseTo(x, 1)
   })
 
-  test('keys pressed on the Open button do not move the player', async ({ page }) => {
+  test('keys pressed on the Go in button do not move the player', async ({ page }) => {
     await openGame(page)
     await expect.poll(() => nearby(page)).toBe('start')
-    const open = page.getByRole('button', { name: 'Open Start: about me' })
+    const open = page.getByRole('button', { name: 'Go in: Start: about me' })
     await page.keyboard.press('Tab')
     await expect(open).toBeFocused()
     const x = (await player(page))![0]
@@ -232,7 +303,7 @@ test.describe('vehicles', () => {
 
     // Drive right along the road and onto planeo's island, until the figure turns into the Jetta.
     await holdUntilVehicle(page, 'ArrowRight', 'jetta-hybrid-2013')
-    await expect.poll(() => nearby(page)).toBe('planeo')
+    await backUpTo(page, 'planeo')
     // Cars don't jump.
     await expect.poll(() => grounded(page)).toBe(true)
     const y = (await player(page))![1]
@@ -304,12 +375,12 @@ test.describe('the whole journey', () => {
     await holdUntilVehicle(page, 'ArrowRight', 'megane-sw-2010')
     await welcome
     expect(await country(page)).toBe('Romania')
-    await expect.poll(() => nearby(page)).toBe('amdaris-start')
+    await backUpTo(page, 'amdaris-start')
     await expect(status).toContainText('Romania')
     expect(errors).toEqual([])
   })
 
-  test('finishes in Belgium, where the Contact panel opens', async ({ page }) => {
+  test('finishes in Belgium, where the car parks and you walk into Contact', async ({ page }) => {
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'Finish: contact' }).click()
@@ -318,10 +389,10 @@ test.describe('the whole journey', () => {
     expect(await country(page)).toBe('Belgium')
     await expect.poll(() => vehicle(page)).toBe('tucson-2021')
     await page.keyboard.press('Enter')
-    const dialog = page.getByRole('dialog', { name: 'Finish: contact' })
-    await expect(dialog.getByRole('button', { name: 'Show email' })).toBeVisible()
-    await expect(dialog.getByRole('link', { name: 'LinkedIn' })).toBeVisible()
-    const results = await new AxeBuilder({ page }).include('dialog').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    const card = page.getByRole('region', { name: 'Finish: contact' })
+    await expect(card.getByRole('button', { name: 'Show email' })).toBeVisible({ timeout: 10_000 })
+    await expect(card.getByRole('link', { name: 'LinkedIn' })).toBeVisible()
+    const results = await new AxeBuilder({ page }).include('.inside-card').withTags(AXE_TAGS).analyze()
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
   })
 })
@@ -366,6 +437,24 @@ test.describe('touch screens', () => {
     const stopped = (await player(page))![0]
     await page.waitForTimeout(400)
     expect((await player(page))![0]).toBeCloseTo(stopped, 0)
+    expect(errors).toEqual([])
+  })
+  test('taps Go in at a stop: the card fits the screen, has no axe violations, and Leave goes back out', async ({ page }) => {
+    const { area, errors } = await openGame(page)
+    await page.getByRole('button', { name: 'Go in: Start: about me' }).tap()
+    const card = page.getByRole('region', { name: 'Start: about me' })
+    await expect(card).toBeVisible({ timeout: 10_000 })
+    const viewport = page.viewportSize()!
+    const box = (await card.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+    await card.getByRole('button', { name: 'Leave the building' }).tap()
+    await expect(card).toBeHidden()
+    await expect.poll(() => insidePhase(page)).toBeNull()
+    await expect(area).toBeFocused()
     expect(errors).toEqual([])
   })
 })

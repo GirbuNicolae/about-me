@@ -9,6 +9,8 @@ export function qualitySettings(quality: Quality): { dpr: [number, number]; shad
 
 /**
  * The most one frame of the 3D world may draw. Measured along the whole journey in step 8: at most about 60 draw
- * calls and 3,100 triangles; the budget leaves room for about 2.5× that.
+ * calls and 3,100 triangles; the budget leaves room for about 2.5× that. Step 9c (buildings, trees, bushes, fences,
+ * pavements and the road works) brought the worst view to about 103 calls and 9,000 triangles, so the triangle limit
+ * went up to 12,000: still tiny for any GPU, and the scenery is merged into a few meshes, so calls barely moved.
  */
-export const SCENE_BUDGET = { calls: 150, triangles: 8000 }
+export const SCENE_BUDGET = { calls: 150, triangles: 12000 }

@@ -11,7 +11,7 @@ interface StopPromptProps {
 }
 
 /**
- * The card above the toolbar at a stop (its name, what it is, how to open it) or at the kiosk. The text is one live
+ * The card above the toolbar at a stop (its name, what it is, how to go in) or at the kiosk. The text is one live
  * region, always rendered, so screen readers announce each new stop.
  */
 export function StopPrompt({ segment, atKiosk, onOpen, onAsk }: StopPromptProps) {
@@ -34,7 +34,7 @@ export function StopPrompt({ segment, atKiosk, onOpen, onAsk }: StopPromptProps)
             <strong>{segment.label}</strong>{' '}
             {summary && <span className="play-prompt-summary">{summary}.</span>}{' '}
             <span className="play-prompt-keys">
-              Press <kbd>E</kbd> or <kbd>Enter</kbd> to open
+              Press <kbd>E</kbd> or <kbd>Enter</kbd> to go in
             </span>
           </>
         )}
@@ -48,10 +48,10 @@ export function StopPrompt({ segment, atKiosk, onOpen, onAsk }: StopPromptProps)
         <button
           type="button"
           className="button button-small"
-          aria-label={`Open ${segment.label}`}
+          aria-label={`Go in: ${segment.label}`}
           onClick={() => onOpen(segment.id)}
         >
-          Open
+          Go in
         </button>
       )}
     </div>

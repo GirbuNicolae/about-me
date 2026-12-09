@@ -367,3 +367,37 @@ kbd {
   .journey-nav { display: none; }
   .journey-track { left: 0.25rem; right: 0.25rem; }
 }
+
+/* Inside a building: the stop's details beside the 3D room (not a dialog: the toolbar stays usable) */
+.inside-card {
+  position: absolute;
+  z-index: 3;
+  top: 1rem;
+  right: 1rem;
+  bottom: calc(4.5rem + var(--journey-h));
+  width: min(28rem, 42%);
+  overflow-y: auto;
+  padding: 1.1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--bg, #fff);
+  color: inherit;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.3);
+}
+.inside-card-header h2 { margin: 0 0 0.5rem; font-size: 1.35rem; }
+.inside-card-header h2:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+.inside-card-place { margin: 0 0 0.2rem; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.inside-card-body .job-title { font-size: 1.05rem; }
+.inside-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 1rem 0 0; }
+.inside-card-actions .button { min-height: 44px; }
+.inside-card-hint { font-size: 0.9rem; }
+@media (max-width: 40rem) {
+  .inside-card {
+    top: auto;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(4.25rem + var(--journey-h));
+    width: auto;
+    max-height: 55%;
+    padding: 0.9rem 1rem;
+  }
+}

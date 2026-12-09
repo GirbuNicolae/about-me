@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chatFaq, checkpoints, contact, experience, journey, vehicles } from './content.ts'
+import { chatFaq, checkpoints, contact, educationById, experience, journey, vehicles } from './content.ts'
 
 const jobIds = new Set(experience.map((j) => j.id))
 
@@ -25,9 +25,10 @@ describe('content.ts', () => {
     for (const leg of journey) {
       for (const seg of leg.segments) {
         if (seg.jobId) expect(jobIds.has(seg.jobId), seg.jobId).toBe(true)
+        if (seg.kind === 'education') expect(educationById(seg.educationId ?? ''), seg.id).toBeDefined()
         expect(vehicles[seg.vehicle], seg.vehicle).toBeDefined()
         if (seg.from) expect(seg.from).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/)
-        expect(['home', 'office', 'studio', 'school', 'post'], seg.id).toContain(seg.building.kind)
+        expect(['home', 'office', 'studio', 'school', 'college', 'university', 'post'], seg.id).toContain(seg.building.kind)
         if (seg.building.glass) expect(seg.building.kind, seg.id).toBe('office')
       }
     }

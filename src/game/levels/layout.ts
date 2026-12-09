@@ -1,4 +1,4 @@
-import { type Building, type Country, jobById, type Leg, type VehicleId } from '../../content.ts'
+import { type Building, type Country, type JourneySegment, jobById, type Leg, type VehicleId } from '../../content.ts'
 
 export type Vec3 = [number, number, number]
 
@@ -22,6 +22,17 @@ export interface BusStop {
   company: string
   /** The country's flag colours. */
   flag: readonly [string, string, string]
+  /** The name over the building's entrance. */
+  sign: string
+}
+
+/**
+ * The name over a stop's building: its own sign, else the company, else the stop's label (for a school, its name as
+ * people say it: "Academy of Economic Studies").
+ */
+export function buildingSign(segment: JourneySegment): string {
+  if (segment.building.sign) return segment.building.sign
+  return (segment.jobId && jobById(segment.jobId)?.company) || segment.label
 }
 
 /** A border on the road between two countries: crossing x enters `country`. */
@@ -57,6 +68,11 @@ export interface Kiosk {
 export interface Level {
   /** The single straight road, from the start to the finish: x from `road.fromX` to `road.toX`, top at y = 0. */
   road: { fromX: number; toX: number }
+  /**
+   * Past the finish the road goes on, closed by a road-works fence at `fromX` (= `road.toX`, where the end wall is):
+   * seen, never reached.
+   */
+  ahead: { fromX: number; toX: number }
   stops: BusStop[]
   verges: Verge[]
   vehicleChanges: VehicleChange[]
@@ -86,12 +102,18 @@ export const CHECKPOINT_REACH = 3
 export const CHANGE_OFFSET = 2.5
 /** The shelter stands just behind the far kerb (z < 0); its back is about 0.7 behind this. */
 export const SHELTER_Z = -(ROAD.width / 2 + 1.4)
+/** The shelter stands this far along the road from its stop (x), so the way to the building's door is clear. */
+export const SHELTER_OFFSET_X = -2.6
 /** The front of each stop's building, behind the shelter. */
 export const BUILDING_FRONT_Z = SHELTER_Z - 1.2
 /** The grass along the road reaches this far either side of its centre line. */
 export const VERGE_HALF_DEPTH = 14
 /** Height of the invisible walls along both kerbs and across both ends: well above the highest jump. */
 export const WALL_HEIGHT = 4
+/** How far the closed road goes on past the finish (it fades into the fog). */
+export const ROAD_AHEAD = 70
+/** The pavement along each side of the road: from the kerb out to this far from the centre line. */
+export const SIDEWALK_OUTER = ROAD.width / 2 + 1.6
 /** The grass along the road reaches this far past a country's first and last stops. */
 const VERGE_END = 6
 
@@ -122,6 +144,7 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
         building: segment.building,
         company: (segment.jobId && jobById(segment.jobId)?.company) || segment.id,
         flag: leg.flagColours,
+        sign: buildingSign(segment),
       })
       if (previous && previous !== segment.vehicle) {
         vehicleChanges.push({ segmentId: segment.id, x: x - CHANGE_OFFSET, vehicle: segment.vehicle, previous })
@@ -138,8 +161,12 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
 
   const first = stops[0].x
   const kiosk = stops.length > 1 && stops[1].x - first === STOP_SPACING ? { x: first + STOP_SPACING / 2 } : null
+  const end = stops[stops.length - 1].x + ROAD_END
+  // The last country's land goes on with the closed road.
+  verges[verges.length - 1].toX = end + ROAD_AHEAD
   return {
-    road: { fromX: first - ROAD_END, toX: stops[stops.length - 1].x + ROAD_END },
+    road: { fromX: first - ROAD_END, toX: end },
+    ahead: { fromX: end, toX: end + ROAD_AHEAD },
     stops,
     verges,
     vehicleChanges,
@@ -166,9 +193,10 @@ export const GRASS_TOP = -0.05
 /** One country on its own (used by tests). */
 export const buildLevel = (leg: Leg, startX = 0) => buildWorld([leg], startX)
 
-/** The road as one box: centre and full size. */
-export function roadBox(level: Level): { position: Vec3; size: Vec3 } {
-  const { fromX, toX } = level.road
+/** The road as one box: centre and full size. `withAhead` adds the closed stretch past the finish (drawn, not walked). */
+export function roadBox(level: Level, withAhead = false): { position: Vec3; size: Vec3 } {
+  const { fromX } = level.road
+  const toX = withAhead ? level.ahead.toX : level.road.toX
   return { position: [(fromX + toX) / 2, -ROAD.thickness / 2, 0], size: [toX - fromX, ROAD.thickness, ROAD.width] }
 }
 

@@ -267,6 +267,18 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
      `npm run og` draws `public/og-image.png` (1200×630), `apple-touch-icon.png` and the `favicon.svg` (replacing
      Vite's logo) from `content.ts`; footer buttons: Show email, LinkedIn, Ask me, "Save the CV as PDF" (`/cv?print=1`
      opens the print dialog once), and GitHub; `<noscript>` points to LinkedIn instead of the missing `cv.pdf`.
+9c. **Buildings** (asked for after 9b): every building shows its name on a board (company, school, "Home",
+   "Contact"; text drawn on a board merged into the building's geometry, so a building is two draw calls); smaller bus
+   shelters, beside the stop so the way to the door is clear; at a stop, E / Enter / **Go in** walks the figure from the
+   road to the door (the car stays parked), the screen fades, and you are in **one shared room** (`Interior.tsx`, the
+   stop's accent colour and name on the back wall) with the stop's details in an HTML card beside it: not a dialog,
+   focused on arrival, Esc or **Leave the building** fades back out to the road (with reduced motion: straight cuts).
+   Two **education stops** at the start of the road: College of Finance and Banking (`college`) and Academy of Economic
+   Studies (`university`), `kind: 'education'` with an `educationId`.
+   Then (same PR): no names on the bus stops (a pole with a plate instead); pavements on both sides; trees behind the
+   buildings, low bushes and wooden fences (`scenery.ts`, merged per 24 m chunk, placed so nothing covers a building,
+   a door or a stop); and past the last stop the road goes on, closed by **road works** with an "Unknown future" sign
+   (`roadAhead` in `content.ts`, also a line under the timeline). The scene triangle budget went from 8,000 to 12,000.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
 
 Later:
@@ -274,6 +286,22 @@ Later:
   Set `VITE_CHAT_API_URL` and the mock switches off.
 - **Projects:** fill them in when ready.
 - **Car models:** done: generated `.glb` models (`npm run models`). Could later be replaced with hand-made ones.
+
+## Delivery speed first; quality pass at the end
+Asked for during 9c: deliver the steps quickly now and do a quality pass at the end of the project.
+- **The rule for failing tests:** a test that still fails after **two fix attempts** is dropped, with `test.skip` and a reason that starts with `Dropped for speed:`. A CI re-run counts as an attempt. Every dropped test is listed below and in its PR.
+- **The routine per change:**
+  - before each push: `npm run check`, which must stay green;
+  - locally, only the e2e specs the change touches (CI runs the whole suite);
+  - Lighthouse and the full local e2e run once per PR;
+  - one review pass that covers bugs and rule breaks; polish goes to the backlog.
+- **The final quality step:** go through this backlog, restore the dropped tests, and run a full audit (Lighthouse, e2e at every size, a11y).
+
+### Quality backlog
+- **Car stopping depends on the frame rate.** `driveVelocity(v, dir, dt)` in `Walker.tsx` coasts further when frames are long, so on CI's software renderer a car can roll past a stop. The e2e uses `backUpTo` to compensate. A fixed-step brake, or a gentle stop at a stop, would fix the cause.
+- **Building names.** The troika `<Text>` on every building could be mounted only near the player, as the "Unknown future" sign is.
+- **Scenery shadows** are off (cheaper on slow GPUs). Turn them back on at high quality.
+- **Dropped tests:** none yet.
 
 ## Verification
 - `npm run check` = `eslint` (jsx-a11y errors fail the run), `vitest` (component axe tests), and `vite build` with a bundle-size check on the 3D chunk.

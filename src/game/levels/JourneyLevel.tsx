@@ -1,19 +1,25 @@
 import interBold from '@fontsource/inter/files/inter-latin-700-normal.woff?url'
 import { Text } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
-import { Suspense } from 'react'
+import { Suspense, useMemo } from 'react'
+import { MeshStandardMaterial } from 'three'
 import { checkpoints, type Country, journey } from '../../content.ts'
 import { welcomeText } from '../../components/countryText.ts'
 import { Building } from './Building.tsx'
+import { bayParts, partsGeometry, shelterParts } from './buildings.ts'
 import { Kiosk } from './Kiosk.tsx'
+import { RoadWorks } from './RoadWorks.tsx'
+import { Scenery } from './Scenery.tsx'
 import {
   type Border,
   type BusStop,
   GRASS_TOP,
   type Level,
+  type Vec3,
   ROAD,
   roadBox,
   roadWalls,
+  SHELTER_OFFSET_X,
   SHELTER_Z,
   stopAccent,
   type Verge,
@@ -23,7 +29,8 @@ import {
 const GRASS = '#6fae4f'
 const EARTH = '#8a7a66'
 const ASPHALT = '#3f4652'
-const SIGN_WIDTH = 7
+/** The shelter is drawn at this scale: small beside the building, whose name is the stop's main sign. */
+const SHELTER_SCALE = 0.65
 
 const flagColours = (country: Country | undefined) =>
   journey.find((leg) => leg.country === country)?.flagColours ?? ['#64748b', '#94a3b8', '#cbd5e1']
@@ -35,22 +42,29 @@ const finishId = checkpoints.find((c) => c.kind === 'contact')?.id
  * never share a plane (no flickering where they meet).
  */
 function Road({ level }: { level: Level }) {
-  const { position, size } = roadBox(level)
+  // Drawn on past the finish, where it is closed (the physics ends at the road works).
+  const { position, size } = roadBox(level, true)
   const [l, h, w] = size
-  const dashes = Math.floor(l / 3)
+  // The centre line: every dash merged into one mesh (one draw call).
+  const line = useMemo(
+    () =>
+      partsGeometry(`centre-line:${l}`, () =>
+        Array.from({ length: Math.floor(l / 3) }, (_, i) => ({
+          shape: 'box' as const,
+          size: [1.4, 0.02, 0.15] as Vec3,
+          position: [-l / 2 + 1.5 + i * 3, h / 2 + 0.01, 0] as Vec3,
+          colour: '#f8fafc',
+        })),
+      ),
+    [l, h],
+  )
   return (
     <group position={position}>
       <mesh receiveShadow>
         <boxGeometry args={size} />
         <meshStandardMaterial color={ASPHALT} flatShading />
       </mesh>
-      {/* Centre line */}
-      {Array.from({ length: dashes }, (_, i) => (
-        <mesh key={i} position={[-l / 2 + 1.5 + i * 3, h / 2 + 0.01, 0]}>
-          <boxGeometry args={[1.4, 0.02, 0.15]} />
-          <meshStandardMaterial color="#f8fafc" />
-        </mesh>
-      ))}
+      <mesh geometry={line} material={solid} />
       {/* Kerbs */}
       {[-1, 1].map((side) => (
         <mesh key={side} position={[0, h / 2 + 0.06, side * (w / 2 - 0.1)]} castShadow>
@@ -79,69 +93,24 @@ function VergeLand({ verge }: { verge: Verge }) {
   )
 }
 
-/** A bus stop: a yellow bay on the road and a shelter behind the far kerb, with the stop's name on its roof. */
+/** One material for the merged shelters and bays: the colours are in the geometry. */
+const solid = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 })
+
+/** A bus stop: a yellow bay on the road and a small shelter behind the far kerb (its name is on the building). */
 function Stop({ stop }: { stop: BusStop }) {
   const accent = stopAccent(stop)
+  const shelter = useMemo(() => partsGeometry(`shelter:${accent}`, () => shelterParts(accent)), [accent])
+  const bay = useMemo(() => partsGeometry('bay', () => bayParts(-ROAD.width / 2)), [])
   return (
     <group position={[stop.x, 0, 0]}>
-      {/* Bus bay: a yellow box marked along the far kerb */}
-      {[-1, 1].map((end) => (
-        <mesh key={end} position={[end * 3, 0.012, -ROAD.width / 2 + 0.9]}>
-          <boxGeometry args={[0.15, 0.02, 1.4]} />
-          <meshStandardMaterial color="#facc15" />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.012, -ROAD.width / 2 + 1.55]}>
-        <boxGeometry args={[6.15, 0.02, 0.15]} />
-        <meshStandardMaterial color="#facc15" />
-      </mesh>
-      {/* Shelter: posts, back panel, roof */}
-      <group position={[0, 0, SHELTER_Z]}>
-        {[-1, 1].map((side) => (
-          <mesh key={side} position={[side * 2.2, 1.2, 0.4]} castShadow>
-            <boxGeometry args={[0.12, 2.4, 0.12]} />
-            <meshStandardMaterial color="#cbd5e1" />
-          </mesh>
-        ))}
-        <mesh position={[0, 1.2, -0.4]} castShadow>
+      <mesh geometry={bay} material={solid} />
+      {/* Beside the stop, so the path from the bay to the building's door stays clear */}
+      <group position={[SHELTER_OFFSET_X, 0, SHELTER_Z]} scale={SHELTER_SCALE}>
+        <mesh geometry={shelter} material={solid} castShadow />
+        <mesh position={[0, 1.2, -0.4]}>
           <boxGeometry args={[4.6, 2.2, 0.08]} />
           <meshStandardMaterial color="#93c5fd" transparent opacity={0.55} />
         </mesh>
-        <mesh position={[0, 2.45, 0]} castShadow>
-          <boxGeometry args={[4.9, 0.14, 1.3]} />
-          <meshStandardMaterial color="#334155" />
-        </mesh>
-        {/* Bench */}
-        <mesh position={[0, 0.45, -0.15]} castShadow>
-          <boxGeometry args={[3, 0.1, 0.4]} />
-          <meshStandardMaterial color="#a16207" />
-        </mesh>
-        {/* Name board on the roof, with a stripe in the country's colours */}
-        <group position={[0, 3.25, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[SIGN_WIDTH, 1.2, 0.12]} />
-            <meshStandardMaterial color="#1f2937" />
-          </mesh>
-          <mesh position={[0, -0.66, 0.02]}>
-            <boxGeometry args={[SIGN_WIDTH, 0.12, 0.12]} />
-            <meshStandardMaterial color={accent} />
-          </mesh>
-          {/* The font is bundled with the site (troika would otherwise fetch one from a CDN). */}
-          <Suspense fallback={null}>
-            <Text
-              font={interBold}
-              position={[0, 0, 0.07]}
-              fontSize={0.48}
-              maxWidth={SIGN_WIDTH - 0.6}
-              textAlign="center"
-              anchorX="center"
-              anchorY="middle"
-              color="#ffffff"
-            >
-              {stop.label}
-            </Text>
-          </Suspense>
-        </group>
       </group>
     </group>
   )
@@ -245,6 +214,8 @@ export function JourneyLevel({ level }: { level: Level }) {
         <Building key={stop.segmentId} stop={stop} />
       ))}
       {level.kiosk && <Kiosk kiosk={level.kiosk} />}
+      <Scenery level={level} />
+      <RoadWorks level={level} />
       {level.borders.map((border) => (
         <BorderGate key={border.x} border={border} />
       ))}

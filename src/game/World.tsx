@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { useEffect, useMemo, useState } from 'react'
 import { keyMap } from './controls.ts'
+import { BuildingEntry } from './BuildingEntry.tsx'
 import { FollowCamera } from './FollowCamera.tsx'
 import { JourneyLevel } from './levels/JourneyLevel.tsx'
 import { playableLegs } from './levels/built.ts'
@@ -53,7 +54,8 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
         dpr={settings.dpr}
         shadows
         frameloop={visible ? 'always' : 'never'}
-        camera={{ fov: 50, near: 0.1, far: 400, position: [-5, 7, 12] }}
+        // Nothing past the fog's end (140 m) can be seen, so nothing past 160 m is drawn.
+        camera={{ fov: 50, near: 0.1, far: 160, position: [-5, 7, 12] }}
         // The canvas itself is decorative for assistive tech: everything in it is also real HTML.
         onCreated={({ gl }) => gl.domElement.setAttribute('aria-hidden', 'true')}
       >
@@ -77,7 +79,8 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
           <JourneyLevel level={level} />
           <Walker level={level} />
         </Physics>
-        <FollowCamera calm={calm} />
+        <BuildingEntry level={level} calm={calm} />
+        <FollowCamera level={level} calm={calm} />
         <RenderStats />
       </Canvas>
     </KeyboardControls>

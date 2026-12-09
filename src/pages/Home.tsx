@@ -1,15 +1,14 @@
 import { type FocusEvent, type KeyboardEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useStore } from 'zustand'
-import { CheckpointDetails } from '../components/CheckpointDetails.tsx'
 import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
 import { FastTravel } from '../components/FastTravel.tsx'
 import { FullscreenButton } from '../components/FullscreenButton.tsx'
 import { TouchJoystick } from '../components/TouchJoystick.tsx'
-import { Panel } from '../components/Panel.tsx'
+import { InsideCard } from '../components/InsideCard.tsx'
 import { CountryStatus, CountryToast } from '../components/CountryStatus.tsx'
 import { openChat } from '../chat/store.ts'
-import { ASK_KIOSK_ID, buildWorld } from '../game/levels/layout.ts'
+import { ASK_KIOSK_ID, buildingSign, buildWorld } from '../game/levels/layout.ts'
 import { FirstVisitHint } from '../components/FirstVisitHint.tsx'
 import { rememberMoved } from '../lib/firstVisit.ts'
 import { JourneyProgress } from '../components/JourneyProgress.tsx'
@@ -18,7 +17,7 @@ import { PlayLoading } from '../components/PlayLoading.tsx'
 import { StopPrompt } from '../components/StopPrompt.tsx'
 import { gameKeys } from '../game/controls.ts'
 import { playableLegs, playableSegments } from '../game/levels/built.ts'
-import { closeCheckpoint, gameStore, openCheckpoint, travelTo } from '../game/store.ts'
+import { enterBuilding, gameStore, leaveBuilding, travelTo } from '../game/store.ts'
 import { profile } from '../content.ts'
 import { canRun3D, isTouchDevice } from '../game/support.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
@@ -79,7 +78,7 @@ function Stage({ moved }: { moved: boolean }) {
   return <Game area={area} setArea={setArea} moved={moved} />
 }
 
-/** Keys that open the checkpoint you are standing at. */
+/** Keys that go into the building of the stop you are at (or open the chat at the kiosk). */
 const interactKeys = new Set(['Enter', 'NumpadEnter', 'KeyE'])
 
 interface GameProps {
@@ -93,22 +92,51 @@ function Game({ area, setArea, moved }: GameProps) {
   const [shell, setShell] = useState<HTMLDivElement | null>(null)
   const [touch] = useState(isTouchDevice)
   const nearby = useStore(gameStore, (s) => s.nearby)
-  const openId = useStore(gameStore, (s) => s.openSegment)
+  const inside = useStore(gameStore, (s) => s.inside)
   const country = useStore(gameStore, (s) => s.country)
-  const nearbySegment = playableSegments.find((s) => s.id === nearby)
-  const atKiosk = nearby === ASK_KIOSK_ID
-  const openSegment = playableSegments.find((s) => s.id === openId)
+  // While going into, being in or leaving a building, there is nothing to prompt for.
+  const nearbySegment = inside ? undefined : playableSegments.find((s) => s.id === nearby)
+  const atKiosk = !inside && nearby === ASK_KIOSK_ID
+  const insideSegment = inside?.phase === 'inside' ? playableSegments.find((s) => s.id === inside.segmentId) : undefined
+
+  // Esc leaves the building from anywhere on the page (the toolbar, the header), not just the game and the card,
+  // unless a dialog (Fast travel, the chat) is open: its own Esc closes it first.
+  useEffect(() => {
+    if (!inside) return
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return
+      leaveBuilding()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [inside])
+
+  // On the way out (Esc or "Leave the building"): focus goes back to the game, so the keys work at once.
+  const wasInRoom = useRef(false)
+  useEffect(() => {
+    if (insideSegment) wasInRoom.current = true
+    else if (wasInRoom.current) {
+      wasInRoom.current = false
+      area?.focus({ preventScroll: true })
+    }
+  }, [inside, insideSegment, area])
 
   function onKeyDown(e: KeyboardEvent) {
     // Only keys pressed on the game area itself: buttons inside it keep their own Space/Enter.
     if (e.target !== e.currentTarget) return
+    if (inside) {
+      // Going in or inside: the game doesn't move; Esc goes back out.
+      if (e.key === 'Escape') leaveBuilding()
+      if (gameKeys.has(e.code) || interactKeys.has(e.code)) e.preventDefault()
+      return
+    }
     if (gameKeys.has(e.code)) {
       // Arrow keys and Space move the player, not the page.
       e.preventDefault()
     } else if (interactKeys.has(e.code) && nearby) {
       e.preventDefault()
       if (nearby === ASK_KIOSK_ID) openChat()
-      else openCheckpoint(nearby)
+      else enterBuilding(nearby)
     }
   }
 
@@ -149,7 +177,7 @@ function Game({ area, setArea, moved }: GameProps) {
             <Suspense fallback={<PlayLoading />}>
               {area && <World keyTarget={area} />}
               {/* Inside Suspense, so it appears with the world, not over the loading screen. */}
-              <FirstVisitHint touch={touch} moved={moved} />
+              <FirstVisitHint touch={touch} moved={moved || inside !== null} />
             </Suspense>
           </div>
           <CountryToast country={country} />
@@ -157,9 +185,14 @@ function Game({ area, setArea, moved }: GameProps) {
           <StopPrompt
             segment={nearbySegment}
             atKiosk={atKiosk}
-            onOpen={openCheckpoint}
+            onOpen={(id) => {
+              enterBuilding(id)
+              // The button goes away while you walk in: keep focus in the game (Esc still turns back).
+              area?.focus({ preventScroll: true })
+            }}
             onAsk={openChat}
           />
+          {insideSegment && <InsideCard segment={insideSegment} place={buildingSign(insideSegment)} onLeave={leaveBuilding} />}
         </div>
         <div className="play-toolbar">
           <JourneyProgress
@@ -176,9 +209,6 @@ function Game({ area, setArea, moved }: GameProps) {
           <FullscreenButton target={shell} />
         </div>
       </div>
-      <Panel open={openSegment !== undefined} title={openSegment?.label ?? ''} onClose={closeCheckpoint}>
-        {openSegment && <CheckpointDetails segment={openSegment} />}
-      </Panel>
     </ErrorBoundary>
   )
 }
@@ -188,6 +218,8 @@ export default function Home() {
   usePageTitle()
   const [support] = useState(canRun3D)
   const moved = useStore(gameStore, (s) => s.moved)
+  // Going into a building folds the intro too, so it doesn't cover the stop's card (on phones especially).
+  const inBuilding = useStore(gameStore, (s) => s.inside !== null)
   useEffect(() => {
     if (moved) rememberMoved()
   }, [moved])
@@ -204,7 +236,7 @@ export default function Home() {
   return (
     // With the game, it fills the whole window and the intro floats over it (see play.css).
     <div className={game ? 'play play-full' : 'play'}>
-      <PlayIntro collapsible={game} collapseNow={moved} />
+      <PlayIntro collapsible={game} collapseNow={moved || inBuilding} />
 
       {stage}
 
@@ -221,7 +253,8 @@ export default function Home() {
             <kbd>Space</kbd>: jump
           </li>
           <li>
-            <kbd>E</kbd> or <kbd>Enter</kbd> at a bus stop: open that stop (or use the Open button)
+            <kbd>E</kbd> or <kbd>Enter</kbd> at a bus stop: walk into its building and read about it (or use the Go in
+            button); <kbd>Esc</kbd> or <strong>Leave the building</strong>: back to the road
           </li>
           <li>
             <kbd>E</kbd> or <kbd>Enter</kbd> at the <strong>Ask me</strong> kiosk after the first stop: chat about{' '}
@@ -234,7 +267,7 @@ export default function Home() {
           <li>
             <kbd>Tab</kbd>: leave the game
           </li>
-          <li>On touch screens: drag the joystick to walk or drive; tap Open at a bus stop</li>
+          <li>On touch screens: drag the joystick to walk or drive; tap Go in at a bus stop</li>
         </ul>
       </section>
     </div>
