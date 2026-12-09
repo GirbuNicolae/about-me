@@ -239,7 +239,8 @@ test.describe('checkpoints', () => {
     const { area } = await openGame(page)
     await expect.poll(() => nearby(page)).toBe('start')
     await page.keyboard.press('Enter')
-    await expect.poll(() => insidePhase(page), { timeout: 10_000 }).toBe('inside')
+    // The walk to the door and the fade take a while at the CI runners' software-rendered frame rate.
+    await expect.poll(() => insidePhase(page), { timeout: 20_000 }).toBe('inside')
     await expect(area).toBeFocused()
     const before = await page.evaluate(() => window.__aboutMeGame!.roomPos())
     await page.keyboard.down('ArrowUp')
