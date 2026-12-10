@@ -4,11 +4,11 @@
 
 There is also a copy on GitHub Pages: [girbunicolae.github.io/about-me](https://girbunicolae.github.io/about-me/).
 
-This is Nicolae Girbu's portfolio site, written for recruiters and clients. It has three views:
+This website describes my career. It has three views:
 
 - **Career road trip.** A 3D platformer where you walk down one road from Moldova to Romania to Belgium and stop at a bus stop for each job.
 - **Timeline / CV.** The same content as plain HTML, at `/cv`.
-- **AI chat.** Ask questions about Nicolae's experience.
+- **AI chat.** Ask questions about my experience.
 
 It is built with React, Vite and TypeScript, and the 3D view uses React Three Fiber and Rapier. The target is WCAG 2.2 AA, and automated checks back it up.
 
