@@ -30,7 +30,8 @@ dates, location, highlights), education and skills. The same file is the knowled
 
 ## The game: "Career road trip" (3D platformer)
 - **Tech:** React Three Fiber (`@react-three/fiber`), `@react-three/drei` (camera, text, loaders, performance helpers),
-  `@react-three/rapier` (physics: collisions, driving), `zustand` (game state shared with the React UI).
+  `zustand` (game state shared with the React UI). No physics engine: the player moves kinematically (`Walker.tsx`),
+  clamped to the road and pavements (Rapier was removed to make movement smoother and the download ~400 KB smaller).
 - **Look:** a low-poly, toy-like diorama world with a third-person follow camera: one straight road across each
   country's land, over the water between countries, with soft lighting and stylised shadows.
 - **Gameplay:** the player walks (no jumping) along **one straight road, start to finish, without interruptions**;
@@ -300,11 +301,12 @@ Later:
   `index.css` (axe-clean in both). In the game dark mode is night (`game/night.ts`): a dark sky, moonlight, street lamps
   lit with pools of light (`levels/Lamps.tsx`), windows lit (the building shader), and the car's head- and tail-lights
   and beam on.
-- **On foot and by car:** done: you start on foot and walk only on the pavements, crossing the road on zebra
-  crossings. Each car waits in a parking bay across the road from the buildings (`parkings` in `layout.ts`, where its
-  part of the journey starts). Walk into its bay to get in, drive the whole road either way, and stop back in its bay
-  to get out. There are no automatic swaps, and no text about cars. The Mégane's parking is at the Moldova/Romania
-  border. You can also walk up a building's path to its door to go in (as pressing E does).
+- **On foot and by car:** done, then simplified for smoothness: you start on foot and walk anywhere between the backs
+  of the two pavements (the zebra crossings are decoration). Each car waits in a parking bay across the road from the
+  buildings (`parkings` in `layout.ts`, where its part of the journey starts). Walk up to a car to get in and drive
+  the whole road either way; E/Enter (or Esc) anywhere but a stop gets you out, and the car stays parked where you
+  left it (`parked` in the store). There are no automatic swaps, and no text about cars. The Mégane's parking is at
+  the Moldova/Romania border. Going into a building is E/Enter at its stop, with a quick fade (no walk to the door).
 - **Street:** the yellow bus-bay markings are gone and the shelters are smaller.
 - **Border lines:** done: a solid line painted across the road at each border, with the country you leave and the one
   you enter written along it, one on each side (MOLDOVA | ROMANIA, ROMANIA | BELGIUM). The status bar names the country in HTML.
@@ -324,11 +326,12 @@ Asked for during 9c: deliver the steps quickly now and do a quality pass at the 
 - **The final quality step:** go through this backlog, restore the dropped tests, and run a full audit (Lighthouse, e2e at every size, a11y).
 
 ### Quality backlog
+- **Getting out of a car on touch screens.** Only the keyboard (E/Enter/Esc) gets you out; a touch button is a follow-up.
 - **Car stopping depends on the frame rate.** `driveVelocity(v, dir, dt)` in `Walker.tsx` coasts further when frames are long, so on CI's software renderer a car can roll past a stop. The e2e uses `backUpTo` to compensate. A fixed-step brake, or a gentle stop at a stop, would fix the cause.
 - **Building names.** The troika `<Text>` on every building could be mounted only near the player, as the "Unknown future" sign is.
 - **Scenery shadows** are off (cheaper on slow GPUs). Turn them back on at high quality.
 - **Dropped tests** (PR #22, all in `e2e/game.spec.ts`). They walk or drive in real time, so on a slow CI runner they time out or stop at the wrong place. On the user's request, they were dropped at once rather than after two attempts. Restore them once movement is frame-rate independent (see the first item):
-  - "can't fall off: walls keep you on the road"
+  - "can't fall off: walls keep you on the road" (no longer applies: there is no falling)
   - "at a stop, Enter walks into the building; inside, the details show beside the room; Esc goes back out"
   - "fast-travels to a job and goes in with E; fast travel from inside goes back out to the road"
   - "turns into the Polo at INDRIVO and drives the road to planeo, where the Jetta waits"

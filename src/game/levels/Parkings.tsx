@@ -4,7 +4,7 @@ import { useStore } from 'zustand'
 import { gameStore } from '../store.ts'
 import { CarModel } from '../vehicles/CarModel.tsx'
 import { type Part, partsGeometry } from './buildings.ts'
-import { BAY_HALF_LENGTH, CROSSING_HALF_WIDTH, type Level, NEAR_BACK, PARKED_Z, parkings, ROAD } from './layout.ts'
+import { BAY_HALF_LENGTH, CROSSING_HALF_WIDTH, type Level, NEAR_BACK, PARKED_Z, PAVEMENT_TOP, parkedCars, parkings, ROAD } from './layout.ts'
 
 const ASPHALT = '#a19e98'
 const PAINT = '#f8fafc'
@@ -29,19 +29,21 @@ function markingParts(level: Level): Part[] {
 
 /**
  * Across the road from the buildings: a parking bay for each car of the journey, where it waits (lights off) until
- * you walk up to it and get in, and a zebra crossing beside it to walk over. The car you are driving is not parked.
+ * you walk up to it and get in, and a zebra crossing beside it. A car you got out of stays where you left it; the
+ * car you are driving is not parked.
  */
 export function Parkings({ level }: { level: Level }) {
   const driving = useStore(gameStore, (s) => s.vehicle)
-  const spots = useMemo(() => parkings(level), [level])
+  const moved = useStore(gameStore, (s) => s.parked)
+  const cars = useMemo(() => parkedCars(level, moved), [level, moved])
   const markings = useMemo(() => partsGeometry(`parkings:${level.road.fromX}:${level.road.toX}`, () => markingParts(level)), [level])
   return (
     <>
       <mesh geometry={markings} material={solid} receiveShadow />
-      {spots
+      {cars
         .filter((p) => p.car !== driving)
         .map((p) => (
-          <group key={p.car} position={[p.x, 0.17, PARKED_Z]} rotation={[0, Math.PI / 2, 0]}>
+          <group key={p.car} position={[p.x, PAVEMENT_TOP + 0.02, PARKED_Z]} rotation={[0, Math.PI / 2, 0]}>
             <CarModel id={p.car} lights={false} />
           </group>
         ))}

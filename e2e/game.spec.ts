@@ -292,19 +292,27 @@ test.describe('vehicles', () => {
     expect(errors).toEqual([])
   })
 
-  test('stays on foot, on the pavement, until you walk up to a parked car: no car of its own at a stop', async ({ page }) => {
+  test('walks anywhere, gets in by walking up to a parked car, and Esc gets out, leaving it there', async ({ page }) => {
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO', exact: true }).click()
     await expect(area).toBeFocused()
-    await expect.poll(async () => (await player(page))![2]).toBeLessThan(-3.3)
+    await expect.poll(async () => (await player(page))![2]).toBeLessThan(-3)
     expect(await vehicle(page)).toBe('walk')
-    // Off a crossing the road is for cars: walking towards it stops at the kerb.
+    // Straight across the road to the near pavement, on foot.
     await page.keyboard.down('ArrowDown')
-    await page.waitForTimeout(800)
+    await expect.poll(async () => (await player(page))![2], { timeout: 10_000 }).toBeGreaterThan(4)
     await page.keyboard.up('ArrowDown')
-    expect((await player(page))![2]).toBeLessThan(-3.3)
     expect(await vehicle(page)).toBe('walk')
+    // Along it to the parked car: walking up to it gets you in.
+    await page.keyboard.down('ArrowLeft')
+    await expect.poll(() => vehicle(page), { timeout: 10_000 }).not.toBe('walk')
+    await page.keyboard.up('ArrowLeft')
+    const x = (await player(page))![0]
+    await page.keyboard.press('Escape')
+    await expect.poll(() => vehicle(page)).toBe('walk')
+    // You stand just behind the car, which stays there.
+    expect((await player(page))![0]).toBeLessThan(x)
   })
 })
 

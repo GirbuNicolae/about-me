@@ -1,6 +1,5 @@
 import { KeyboardControls, PerformanceMonitor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { Physics } from '@react-three/rapier'
 import { useEffect, useMemo, useState } from 'react'
 import { keyMap } from './controls.ts'
 import { BuildingEntry } from './BuildingEntry.tsx'
@@ -11,8 +10,6 @@ import { playableLegs } from './levels/built.ts'
 import { buildWorld, FLOOR_Y } from './levels/layout.ts'
 import { useTheme } from '../lib/theme.ts'
 import { LIGHTING, windowGlow } from './night.ts'
-
-import { GRAVITY } from './physics.ts'
 import { gameStore, resetGame } from './store.ts'
 import { type Quality, qualitySettings } from './quality.ts'
 import { RenderStats } from './RenderStats.tsx'
@@ -32,7 +29,7 @@ function useTabVisible() {
 }
 
 /**
- * The 3D world. Lazy-loaded (React.lazy) so three.js and Rapier never weigh on the first page load.
+ * The 3D world. Lazy-loaded (React.lazy) so three.js never weighs on the first page load.
  * `keyTarget` is the focusable game area: keys only drive the game while it has focus.
  */
 export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
@@ -85,10 +82,8 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
           {/* The page's colour, as the sky and the fog: the world stands on a plain, colourless floor. */}
           <meshStandardMaterial color={light.sky} />
         </mesh>
-        <Physics gravity={[0, -GRAVITY, 0]}>
-          <JourneyLevel level={level} />
-          <Walker level={level} />
-        </Physics>
+        <JourneyLevel level={level} />
+        <Walker level={level} />
         <BuildingEntry level={level} calm={calm} />
         <FollowCamera level={level} calm={calm} />
         <PromptAnchor level={level} />

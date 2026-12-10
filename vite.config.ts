@@ -53,7 +53,7 @@ export default defineConfig({
   base: process.env.VITE_BASE ?? (process.env.VERCEL ? '/' : '/about-me/'),
   plugins: [react(), siteHead(), preloadHeadingFont()],
   build: {
-    // The lazy 3D chunk (three.js + Rapier's wasm) is big by nature; real budgets live in scripts/check-bundle.mjs.
+    // The lazy 3D chunk (three.js) is big by nature; real budgets live in scripts/check-bundle.mjs.
     chunkSizeWarningLimit: 4000,
   },
   define: {

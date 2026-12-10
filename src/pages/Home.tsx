@@ -17,13 +17,13 @@ import { PlayLoading } from '../components/PlayLoading.tsx'
 import { StopPrompt } from '../components/StopPrompt.tsx'
 import { gameKeys } from '../game/controls.ts'
 import { playableLegs, playableSegments } from '../game/levels/built.ts'
-import { enterBuilding, gameStore, leaveBuilding, travelTo } from '../game/store.ts'
+import { enterBuilding, exitCar, gameStore, leaveBuilding, travelTo } from '../game/store.ts'
 import { profile } from '../content.ts'
 import { canRun3D, isTouchDevice } from '../game/support.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../play.css'
 
-// three.js + Rapier live in this separate chunk, loaded after the page itself has rendered.
+// three.js lives in this separate chunk, loaded after the page itself has rendered.
 const World = lazy(() => import('../game/World.tsx'))
 
 /** The same layout the world builds (pure data), for the journey strip. */
@@ -135,13 +135,20 @@ function Game({ area, setArea, moved }: GameProps) {
       if (gameKeys.has(e.code) || interactKeys.has(e.code)) e.preventDefault()
       return
     }
+    const driving = gameStore.getState().vehicle !== 'walk'
     if (gameKeys.has(e.code)) {
       // Arrow keys move the player, and Space does nothing: neither scrolls the page.
       e.preventDefault()
+    } else if (e.key === 'Escape' && driving) {
+      // Esc gets you out of the car anywhere (E/Enter too, away from a stop): it stays where you left it.
+      exitCar()
     } else if (interactKeys.has(e.code) && nearby) {
       e.preventDefault()
       if (nearby === ASK_KIOSK_ID) openChat()
       else enterBuilding(nearby)
+    } else if (interactKeys.has(e.code) && driving) {
+      e.preventDefault()
+      exitCar()
     }
   }
 
@@ -253,8 +260,11 @@ export default function Home() {
             <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>: step towards or away from the camera
           </li>
           <li>
-            <kbd>E</kbd> or <kbd>Enter</kbd> at a bus stop: walk into its building and read about it (or use the Go in
+            <kbd>E</kbd> or <kbd>Enter</kbd> at a bus stop: go into its building and read about it (or use the Go in
             button); <kbd>Esc</kbd> or <strong>Leave the building</strong>: back to the road
+          </li>
+          <li>
+            <kbd>Esc</kbd> while driving (or <kbd>E</kbd> or <kbd>Enter</kbd> away from a stop): stop and walk on
           </li>
           <li>
             <kbd>E</kbd> or <kbd>Enter</kbd> at the <strong>Ask me</strong> kiosk after the first stop: chat about{' '}
