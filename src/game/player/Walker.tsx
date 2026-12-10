@@ -9,19 +9,22 @@ import {
   arrivalPoint,
   carAt,
   checkpointAt,
+  doorMatAt,
   countryAt,
   GET_OUT_BACK,
   type Level,
   NEAR_BACK,
   PARKED_Z,
+  parkedCars,
   PAVEMENT_TOP,
   ROAD,
   SIDEWALK_OUTER,
   stepAt,
   type Vec3,
+  WALK_Z,
 } from '../levels/layout.ts'
 import { WALK_SPEED } from '../physics.ts'
-import { gameStore } from '../store.ts'
+import { enterBuilding, gameStore } from '../store.ts'
 import { outfitFor } from './outfit.ts'
 import { Avatar } from './Avatar.tsx'
 
@@ -38,8 +41,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
 
 /**
  * The player, moved straight from the keys (no physics). On foot you walk anywhere between the backs of the two
- * pavements; walking up to a parked car gets you in, and it drives along the road in its lane. E/Enter (in Home) gets
- * you out wherever you are, and the car stays there.
+ * pavements, and stepping onto a building's lit door mat takes you in. Beside a parked car, E/Enter (in Home) gets you
+ * in, and it drives along the road in its lane; E/Enter again gets you out wherever you are, and the car stays there.
  */
 export function Walker({ level, onMove }: { level: Level; onMove?: (position: Vec3) => void }) {
   const start = useMemo<Vec3>(() => [level.spawn[0], groundAt(level.spawn[2]) + BODY_HEIGHT, level.spawn[2]], [level])
@@ -56,6 +59,10 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
   const heading = useRef<Heading>(1)
   /** The vehicle last frame: getting out (the store says 'walk' again) steps you onto the pavement. */
   const lastVehicle = useRef(gameStore.getState().vehicle)
+  /** The door mat you were on last frame: only stepping onto one takes you in. */
+  const lastMat = useRef<string | null>(null)
+  /** Whether you were in a building last frame. */
+  const wasInside = useRef(false)
   const [, getKeys] = useKeyboardControls<ControlName>()
   const vehicle = useStore(gameStore, (s) => s.vehicle)
   const step = useStore(gameStore, (s) => s.step)
@@ -74,6 +81,17 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
       vel.current = { x: 0, z: 0 }
       if (f) f.rotation.y = 0
     }
+    // Just got in (E/Enter beside a parked car): at its wheel, where it stands, to drive off along the road.
+    if (lastVehicle.current === 'walk' && state.vehicle !== 'walk') {
+      x = parkedCars(level, state.parked).find((c) => c.car === state.vehicle)?.x ?? x
+      z = PARKED_Z
+      heading.current = 1
+      vel.current = { x: 0, z: 0 }
+      if (f) f.rotation.y = Math.PI / 2
+    }
+    // Back out of a building: a step forward, off its door mat (step back onto it to go in again).
+    if (wasInside.current && !state.inside && doorMatAt(level, [x, 0, z])) z = WALK_Z
+    wasInside.current = state.inside !== null
 
     // While going into, being in or leaving a building the player stands still.
     const paused = state.inside !== null
@@ -115,17 +133,14 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
       speed.current = 0
     }
 
-    // Walking up to a parked car gets you in: you drive off from there, along the road.
-    if (nextVehicle === 'walk' && !paused) {
-      const car = carAt(level, parked, [x, 0, z])
-      if (car) {
-        nextVehicle = car.car
-        x = car.x
-        z = PARKED_Z
-        heading.current = 1
-        vel.current = { x: 0, z: 0 }
-        if (f) f.rotation.y = Math.PI / 2
-      }
+    // On foot: stepping onto a door mat takes you in (not when you arrive on it); beside a parked car, E/Enter gets in.
+    let nearCar = state.nearCar
+    if (!paused) {
+      const onFoot = nextVehicle === 'walk'
+      const mat = onFoot && !arrival ? doorMatAt(level, [x, 0, z]) : null
+      if (mat && mat !== lastMat.current) enterBuilding(mat)
+      lastMat.current = mat
+      nearCar = onFoot ? (carAt(level, parked, [x, 0, z])?.car ?? null) : null
     }
 
     const position: Vec3 = [x, groundAt(z) + BODY_HEIGHT, z]
@@ -150,6 +165,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
       ...(nearby !== state.nearby && { nearby }),
       ...(nextVehicle !== state.vehicle && { vehicle: nextVehicle }),
       ...(parked !== state.parked && { parked }),
+      ...(nearCar !== state.nearCar && { nearCar }),
       ...(country !== state.country && { country }),
       ...(stepId !== state.step && { step: stepId }),
     })

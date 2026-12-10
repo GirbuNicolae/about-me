@@ -303,10 +303,11 @@ Later:
   and beam on.
 - **On foot and by car:** done, then simplified for smoothness: you start on foot and walk anywhere between the backs
   of the two pavements (the zebra crossings are decoration). Each car waits in a parking bay across the road from the
-  buildings (`parkings` in `layout.ts`, where its part of the journey starts). Walk up to a car to get in and drive
-  the whole road either way; E/Enter (or Esc) anywhere but a stop gets you out, and the car stays parked where you
-  left it (`parked` in the store). There are no automatic swaps, and no text about cars. The Mégane's parking is at
-  the Moldova/Romania border. Going into a building is E/Enter at its stop, with a quick fade (no walk to the door).
+  buildings (`parkings` in `layout.ts`, where its part of the journey starts). E/Enter is only for the car: beside a
+  parked car it gets you in, and while driving it (or Esc) gets you out anywhere; the car stays parked where you left
+  it (`parked` in the store). There are no automatic swaps, and no text about cars. The Mégane's parking is at the
+  Moldova/Romania border. Going into a building: step onto the lit door mat in front of it (`doorMatAt`; one per stop,
+  on the far pavement), or use the Go in button at its stop, then a quick fade.
 - **Street:** the yellow bus-bay markings are gone and the shelters are smaller.
 - **Border lines:** done: a solid line painted across the road at each border, with the country you leave and the one
   you enter written along it, one on each side (MOLDOVA | ROMANIA, ROMANIA | BELGIUM). The status bar names the country in HTML.

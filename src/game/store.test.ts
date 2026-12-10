@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { arriveInside, enterBuilding, exitCar, gameStore, leaveBuilding, leftBuilding, MOVED_DISTANCE, resetGame, travelTo } from './store.ts'
+import { arriveInside, enterBuilding, exitCar, gameStore, getInCar, leaveBuilding, leftBuilding, MOVED_DISTANCE, resetGame, travelTo } from './store.ts'
 
 describe('gameStore.moved', () => {
   afterEach(() => resetGame())
@@ -79,5 +79,17 @@ describe('exitCar', () => {
     gameStore.setState({ vehicle: 'polo-2010', inside: { segmentId: 'planeo', phase: 'inside' } })
     exitCar()
     expect(gameStore.getState().vehicle).toBe('polo-2010')
+  })
+})
+
+describe('getInCar', () => {
+  afterEach(() => resetGame())
+
+  it('gets into the car you are beside, on foot', () => {
+    getInCar()
+    expect(gameStore.getState().vehicle).toBe('walk')
+    gameStore.setState({ nearCar: 'polo-2010' })
+    getInCar()
+    expect(gameStore.getState()).toMatchObject({ vehicle: 'polo-2010', nearCar: null })
   })
 })

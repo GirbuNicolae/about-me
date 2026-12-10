@@ -91,7 +91,7 @@ describe('Home (the 3D road trip)', () => {
     expect(released).toEqual(expect.arrayContaining(['ArrowRight', 'KeyD', 'Space']))
   })
 
-  it('at a stop, E, Enter or Go in walks into its building, where its details show beside the room', async () => {
+  it('at a stop, the door mat or Go in takes you into its building, where its details show beside the room', async () => {
     const user = userEvent.setup()
     const { container } = renderHome()
     const area = gameArea()
@@ -99,17 +99,20 @@ describe('Home (the 3D road trip)', () => {
 
     act(() => gameStore.setState({ nearby: second.id }))
     expect(screen.getByText(second.label, { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.getByText(/lit mat at its door/)).toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
 
-    // Enter starts the walk in: the prompt goes, the player stands still, and no dialog opens.
+    // E/Enter is for the car, not the building.
     area.focus()
-    await user.keyboard('{Enter}')
-    expect(gameStore.getState().inside).toEqual({ segmentId: second.id, phase: 'entering' })
+    await user.keyboard('{Enter}e')
+    expect(gameStore.getState().inside).toBeNull()
+
+    // Stepping onto the door mat (the world calls this) starts going in: the prompt goes, and no dialog opens.
+    act(() => enterBuilding(second.id))
     expect(screen.queryByText(second.label, { selector: 'strong' })).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    // At the door (the world moves this along): the card with the stop's details; focus stays in the game, so the
-    // arrow keys walk you around the room at once.
+    // In the room: the card with the stop's details; focus stays in the game, so the arrow keys walk you around.
     act(() => arriveInside())
     const card = screen.getByRole('region', { name: second.label })
     expect(area).toHaveFocus()
@@ -124,16 +127,10 @@ describe('Home (the 3D road trip)', () => {
     expect(area).toHaveFocus()
     act(() => leftBuilding())
 
-    // E goes in too, and Esc in the card comes back out.
-    await user.keyboard('e')
-    act(() => arriveInside())
-    await user.keyboard('{Escape}')
-    expect(gameStore.getState().inside?.phase).toBe('leaving')
-    act(() => leftBuilding())
-
     // Esc on the way in turns back.
+    act(() => enterBuilding(second.id))
     area.focus()
-    await user.keyboard('{Enter}{Escape}')
+    await user.keyboard('{Escape}')
     expect(gameStore.getState().inside?.phase).toBe('leaving')
     act(() => leftBuilding())
 
@@ -143,6 +140,22 @@ describe('Home (the 3D road trip)', () => {
     await user.click(goIn)
     expect(gameStore.getState().inside).toEqual({ segmentId: second.id, phase: 'entering' })
     expect(area).toHaveFocus()
+  })
+
+  it('E or Enter gets into the car you are beside, and out of it anywhere; Esc gets out too', async () => {
+    const user = userEvent.setup()
+    renderHome()
+    const area = gameArea()
+    area.focus()
+    act(() => gameStore.setState({ nearCar: 'polo-2010', nearby: second.id }))
+    await user.keyboard('e')
+    expect(gameStore.getState().vehicle).toBe('polo-2010')
+    expect(gameStore.getState().inside).toBeNull()
+    await user.keyboard('{Enter}')
+    expect(gameStore.getState().vehicle).toBe('walk')
+    act(() => gameStore.setState({ vehicle: 'polo-2010' }))
+    await user.keyboard('{Escape}')
+    expect(gameStore.getState().vehicle).toBe('walk')
   })
 
   it('Esc leaves the building from the toolbar too, but first closes an open dialog', async () => {

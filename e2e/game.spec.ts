@@ -43,6 +43,30 @@ async function backUpTo(page: Page, id: string) {
   await expect.poll(() => nearby(page)).toBe(id)
 }
 
+/** Holds `key` until you are beside a parked car, letting go in that same frame (see holdUntilVehicle). */
+async function walkUntilNearCar(page: Page, key: string) {
+  await page.keyboard.down(key)
+  await page.waitForFunction(
+    (key) => {
+      if (!window.__aboutMeGame?.nearCar()) return false
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keyup', { key, code: key, bubbles: true }))
+      return true
+    },
+    key,
+    { polling: 'raf', timeout: 10_000 },
+  )
+  await page.keyboard.up(key)
+}
+
+/** From the start (just before the first stop), walks up onto its lit door mat, which takes you in. */
+async function stepOntoMat(page: Page) {
+  await page.keyboard.down('ArrowUp')
+  await page.keyboard.down('ArrowRight')
+  await expect.poll(() => insidePhase(page), { timeout: 15_000 }).not.toBeNull()
+  await page.keyboard.up('ArrowRight')
+  await page.keyboard.up('ArrowUp')
+}
+
 async function openGame(page: Page) {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -144,7 +168,7 @@ test.describe('checkpoints', () => {
   test('with reduced motion, goes straight in and out', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const { area } = await openGame(page)
-    await page.keyboard.press('Enter')
+    await stepOntoMat(page)
     await expect.poll(() => insidePhase(page), { timeout: 1000 }).toBe('inside')
     await page.getByRole('button', { name: 'Leave the building' }).click()
     await expect.poll(() => insidePhase(page), { timeout: 1000 }).toBeNull()
@@ -235,11 +259,11 @@ test.describe('checkpoints', () => {
     expect((await player(page))![0]).toBeCloseTo(x, 1)
   })
 
-  test('the arrow keys walk you around the room straight after going in, without a click', async ({ page }) => {
+  test('the arrow keys walk you around the room straight after stepping onto the door mat, without a click', async ({ page }) => {
     const { area } = await openGame(page)
     await expect.poll(() => nearby(page)).toBe('start')
-    await page.keyboard.press('Enter')
-    // The walk to the door and the fade take a while at the CI runners' software-rendered frame rate.
+    await stepOntoMat(page)
+    // The fade takes a while at the CI runners' software-rendered frame rate.
     await expect.poll(() => insidePhase(page), { timeout: 20_000 }).toBe('inside')
     await expect(area).toBeFocused()
     const before = await page.evaluate(() => window.__aboutMeGame!.roomPos())
@@ -292,7 +316,7 @@ test.describe('vehicles', () => {
     expect(errors).toEqual([])
   })
 
-  test('walks anywhere, gets in by walking up to a parked car, and Esc gets out, leaving it there', async ({ page }) => {
+  test('walks anywhere, E gets into a parked car beside you, and Esc gets out, leaving it there', async ({ page }) => {
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO', exact: true }).click()
@@ -304,18 +328,18 @@ test.describe('vehicles', () => {
     await expect.poll(async () => (await player(page))![2], { timeout: 10_000 }).toBeGreaterThan(4)
     await page.keyboard.up('ArrowDown')
     expect(await vehicle(page)).toBe('walk')
-    // Along it to the parked car: walking up to it gets you in.
-    await page.keyboard.down('ArrowLeft')
-    await expect.poll(() => vehicle(page), { timeout: 10_000 }).not.toBe('walk')
-    await page.keyboard.up('ArrowLeft')
+    // Along it to the parked car: beside it, E gets you in.
+    await walkUntilNearCar(page, 'ArrowLeft')
+    await page.keyboard.press('KeyE')
+    await expect.poll(() => vehicle(page)).not.toBe('walk')
     const x = (await player(page))![0]
     await page.keyboard.press('Escape')
     await expect.poll(() => vehicle(page)).toBe('walk')
-    // You stand just behind the car, which stays there: walking on gets you back in.
+    // You stand just behind the car, which stays there: E gets you back in once you are beside it.
     expect((await player(page))![0]).toBeLessThan(x)
-    await page.keyboard.down('ArrowRight')
-    await expect.poll(() => vehicle(page), { timeout: 10_000 }).not.toBe('walk')
-    await page.keyboard.up('ArrowRight')
+    await walkUntilNearCar(page, 'ArrowRight')
+    await page.keyboard.press('KeyE')
+    await expect.poll(() => vehicle(page)).not.toBe('walk')
     // Fast travel from the wheel: you arrive on foot.
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'planeo', exact: true }).click()

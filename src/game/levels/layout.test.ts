@@ -29,6 +29,8 @@ import {
   WALK_Z,
   PARKED_Z,
   carAt,
+  SIDEWALK_OUTER,
+  doorMatAt,
   parkedCars,
   GET_OUT_BACK,
   SHELTER_Z,
@@ -337,5 +339,16 @@ describe('parkings and crossings', () => {
     expect(carAt(world, moved, [p.x, 1, PARKED_Z])?.car).not.toBe(p.car)
     expect(carAt(world, moved, [p.x + 30, 1, PARKED_Z])?.car).toBe(p.car)
     expect(carAt(world, moved, [p.x + 30 - GET_OUT_BACK, 1, PARKED_Z])?.car).not.toBe(p.car)
+  })
+})
+
+describe('door mats', () => {
+  const stop = world.stops[1]
+  it('take you in only when you step back onto one, not walking along the pavement or arriving', () => {
+    expect(doorMatAt(world, [stop.x, 1, -SIDEWALK_OUTER + 0.4])).toBe(stop.segmentId)
+    expect(doorMatAt(world, [stop.x + 0.5, 1, -SIDEWALK_OUTER + 0.4])).toBe(stop.segmentId)
+    expect(doorMatAt(world, [stop.x, 1, WALK_Z])).toBeNull()
+    expect(doorMatAt(world, arrivalPoint(world, stop.segmentId)!)).toBeNull()
+    expect(doorMatAt(world, [stop.x + 2, 1, -SIDEWALK_OUTER + 0.4])).toBeNull()
   })
 })
