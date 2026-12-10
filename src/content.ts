@@ -85,6 +85,8 @@ export interface Outfit {
   bottomColour: string
   shoes: 'trainers' | 'shoes'
   shoesColour: string
+  /** A backpack on his back, in this colour (the school years). */
+  backpack?: string
 }
 
 export interface JourneySegment {
@@ -367,8 +369,8 @@ export const journey: Leg[] = [
     flagEmblem: true,
     segments: [
       { id: 'start', kind: 'about', label: 'Home: born 1997', vehicle: 'walk', building: { kind: 'home', sign: '1997', room: 'home' }, outfit: { top: 'tshirt', topColour: '#222629', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
-      { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college', room: 'classroom' }, outfit: { top: 'hoodie', topColour: '#9cc7a4', bottom: 'jeans', bottomColour: '#3a4d6b', shoes: 'trainers', shoesColour: '#f2f2ee' } },
-      { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university', room: 'lecture' }, outfit: { top: 'hoodie', topColour: '#9dbfe0', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college', room: 'classroom' }, outfit: { top: 'hoodie', topColour: '#9cc7a4', bottom: 'jeans', bottomColour: '#3a4d6b', shoes: 'trainers', shoesColour: '#f2f2ee', backpack: '#b5413a' } },
+      { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university', room: 'lecture' }, outfit: { top: 'hoodie', topColour: '#9dbfe0', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee', backpack: '#2c3e50' } },
       {
         id: 'indrivo',
         kind: 'job',

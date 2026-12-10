@@ -58,8 +58,8 @@ async function walkUntilNearCar(page: Page, key: string) {
   await page.keyboard.up(key)
 }
 
-/** From the start (just before the first stop), walks up onto its lit door mat, which takes you in. */
-async function stepOntoMat(page: Page) {
+/** From the start (just before the first stop), walks onto the path up to its door, which takes you in. */
+async function walkUpPath(page: Page) {
   await page.keyboard.down('ArrowUp')
   await page.keyboard.down('ArrowRight')
   await expect.poll(() => insidePhase(page), { timeout: 15_000 }).not.toBeNull()
@@ -168,7 +168,7 @@ test.describe('checkpoints', () => {
   test('with reduced motion, goes straight in and out', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const { area } = await openGame(page)
-    await stepOntoMat(page)
+    await walkUpPath(page)
     await expect.poll(() => insidePhase(page), { timeout: 5000 }).toBe('inside')
     await page.getByRole('button', { name: 'Leave the building' }).click()
     await expect.poll(() => insidePhase(page), { timeout: 5000 }).toBeNull()
@@ -259,10 +259,10 @@ test.describe('checkpoints', () => {
     expect((await player(page))![0]).toBeCloseTo(x, 1)
   })
 
-  test('the arrow keys walk you around the room straight after stepping onto the door mat, without a click', async ({ page }) => {
+  test('the arrow keys walk you around the room straight after walking up the path to the door, without a click', async ({ page }) => {
     const { area } = await openGame(page)
     await expect.poll(() => nearby(page)).toBe('start')
-    await stepOntoMat(page)
+    await walkUpPath(page)
     // The fade takes a while at the CI runners' software-rendered frame rate.
     await expect.poll(() => insidePhase(page), { timeout: 20_000 }).toBe('inside')
     await expect(area).toBeFocused()

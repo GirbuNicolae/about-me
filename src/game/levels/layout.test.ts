@@ -25,14 +25,15 @@ import {
   ROAD,
   roadBox,
   parkings,
-  CROSSING_OFFSET,
   WALK_Z,
   PARKED_Z,
   carAt,
   SIDEWALK_OUTER,
-  doorMatAt,
+  doorPathAt,
   parkedCars,
-  GET_OUT_BACK,
+  parkingFor,
+  parkingSpaces,
+  SPACE_LENGTH,
   SHELTER_Z,
   BUILDING_FRONT_Z,
   stopAccent,
@@ -312,43 +313,73 @@ describe('borders', () => {
   })
 })
 
-describe('parkings and crossings', () => {
+describe('parking', () => {
   const spots = parkings(world)
+  const spaces = parkingSpaces(world)
 
-  it('has one parking per car, across the road, each with a zebra crossing just before it', () => {
+  it('is a row of spaces along the whole near side, one car to a space at first', () => {
+    expect(spaces.length).toBeGreaterThan(10)
+    for (let i = 1; i < spaces.length; i++) expect(spaces[i] - spaces[i - 1]).toBeCloseTo(SPACE_LENGTH, 6)
+    expect(spaces[0] - SPACE_LENGTH / 2).toBeGreaterThanOrEqual(world.road.fromX)
+    expect(spaces.at(-1)! + SPACE_LENGTH / 2).toBeLessThanOrEqual(world.road.toX)
     expect(spots.map((p) => p.car)).toEqual(['polo-2010', 'jetta-hybrid-2013', 'megane-sw-2010', 'ct200h-2012', 'tucson-2021'])
-    for (const p of spots) expect(p.x - p.crossingX).toBeCloseTo(CROSSING_OFFSET, 6)
+    for (const p of spots) expect(spaces).toContain(p.x)
+    expect(new Set(spots.map((p) => p.x)).size).toBe(spots.length)
   })
 
   it('swaps the Jetta for the Mégane at the Moldova/Romania border', () => {
     const megane = spots.find((p) => p.car === 'megane-sw-2010')!
-    expect(megane.x).toBe(world.borders[0].x)
+    expect(Math.abs(megane.x - world.borders[0].x)).toBeLessThanOrEqual(SPACE_LENGTH / 2)
   })
 
-  it('gets you into a car by walking up beside it, not from the road or the far side', () => {
+  it('gets you into a car beside it, not from the road or the far side', () => {
     const p = spots[0]
     expect(carAt(world, {}, [p.x, 1, PARKED_Z])).toEqual({ car: p.car, x: p.x })
     expect(carAt(world, {}, [p.x, 1, 0])).toBeNull()
     expect(carAt(world, {}, [p.x, 1, WALK_Z])).toBeNull()
   })
 
-  it('keeps a car where you left it, and you step out clear of it', () => {
+  it('parks a car you get out of in the nearest free space, never on another car', () => {
+    const [a, b] = spots
+    // Getting out right beside another parked car: the next space along.
+    const x = parkingFor(world, {}, a.car, b.x + 0.3)
+    expect(spaces).toContain(x)
+    expect(x).not.toBe(b.x)
+    expect(Math.abs(x - b.x)).toBeCloseTo(SPACE_LENGTH, 6)
+    // In the middle of nowhere: the space you are in.
+    const mid = spaces[Math.floor(spaces.length / 2)]
+    const free = parkedCars(world, {}).every((c) => Math.abs(c.x - mid) > SPACE_LENGTH / 2)
+    if (free) expect(parkingFor(world, {}, a.car, mid + 1)).toBe(mid)
+    // Its own first space counts as free.
+    expect(parkingFor(world, {}, a.car, a.x)).toBe(a.x)
+  })
+
+  it('keeps a car where you left it', () => {
     const p = spots[0]
-    const moved = { [p.car]: p.x + 30 }
-    expect(parkedCars(world, moved).find((c) => c.car === p.car)?.x).toBe(p.x + 30)
+    const moved = { [p.car]: spaces.at(-1)! }
+    expect(parkedCars(world, moved).find((c) => c.car === p.car)?.x).toBe(spaces.at(-1))
     expect(carAt(world, moved, [p.x, 1, PARKED_Z])?.car).not.toBe(p.car)
-    expect(carAt(world, moved, [p.x + 30, 1, PARKED_Z])?.car).toBe(p.car)
-    expect(carAt(world, moved, [p.x + 30 - GET_OUT_BACK, 1, PARKED_Z])?.car).not.toBe(p.car)
+    expect(carAt(world, moved, [spaces.at(-1)!, 1, PARKED_Z])?.car).toBe(p.car)
   })
 })
 
-describe('door mats', () => {
-  const stop = world.stops[1]
-  it('take you in only when you step back onto one, not walking along the pavement or arriving', () => {
-    expect(doorMatAt(world, [stop.x, 1, -SIDEWALK_OUTER + 0.4])).toBe(stop.segmentId)
-    expect(doorMatAt(world, [stop.x + 0.5, 1, -SIDEWALK_OUTER + 0.4])).toBe(stop.segmentId)
-    expect(doorMatAt(world, [stop.x, 1, WALK_Z])).toBeNull()
-    expect(doorMatAt(world, arrivalPoint(world, stop.segmentId)!)).toBeNull()
-    expect(doorMatAt(world, [stop.x + 2, 1, -SIDEWALK_OUTER + 0.4])).toBeNull()
+describe('paths to the doors', () => {
+  const stop = world.stops.find((s) => s.doorX === s.x && world.stops.every((o) => o === s || o.doorX !== s.x))!
+  const back = -SIDEWALK_OUTER + 0.4
+
+  it('take you in when you step onto one, not walking along the pavement or arriving', () => {
+    expect(doorPathAt(world, [stop.x, 1, back])).toBe(stop.segmentId)
+    expect(doorPathAt(world, [stop.x + 0.7, 1, back])).toBe(stop.segmentId)
+    expect(doorPathAt(world, [stop.x, 1, WALK_Z])).toBeNull()
+    expect(doorPathAt(world, arrivalPoint(world, stop.segmentId)!)).toBeNull()
+    expect(doorPathAt(world, [stop.x + 2, 1, back])).toBeNull()
+  })
+
+  it('take you into the stop of a shared building you last reached', () => {
+    const shared = buildingSites(world).find((site) => site.stops.length > 1)
+    if (!shared) return
+    const door = shared.stops[0].doorX
+    const reached = stepAt(world, door)
+    expect(doorPathAt(world, [door, 1, back])).toBe(reached)
   })
 })

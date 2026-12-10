@@ -3,10 +3,10 @@ import { journey } from '../../content.ts'
 import { BUILDING_SITE as BUILDING_FOOTPRINT, partsGeometry } from './buildings.ts'
 import { BUILDING_FRONT_Z, buildingSites, buildWorld, ROAD, SHELTER_OFFSET_X, SHELTER_Z, SIDEWALK_OUTER, VERGE_HALF_DEPTH } from './layout.ts'
 import { WORKS_LENGTH } from './roadWorks.ts'
-import { BENCH_Z, BUSH_MAX_HEIGHT, buildScenery, CHUNK_LENGTH, crownRadius, NEAR_FENCE_Z, sceneryChunks, TREE_LINE_Z, treeParts } from './scenery.ts'
+import { BUSH_MAX_HEIGHT, buildScenery, CHUNK_LENGTH, crownRadius, NEAR_FENCE_Z, sceneryChunks, TREE_LINE_Z, treeParts } from './scenery.ts'
 
 const level = buildWorld(journey)
-const { trees, bushes, fences, benches } = buildScenery(level)
+const { trees, bushes, fences } = buildScenery(level)
 const footprintBack = BUILDING_FRONT_Z - BUILDING_FOOTPRINT.depth
 const vergeAt = (x: number) => level.verges.find((v) => x >= v.fromX && x <= v.toX)
 
@@ -102,12 +102,3 @@ describe('scenery along the road', () => {
   })
 })
 
-describe('benches', () => {
-  it('puts a couple in each country, on the near pavement, off the road and inside the fence', () => {
-    for (const verge of level.verges) {
-      expect(benches.filter((b) => b.x > verge.fromX && b.x < verge.toX).length, verge.country).toBeGreaterThan(0)
-    }
-    expect(BENCH_Z - 0.25).toBeGreaterThan(ROAD.width / 2)
-    expect(BENCH_Z + 0.3).toBeLessThan(NEAR_FENCE_Z)
-  })
-})

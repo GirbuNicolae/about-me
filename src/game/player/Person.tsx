@@ -42,6 +42,8 @@ function useMaterials(outfit: Outfit) {
       belt: make('#3a2618', 0.5),
       shoes: make(outfit.shoesColour, outfit.shoes === 'shoes' ? 0.35 : 0.7),
       soles: make(look.soleColour, 0.8),
+      backpack: make(outfit.backpack ?? '#000000', 0.8),
+      backpackTrim: make(shade(outfit.backpack ?? '#000000', 0.7), 0.85),
     }
   }, [outfit])
   useEffect(() => () => Object.values(m).forEach((mat) => mat.dispose()), [m])
@@ -178,6 +180,7 @@ export function Person({ speed, outfit }: { speed: RefObject<number>; outfit: Ou
       )}
       <group ref={torso}>
         <Top m={m} outfit={outfit} />
+        {outfit.backpack && <Backpack m={m} />}
         {/* Neck */}
         <mesh material={m.skin} position={[0, 1.47, 0]}>
           <cylinderGeometry args={[0.07, 0.08, 0.14, RADIAL]} />
@@ -187,6 +190,31 @@ export function Person({ speed, outfit }: { speed: RefObject<number>; outfit: Ou
         <Head m={m} />
       </group>
     </group>
+  )
+}
+
+/** A backpack on his back (the school years): the bag, a front pocket, and the straps over the shoulders. */
+function Backpack({ m }: { m: Materials }) {
+  return (
+    <>
+      <mesh castShadow material={m.backpack} position={[0, 1.16, -0.28]}>
+        <boxGeometry args={[0.34, 0.42, 0.16]} />
+      </mesh>
+      <mesh material={m.backpackTrim} position={[0, 1.06, -0.37]}>
+        <boxGeometry args={[0.26, 0.16, 0.04]} />
+      </mesh>
+      {[1, -1].map((side) => (
+        <group key={side}>
+          {/* Over the shoulder, then down the chest */}
+          <mesh material={m.backpackTrim} position={[0.11 * side, 1.49, -0.02]} rotation={[Math.PI / 2, 0, 0]}>
+            <boxGeometry args={[0.05, 0.36, 0.02]} />
+          </mesh>
+          <mesh material={m.backpackTrim} position={[0.11 * side, 1.3, 0.19]} rotation={[0.12, 0, 0]}>
+            <boxGeometry args={[0.05, 0.3, 0.02]} />
+          </mesh>
+        </group>
+      ))}
+    </>
   )
 }
 

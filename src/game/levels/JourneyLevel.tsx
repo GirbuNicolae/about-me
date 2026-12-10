@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { MeshBasicMaterial, MeshStandardMaterial } from 'three'
+import { MeshStandardMaterial } from 'three'
 import { checkpoints } from '../../content.ts'
 import { BorderLine } from './BorderLine.tsx'
 import { Building } from './Building.tsx'
@@ -12,13 +12,14 @@ import { Scenery } from './Scenery.tsx'
 import {
   type BusStop,
   buildingSites,
-  DOOR_MAT_DEPTH,
-  DOOR_MAT_HALF_WIDTH,
-  DOOR_MAT_Z,
+  BUILDING_FRONT_Z,
+  DOOR_PATH_HALF_WIDTH,
+  doorPaths,
   type Level,
   type Vec3,
   PAVEMENT_TOP,
   ROAD,
+  SIDEWALK_OUTER,
   roadBox,
   SHELTER_OFFSET_X,
   SHELTER_Z,
@@ -91,32 +92,32 @@ function Stop({ stop }: { stop: BusStop }) {
   )
 }
 
-/** Unlit, so the door mats stand out by day and at night alike. */
-const lit = new MeshBasicMaterial({ vertexColors: true, toneMapped: false })
-
-/** A lit mat on the far pavement in front of each stop's building: stepping onto it takes you in. One mesh. */
-function DoorMats({ level }: { level: Level }) {
-  const mats = useMemo(
+/** A paved path from the back of the far pavement up to each building's door, with a kerb down each side. One mesh. */
+function DoorPaths({ level }: { level: Level }) {
+  const paths = useMemo(
     () =>
-      partsGeometry(`door-mats:${level.stops.map((s) => s.x).join(',')}`, () =>
-        level.stops.flatMap((stop) => [
+      partsGeometry(`door-paths:${level.stops.map((s) => s.doorX).join(',')}`, () => {
+        const near = -SIDEWALK_OUTER + 0.1
+        const length = near - BUILDING_FRONT_Z
+        const z = (near + BUILDING_FRONT_Z) / 2
+        return doorPaths(level).flatMap((door) => [
           {
             shape: 'box' as const,
-            size: [DOOR_MAT_HALF_WIDTH * 2, 0.02, DOOR_MAT_DEPTH] as Vec3,
-            position: [stop.x, PAVEMENT_TOP + 0.01, DOOR_MAT_Z] as Vec3,
-            colour: '#ffffff',
+            size: [DOOR_PATH_HALF_WIDTH * 2, 0.04, length] as Vec3,
+            position: [door.x, PAVEMENT_TOP + 0.02, z] as Vec3,
+            colour: '#d3c7b4',
           },
-          {
+          ...[-1, 1].map((side) => ({
             shape: 'box' as const,
-            size: [DOOR_MAT_HALF_WIDTH * 2 - 0.2, 0.03, DOOR_MAT_DEPTH - 0.2] as Vec3,
-            position: [stop.x, PAVEMENT_TOP + 0.015, DOOR_MAT_Z] as Vec3,
-            colour: '#fbbf24',
-          },
-        ]),
-      ),
+            size: [0.12, 0.08, length] as Vec3,
+            position: [door.x + side * (DOOR_PATH_HALF_WIDTH + 0.06), PAVEMENT_TOP + 0.04, z] as Vec3,
+            colour: '#b8ad9c',
+          })),
+        ])
+      }),
     [level],
   )
-  return <mesh geometry={mats} material={lit} />
+  return <mesh geometry={paths} material={solid} receiveShadow />
 }
 
 /** Chequered flags either side of the finish stop, on the near verge. */
@@ -160,7 +161,7 @@ export function JourneyLevel({ level }: { level: Level }) {
       <Scenery level={level} />
       <Lamps level={level} />
       <Parkings level={level} />
-      <DoorMats level={level} />
+      <DoorPaths level={level} />
       <RoadWorks level={level} />
       {level.stops
         .filter((stop) => stop.segmentId === finishId)
