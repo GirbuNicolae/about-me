@@ -24,7 +24,7 @@ import {
   WALK_Z,
 } from '../levels/layout.ts'
 import { WALK_SPEED } from '../physics.ts'
-import { enterBuilding, gameStore } from '../store.ts'
+import { enterBuilding, gameStore, getInCar } from '../store.ts'
 import { outfitFor } from './outfit.ts'
 import { Avatar } from './Avatar.tsx'
 
@@ -169,6 +169,8 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
       ...(country !== state.country && { country }),
       ...(stepId !== state.step && { step: stepId }),
     })
+    // Touch screens have no E key: walking into a car with the joystick gets you in (seated at its wheel next frame).
+    if (nearCar && nextVehicle === 'walk' && (state.stick.x !== 0 || state.stick.z !== 0)) getInCar()
     onMove?.(position)
   })
 

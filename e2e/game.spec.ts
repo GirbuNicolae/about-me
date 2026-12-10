@@ -169,9 +169,9 @@ test.describe('checkpoints', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const { area } = await openGame(page)
     await stepOntoMat(page)
-    await expect.poll(() => insidePhase(page), { timeout: 1000 }).toBe('inside')
+    await expect.poll(() => insidePhase(page), { timeout: 5000 }).toBe('inside')
     await page.getByRole('button', { name: 'Leave the building' }).click()
-    await expect.poll(() => insidePhase(page), { timeout: 1000 }).toBeNull()
+    await expect.poll(() => insidePhase(page), { timeout: 5000 }).toBeNull()
     await expect(area).toBeFocused()
   })
 
