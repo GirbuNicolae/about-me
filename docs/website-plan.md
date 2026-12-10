@@ -306,7 +306,8 @@ Later:
   (`parkingSpaces` in `layout.ts`); each car of the journey waits in the space nearest where its part of the journey
   starts. E/Enter is only for the car: beside a parked car it gets you in (on touch, walk into it with the joystick),
   and while driving it (or Esc) gets you out anywhere; the car parks in the nearest free space (`parkingFor`), never on
-  another car. There are no automatic swaps, and no text about cars. The Mégane waits by the Moldova/Romania border.
+  another car. Beside a parked car (with a keyboard), a small pill over it shows its keys: "Enter / E". There are no
+  automatic swaps, and no text about cars. The Mégane waits by the Moldova/Romania border.
 - **Going in:** each building has a paved path from its door down to the pavement; walking onto it takes you in
   (`doorPathAt`). Going in (the path or the Go in button) plays a quick walk up the path to the door (at most 0.8 s),
   then a 0.3 s fade.

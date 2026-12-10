@@ -144,7 +144,11 @@ describe('Home (the 3D road trip)', () => {
 
   it('E or Enter gets into the car you are beside, and out of it anywhere; Esc gets out too', async () => {
     const user = userEvent.setup()
-    renderHome()
+    const { container } = renderHome()
+    expect(container.querySelector('.play-pill-keys')).toBeNull()
+    act(() => gameStore.setState({ nearCar: 'polo-2010' }))
+    expect(container.querySelector('.play-pill-keys')).toHaveTextContent('Enter / E')
+    act(() => gameStore.setState({ nearCar: null }))
     const area = gameArea()
     area.focus()
     act(() => gameStore.setState({ nearCar: 'polo-2010', nearby: second.id }))

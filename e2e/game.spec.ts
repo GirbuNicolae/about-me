@@ -316,7 +316,7 @@ test.describe('vehicles', () => {
     expect(errors).toEqual([])
   })
 
-  test('walks anywhere, E gets into a parked car beside you, and Esc gets out, leaving it there', async ({ page }) => {
+  test('walks anywhere, E gets into a parked car beside you, and Esc gets out, leaving it there', async ({ page, hasTouch }) => {
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO', exact: true }).click()
@@ -330,6 +330,8 @@ test.describe('vehicles', () => {
     expect(await vehicle(page)).toBe('walk')
     // Along it to the parked car: beside it, E gets you in.
     await walkUntilNearCar(page, 'ArrowLeft')
+    // A small hint over it: its keys.
+    if (!hasTouch) await expect(page.locator('.play-pill-keys')).toHaveText('Enter / E')
     await page.keyboard.press('KeyE')
     await expect.poll(() => vehicle(page)).not.toBe('walk')
     const x = (await player(page))![0]

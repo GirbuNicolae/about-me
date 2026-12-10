@@ -9,6 +9,8 @@ interface StopPromptProps {
   atKiosk: boolean
   /** Inside a building, at one of its technology items: its name and a line about it. */
   item?: { name: string; note: string } | null
+  /** Beside a parked car, on foot (with a keyboard): the pill shows its keys over it. */
+  atCar?: boolean
   onOpen: (segmentId: string) => void
   onAsk: () => void
 }
@@ -17,7 +19,7 @@ interface StopPromptProps {
  * The card in the bottom-right corner at a stop (its name, what it is, how to go in) or at the kiosk. The text is one live
  * region, always rendered, so screen readers announce each new stop.
  */
-export function StopPrompt({ segment, atKiosk, item, onOpen, onAsk }: StopPromptProps) {
+export function StopPrompt({ segment, atKiosk, item, atCar = false, onOpen, onAsk }: StopPromptProps) {
   const summary = segment && stopSummary(segment)
   const shown = segment !== undefined || atKiosk || Boolean(item)
   return (
@@ -64,17 +66,19 @@ export function StopPrompt({ segment, atKiosk, item, onOpen, onAsk }: StopPrompt
     </div>
     {/* A small hint floating over the building or kiosk (placed by the 3D world, see PromptAnchor.tsx). Decoration:
         the card above says the same. */}
-    <p ref={setPromptElement} className="play-pill" aria-hidden="true" hidden={!shown}>
-      {item ? (
+    <p ref={setPromptElement} className={atCar ? 'play-pill play-pill-keys' : 'play-pill'} aria-hidden="true" hidden={!shown && !atCar}>
+      {atCar ? (
+        <>
+          <kbd>Enter</kbd> / <kbd>E</kbd>
+        </>
+      ) : item ? (
         item.name
+      ) : atKiosk ? (
+        <>
+          <kbd>E</kbd> Ask
+        </>
       ) : (
-        atKiosk ? (
-          <>
-            <kbd>E</kbd> Ask
-          </>
-        ) : (
-          'Go in'
-        )
+        'Go in'
       )}
     </p>
     </>
