@@ -1,27 +1,33 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useRef } from 'react'
 import { useStore } from 'zustand'
-import type { Mesh, MeshBasicMaterial } from 'three'
-import { FADE_TIME } from './levels/interior.ts'
+import type { Group, Mesh, MeshBasicMaterial } from 'three'
+import { BODY_HEIGHT, FADE_TIME, WALK_IN_SPEED, walkInAt, walkInRoute, walkInTime } from './levels/interior.ts'
 import { Interior } from './levels/Interior.tsx'
-import type { Level } from './levels/layout.ts'
+import type { Level, Vec3 } from './levels/layout.ts'
+import { outfitFor } from './player/outfit.ts'
+import { Person } from './player/Person.tsx'
 import { arriveInside, gameStore, leftBuilding } from './store.ts'
 
 type Step =
   | { kind: 'idle' }
+  | { kind: 'walk'; t: number; route: Vec3[] }
   /** Fading to black, then on into the room or back out to the road. */
   | { kind: 'fadeOut'; t: number; then: 'room' | 'road' }
   | { kind: 'fadeIn'; t: number }
 
 /**
- * Going into a stop's building: the screen fades quickly to black and back, and you are in the room (Interior).
- * Leaving fades back out to the road. With `calm` (reduced motion) it cuts straight from one to the other. The game store's `inside` says where we are; this moves it along.
+ * Going into a stop's building: the figure walks briskly up the path to the door, the screen fades to black and back,
+ * and you are in the room (Interior). Leaving fades back out to the road. With `calm` (reduced motion) it cuts
+ * straight from one to the other. The game store's `inside` says where we are; this moves it along.
  */
 export function BuildingEntry({ level, calm }: { level: Level; calm: boolean }) {
   const inside = useStore(gameStore, (s) => s.inside)
   const camera = useThree((s) => s.camera)
+  const walker = useRef<Group>(null)
   const fade = useRef<Mesh>(null)
   const step = useRef<Step>({ kind: 'idle' })
+  const walkSpeed = useRef(WALK_IN_SPEED)
 
   useFrame((_, frameDt) => {
     const dt = Math.min(frameDt, 0.1)
@@ -34,17 +40,29 @@ export function BuildingEntry({ level, calm }: { level: Level; calm: boolean }) 
       // Out on the road. Finish fading in after leaving; anything else (fast travel cut it short) stops at once.
       if (current.kind !== 'fadeIn') current = { kind: 'idle' }
     } else if (calm) {
-      // Reduced motion: no fades.
+      // Reduced motion: no walk and no fades.
       if (phase === 'entering') arriveInside()
       else if (phase === 'leaving') leftBuilding()
       current = { kind: 'idle' }
-    } else if (phase === 'entering' && current.kind !== 'fadeOut') {
-      current = { kind: 'fadeOut', t: 0, then: 'room' }
+    } else if (phase === 'entering' && current.kind === 'idle') {
+      const stop = level.stops.find((st) => st.segmentId === s.inside?.segmentId)
+      const [px, , pz] = s.player
+      current = stop ? { kind: 'walk', t: 0, route: walkInRoute([px, BODY_HEIGHT, pz], stop) } : { kind: 'fadeOut', t: 0, then: 'room' }
     } else if (phase === 'leaving' && !(current.kind === 'fadeOut' && current.then === 'road')) {
       current = { kind: 'fadeOut', t: 0, then: 'road' }
     }
 
-    if (current.kind === 'fadeOut') {
+    if (current.kind === 'walk') {
+      const t = current.t + dt
+      const at = walkInAt(current.route, t)
+      gameStore.setState({ walkIn: at.position })
+      const w = walker.current
+      if (w) {
+        w.position.set(at.position[0], at.position[1] - BODY_HEIGHT, at.position[2])
+        w.rotation.y = at.heading
+      }
+      current = t >= walkInTime(current.route) ? { kind: 'fadeOut', t: 0, then: 'room' } : { ...current, t }
+    } else if (current.kind === 'fadeOut') {
       const t = current.t + dt
       opacity = Math.min(t / FADE_TIME, 1)
       if (t >= FADE_TIME) {
@@ -61,6 +79,9 @@ export function BuildingEntry({ level, calm }: { level: Level; calm: boolean }) 
     }
     step.current = current
 
+    // The walker shows while walking and while the screen fades at the door (into the room, or back to the road when
+    // turned around halfway; from the room it is out of view anyway).
+    if (walker.current) walker.current.visible = current.kind === 'walk' || current.kind === 'fadeOut'
     // The black screen sits just in front of the camera.
     const f = fade.current
     if (f) {
@@ -75,6 +96,9 @@ export function BuildingEntry({ level, calm }: { level: Level; calm: boolean }) 
   const stop = inside && level.stops.find((st) => st.segmentId === inside.segmentId)
   return (
     <>
+      <group ref={walker} visible={false}>
+        <Person speed={walkSpeed} outfit={outfitFor(inside?.segmentId)} />
+      </group>
       {/* The room is drawn only while inside (or on the way in or out). */}
       {stop && inside.phase !== 'entering' && <Interior level={level} stop={stop} />}
       <mesh ref={fade} visible={false} renderOrder={1000} frustumCulled={false}>

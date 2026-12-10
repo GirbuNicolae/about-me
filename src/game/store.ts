@@ -4,8 +4,8 @@ import type { ParkedCars, Parking, Vec3 } from './levels/layout.ts'
 import type { Quality } from './quality.ts'
 
 /**
- * Going into a stop's building (stepping onto its door mat, or Go in): fading in ('entering'), in the room
- * ('inside'), or on the way back out ('leaving'). With reduced motion it goes straight from one to the next.
+ * Going into a stop's building (stepping onto its path, or Go in): walking up to the door and fading ('entering'),
+ * in the room ('inside'), or on the way back out ('leaving'). With reduced motion it goes straight from one to the next.
  */
 export type InsidePhase = 'entering' | 'inside' | 'leaving'
 
@@ -16,6 +16,8 @@ export interface GameState {
   nearby: string | null
   /** The stop whose building the player is going into, is in, or is leaving. While set, the player doesn't move. */
   inside: { segmentId: string; phase: InsidePhase } | null
+  /** Where the figure walking in is (up the path to the door), while it walks. */
+  walkIn: Vec3 | null
   /** Where you are in the room (world coordinates, feet), while inside a building. */
   roomPos: Vec3 | null
   /** The technology item you are standing at in the room: its name, its note, and where its pill floats (world). */
@@ -46,6 +48,7 @@ const initialState: GameState = {
   grounded: false,
   nearby: null,
   inside: null,
+  walkIn: null,
   roomPos: null,
   nearItem: null,
   vehicle: 'walk',
@@ -91,15 +94,15 @@ export const enterBuilding = (segmentId: string) => {
 }
 /** Faded out: now in the room. */
 export const arriveInside = () =>
-  gameStore.setState((s) => (s.inside?.phase === 'entering' ? { inside: { ...s.inside, phase: 'inside' } } : {}))
+  gameStore.setState((s) => (s.inside?.phase === 'entering' ? { inside: { ...s.inside, phase: 'inside' }, walkIn: null } : {}))
 /** Head back out (from the door or the room). */
 export const leaveBuilding = () =>
   gameStore.setState((s) => (s.inside && s.inside.phase !== 'leaving' ? { inside: { ...s.inside, phase: 'leaving' } } : {}))
 /** Back on the road. */
-export const leftBuilding = () => gameStore.setState({ inside: null, roomPos: null, nearItem: null })
+export const leftBuilding = () => gameStore.setState({ inside: null, walkIn: null, roomPos: null, nearItem: null })
 /** Fast travel; from inside a building, straight back out to the road first. */
 export const travelTo = (segmentId: string) =>
-  gameStore.setState((s) => ({ travel: { segmentId, seq: (s.travel?.seq ?? 0) + 1 }, inside: null, roomPos: null, nearItem: null }))
+  gameStore.setState((s) => ({ travel: { segmentId, seq: (s.travel?.seq ?? 0) + 1 }, inside: null, walkIn: null, roomPos: null, nearItem: null }))
 /** Get into the parked car you are beside (Walker puts you at its wheel). */
 export const getInCar = () =>
   gameStore.setState((s) => (s.vehicle === 'walk' && s.nearCar && !s.inside ? { vehicle: s.nearCar, nearCar: null } : {}))

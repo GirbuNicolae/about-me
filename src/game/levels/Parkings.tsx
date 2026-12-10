@@ -4,33 +4,31 @@ import { useStore } from 'zustand'
 import { gameStore } from '../store.ts'
 import { CarModel } from '../vehicles/CarModel.tsx'
 import { type Part, partsGeometry } from './buildings.ts'
-import { BAY_HALF_LENGTH, CROSSING_HALF_WIDTH, type Level, NEAR_BACK, PARKED_Z, PAVEMENT_TOP, parkedCars, parkings, ROAD } from './layout.ts'
+import { type Level, NEAR_BACK, PARKED_Z, PAVEMENT_TOP, parkedCars, parkingSpaces, ROAD, SPACE_LENGTH } from './layout.ts'
 
 const ASPHALT = '#a19e98'
 const PAINT = '#f8fafc'
 const solid = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 })
 
-/** The bays (asphalt cut into the near pavement, with white lines) and the zebra crossings, as one mesh. */
+/** The row of parking spaces along the whole near side: asphalt with a white line between each space, as one mesh. */
 function markingParts(level: Level): Part[] {
   const kerb = ROAD.width / 2
   const depth = NEAR_BACK - kerb
-  return parkings(level).flatMap((p): Part[] => [
-    { shape: 'box', size: [BAY_HALF_LENGTH * 2, 0.17, depth], position: [p.x, 0.085, kerb + depth / 2], colour: ASPHALT },
-    ...[-1, 1].map((end): Part => ({ shape: 'box', size: [0.12, 0.02, depth - 0.2], position: [p.x + end * BAY_HALF_LENGTH, 0.18, kerb + depth / 2], colour: PAINT })),
-    // Zebra: stripes along the road, side by side across it
-    ...Array.from({ length: 6 }, (_, i): Part => ({
-      shape: 'box',
-      size: [CROSSING_HALF_WIDTH * 2, 0.02, 0.5],
-      position: [p.crossingX, 0.012, -kerb + 0.55 + i * ((ROAD.width - 1.1) / 5)],
-      colour: PAINT,
-    })),
-  ])
+  const spaces = parkingSpaces(level)
+  if (spaces.length === 0) return []
+  const from = spaces[0] - SPACE_LENGTH / 2
+  const to = spaces[spaces.length - 1] + SPACE_LENGTH / 2
+  return [
+    { shape: 'box', size: [to - from, 0.17, depth], position: [(from + to) / 2, 0.085, kerb + depth / 2], colour: ASPHALT },
+    ...[...spaces.map((x) => x - SPACE_LENGTH / 2), to].map(
+      (x): Part => ({ shape: 'box', size: [0.12, 0.02, depth - 0.2], position: [x, 0.18, kerb + depth / 2], colour: PAINT }),
+    ),
+  ]
 }
 
 /**
- * Across the road from the buildings: a parking bay for each car of the journey, where it waits (lights off) until
- * you walk up to it and get in, and a zebra crossing beside it. A car you got out of stays where you left it; the
- * car you are driving is not parked.
+ * Across the road from the buildings: a row of parking spaces, with each car of the journey waiting (lights off) in
+ * one until you get in. A car you get out of parks in the nearest free space; the car you are driving is not parked.
  */
 export function Parkings({ level }: { level: Level }) {
   const driving = useStore(gameStore, (s) => s.vehicle)

@@ -1,5 +1,5 @@
 import type { Part } from './buildings.ts'
-import { BAY_HALF_LENGTH, CROSSING_HALF_WIDTH, doorPaths, type Level, parkings, ROAD, SHELTER_OFFSET_X } from './layout.ts'
+import { doorPaths, type Level, parkingSpaces, ROAD, SHELTER_OFFSET_X, SPACE_LENGTH } from './layout.ts'
 
 /** Street lamps stand this far apart along each side, the two sides staggered by half that. */
 export const LAMP_SPACING = 12
@@ -16,7 +16,7 @@ export interface Lamp {
   side: 1 | -1
 }
 
-/** Where the street lamps stand: along both pavements of the open road, out of the way of shelters and the kiosk. */
+/** Where the street lamps stand: along both sides of the open road, out of the way of shelters, doors, the kiosk and parked cars. */
 export function streetLamps(level: Level): Lamp[] {
   const { fromX, toX } = level.road
   const blocked = [
@@ -24,16 +24,13 @@ export function streetLamps(level: Level): Lamp[] {
     ...doorPaths(level).map((d) => d.x),
     ...(level.kiosk ? [level.kiosk.x] : []),
   ]
-  // The near side keeps clear of the parking bays and the crossings.
-  const near = parkings(level).flatMap((p) => [
-    [p.x - BAY_HALF_LENGTH - 0.5, p.x + BAY_HALF_LENGTH + 0.5],
-    [p.crossingX - CROSSING_HALF_WIDTH - 0.5, p.crossingX + CROSSING_HALF_WIDTH + 0.5],
-  ])
   const lamps: Lamp[] = []
-  for (let x = fromX + 3; x <= toX - 1; x += LAMP_SPACING) {
-    if (near.every(([a, b]) => x < a || x > b)) lamps.push({ x, side: 1 })
-    const far = x + LAMP_SPACING / 2
-    if (far <= toX - 1 && blocked.every((b) => Math.abs(b - far) > CLEARANCE)) lamps.push({ x: far, side: -1 })
+  // The near side is all parking: its lamps stand on the lines between spaces, every other one.
+  parkingSpaces(level).forEach((x, i) => {
+    if (i % 2 === 0) lamps.push({ x: x - SPACE_LENGTH / 2, side: 1 })
+  })
+  for (let x = fromX + 3 + LAMP_SPACING / 2; x <= toX - 1; x += LAMP_SPACING) {
+    if (blocked.every((b) => Math.abs(b - x) > CLEARANCE)) lamps.push({ x, side: -1 })
   }
   return lamps
 }

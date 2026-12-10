@@ -302,12 +302,17 @@ Later:
   lit with pools of light (`levels/Lamps.tsx`), windows lit (the building shader), and the car's head- and tail-lights
   and beam on.
 - **On foot and by car:** done, then simplified for smoothness: you start on foot and walk anywhere between the backs
-  of the two pavements (the zebra crossings are decoration). Each car waits in a parking bay across the road from the
-  buildings (`parkings` in `layout.ts`, where its part of the journey starts). E/Enter is only for the car: beside a
-  parked car it gets you in, and while driving it (or Esc) gets you out anywhere; the car stays parked where you left
-  it (`parked` in the store). There are no automatic swaps, and no text about cars. The Mégane's parking is at the
-  Moldova/Romania border. Going into a building: step onto the lit door mat in front of it (`doorMatAt`; one per stop,
-  on the far pavement), or use the Go in button at its stop, then a quick fade.
+  of the two pavements. Across the road from the buildings, the whole near side is one row of parking spaces
+  (`parkingSpaces` in `layout.ts`); each car of the journey waits in the space nearest where its part of the journey
+  starts. E/Enter is only for the car: beside a parked car it gets you in (on touch, walk into it with the joystick),
+  and while driving it (or Esc) gets you out anywhere; the car parks in the nearest free space (`parkingFor`), never on
+  another car. There are no automatic swaps, and no text about cars. The Mégane waits by the Moldova/Romania border.
+- **Going in:** each building has a paved path from its door down to the pavement; walking onto it takes you in
+  (`doorPathAt`). Going in (the path or the Go in button) plays a quick walk up the path to the door (at most 0.8 s),
+  then a 0.3 s fade.
+- **Night lights:** the headlights throw a soft beam that fades out on the road (no hard-edged cone), the tail-lights
+  glow red with a faint red glow on the road behind. Parked cars stay dark.
+- **School backpack:** at the college and the academy the figure wears a backpack (`backpack` in the outfit).
 - **Street:** the yellow bus-bay markings are gone and the shelters are smaller.
 - **Border lines:** done: a solid line painted across the road at each border, with the country you leave and the one
   you enter written along it, one on each side (MOLDOVA | ROMANIA, ROMANIA | BELGIUM). The status bar names the country in HTML.

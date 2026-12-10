@@ -42,7 +42,7 @@ export function StopPrompt({ segment, atKiosk, item, onOpen, onAsk }: StopPrompt
           <>
             <strong>{segment.label}</strong>{' '}
             {summary && <span className="play-prompt-summary">{summary}.</span>}{' '}
-            <span className="play-prompt-keys">Step onto the lit mat at its door to go in</span>
+            <span className="play-prompt-keys">Walk up the path to its door, or press Go in</span>
           </>
         )}
       </p>
@@ -73,7 +73,7 @@ export function StopPrompt({ segment, atKiosk, item, onOpen, onAsk }: StopPrompt
             <kbd>E</kbd> Ask
           </>
         ) : (
-          'Lit mat: go in'
+          'Go in'
         )
       )}
     </p>

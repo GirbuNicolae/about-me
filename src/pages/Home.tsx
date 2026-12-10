@@ -145,7 +145,7 @@ function Game({ area, setArea, moved }: GameProps) {
       exitCar()
     } else if (interactKeys.has(e.code)) {
       // E/Enter is for the car: out of it anywhere (it stays where you left it), or into the one you are beside.
-      // Buildings are entered by stepping onto their door mat; the kiosk still answers E/Enter on foot.
+      // Buildings are entered by walking up their path to the door (or Go in); the kiosk still answers E/Enter on foot.
       if (driving) exitCar()
       else if (nearCar) getInCar()
       else if (nearby === ASK_KIOSK_ID) openChat()
@@ -262,8 +262,8 @@ export default function Home() {
             <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>: step towards or away from the camera
           </li>
           <li>
-            Step onto the lit mat at a building's door: go in and read about it (or use the Go in button at its bus
-            stop); <kbd>Esc</kbd> or <strong>Leave the building</strong>: back to the road
+            Walk up a building's path to its door, or use the Go in button at its bus stop: go in and read about it;{' '}
+            <kbd>Esc</kbd> or <strong>Leave the building</strong>: back to the road
           </li>
           <li>
             <kbd>E</kbd> or <kbd>Enter</kbd> beside a parked car: drive; again while driving (or <kbd>Esc</kbd>): stop and

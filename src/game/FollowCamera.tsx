@@ -21,11 +21,11 @@ export function FollowCamera({ level, rate = 4, calm = false }: { level: Level; 
   const ready = useRef(false)
 
   useFrame((_, dt) => {
-    const { player, inside, roomPos } = gameStore.getState()
+    const { player, walkIn, inside, roomPos } = gameStore.getState()
     const inRoom = inside !== null && inside.phase !== 'entering'
     const aspect = size.width / Math.max(size.height, 1)
     // In a room, the same view from above as on the road, following you around the room.
-    const goal = cameraGoal(inRoom ? (roomPos ?? interiorOrigin(level)) : player, aspect)
+    const goal = cameraGoal(inRoom ? (roomPos ?? interiorOrigin(level)) : (walkIn ?? player), aspect)
     const step = Math.min(dt, 0.1)
     const far = Math.hypot(camera.position.x - goal.position[0], camera.position.z - goal.position[2]) > SNAP_DISTANCE
     if (!ready.current || far || calm) {

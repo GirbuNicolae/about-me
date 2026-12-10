@@ -91,7 +91,7 @@ describe('Home (the 3D road trip)', () => {
     expect(released).toEqual(expect.arrayContaining(['ArrowRight', 'KeyD', 'Space']))
   })
 
-  it('at a stop, the door mat or Go in takes you into its building, where its details show beside the room', async () => {
+  it('at a stop, the path to the door or Go in takes you into its building, where its details show beside the room', async () => {
     const user = userEvent.setup()
     const { container } = renderHome()
     const area = gameArea()
@@ -99,7 +99,7 @@ describe('Home (the 3D road trip)', () => {
 
     act(() => gameStore.setState({ nearby: second.id }))
     expect(screen.getByText(second.label, { selector: 'strong' })).toBeInTheDocument()
-    expect(screen.getByText(/lit mat at its door/)).toBeInTheDocument()
+    expect(screen.getByText(/Walk up the path to its door/)).toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
 
     // E/Enter is for the car, not the building.
@@ -107,7 +107,7 @@ describe('Home (the 3D road trip)', () => {
     await user.keyboard('{Enter}e')
     expect(gameStore.getState().inside).toBeNull()
 
-    // Stepping onto the door mat (the world calls this) starts going in: the prompt goes, and no dialog opens.
+    // Stepping onto the path to the door (the world calls this) starts going in: the prompt goes, and no dialog opens.
     act(() => enterBuilding(second.id))
     expect(screen.queryByText(second.label, { selector: 'strong' })).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

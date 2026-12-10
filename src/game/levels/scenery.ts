@@ -4,7 +4,7 @@
 // pavements, a stop's way to its door, its shelter, the kiosk or a building.
 import { BUILDING_SITE as BUILDING_FOOTPRINT, type Part } from './buildings.ts'
 import { WORKS_LENGTH } from './roadWorks.ts'
-import { BUILDING_FRONT_Z, GRASS_TOP, type Level, parkings, ROAD, SHELTER_OFFSET_X, SIDEWALK_OUTER, STOP_SPACING, VERGE_HALF_DEPTH } from './layout.ts'
+import { BUILDING_FRONT_Z, GRASS_TOP, type Level, ROAD, SHELTER_OFFSET_X, SIDEWALK_OUTER, STOP_SPACING, VERGE_HALF_DEPTH } from './layout.ts'
 
 export interface Tree {
   x: number
@@ -29,20 +29,11 @@ export interface FenceRun {
   z: number
 }
 
-/** A park bench on the near pavement, facing the road. */
-export interface Bench {
-  x: number
-}
-
 export interface Scenery {
   trees: Tree[]
   bushes: Bush[]
   fences: FenceRun[]
-  benches: Bench[]
 }
-
-/** Where the benches stand: at the back of the near pavement, inside the fence (they face the road, towards -z). */
-export const BENCH_Z = SIDEWALK_OUTER - 0.35
 
 /** Trees stand this far behind the building fronts, or further. */
 export const TREE_LINE_Z = BUILDING_FRONT_Z - 2
@@ -67,7 +58,6 @@ export function buildScenery(level: Level): Scenery {
   const trees: Tree[] = []
   const bushes: Bush[] = []
   const fences: FenceRun[] = []
-  const benches: Bench[] = []
   const tree = (x: number, z: number) =>
     trees.push({ x, z, kind: noise(x, z) < 0.5 ? 'pine' : 'round', height: 3.2 + noise(z, x) * 1.8 })
 
@@ -97,18 +87,10 @@ export function buildScenery(level: Level): Scenery {
       bushes.push({ x, z: NEAR_FENCE_Z + 1 + noise(x, 5) * 2.5, size: 0.3 + noise(x, 6) * 0.15 })
     }
     for (const stop of stops) bushes.push({ x: stop.x - Math.sign(SHELTER_OFFSET_X) * 2.8, z: BUILDING_FRONT_Z + 0.5, size: 0.3 })
-    // A couple of benches in each country, by the near pavement, between stops.
-    for (let i = 0; i + 1 < stops.length; i += 2) benches.push({ x: (stops[i].x + stops[i + 1].x) / 2 })
     fences.push({ fromX: verge.fromX + 0.5, toX: verge.toX - 0.5, z: NEAR_FENCE_Z })
     fences.push({ fromX: verge.fromX + 0.5, toX: verge.toX - 0.5, z: BACK_FENCE_Z })
   }
-  // Benches keep clear of the parking bays and the crossings: moved along a little if they would be in the way.
-  const spots = parkings(level)
-  const clear = (x: number) => spots.every((p) => Math.abs(x - p.x) > 4.5 && Math.abs(x - p.crossingX) > 2.5)
-  const free = benches
-    .map((b) => ({ x: [b.x, b.x - 3, b.x + 3, b.x - 6, b.x + 6].find(clear) }))
-    .filter((b): b is Bench => b.x !== undefined)
-  return { trees, bushes, fences, benches: free }
+  return { trees, bushes, fences }
 }
 
 /** The scenery is drawn in stretches this long (m): one draw call each, and stretches out of view aren't drawn. */
@@ -120,16 +102,6 @@ const BUSH = ['#a3bd95', '#b0c8a1']
 const TRUNK = '#9b8573'
 const WOOD = '#c2ab92'
 const PAVING = '#e6e3de'
-
-/** A park bench facing the road: seat, back and two pairs of legs. */
-function benchParts({ x }: Bench): Part[] {
-  const z = BENCH_Z
-  return [
-    { shape: 'box', size: [1.6, 0.08, 0.45], position: [x, GRASS_TOP + 0.45, z], colour: WOOD },
-    { shape: 'box', size: [1.6, 0.38, 0.07], position: [x, GRASS_TOP + 0.72, z + 0.22], colour: WOOD },
-    ...[-0.65, 0.65].map((dx): Part => ({ shape: 'box', size: [0.08, 0.45, 0.4], position: [x + dx, GRASS_TOP + 0.225, z], colour: '#8f8a84' })),
-  ]
-}
 
 /** How wide a tree's crown is (radius), for its height and kind; never more than TREE_MAX_RADIUS. */
 export const crownRadius = (tree: Tree) => Math.min(TREE_MAX_RADIUS, tree.height * (tree.kind === 'pine' ? 0.22 : 0.24))
@@ -205,7 +177,6 @@ export function sceneryChunks(level: Level, scenery = buildScenery(level)): { ke
   for (const verge of level.verges) for (const [a, b] of pieces(verge.fromX, verge.toX)) add(a, sidewalkParts(a, b))
   for (const tree of scenery.trees) add(tree.x, treeParts(tree))
   for (const bush of scenery.bushes) add(bush.x, bushParts(bush))
-  for (const bench of scenery.benches) add(bench.x, benchParts(bench))
   for (const fence of scenery.fences) for (const [a, b] of pieces(fence.fromX, fence.toX)) add(a, fenceParts(a, b, fence.z))
   // The key names the world too: the geometry cache is shared, and another layout must not reuse these stretches.
   const world = `${level.road.fromX}:${level.ahead.toX}:${level.stops.length}`
