@@ -317,6 +317,7 @@ test.describe('vehicles', () => {
   })
 
   test('walks anywhere, E gets into a parked car beside you, and Esc gets out, leaving it there', async ({ page, hasTouch }) => {
+    test.slow() // Walks and drives in real time: slow CI runners need more than 30 s.
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO', exact: true }).click()
