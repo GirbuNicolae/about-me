@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { MeshStandardMaterial } from 'three'
+import { MeshBasicMaterial, MeshStandardMaterial } from 'three'
 import { checkpoints } from '../../content.ts'
 import { BorderLine } from './BorderLine.tsx'
 import { Building } from './Building.tsx'
@@ -12,8 +12,12 @@ import { Scenery } from './Scenery.tsx'
 import {
   type BusStop,
   buildingSites,
+  DOOR_MAT_DEPTH,
+  DOOR_MAT_HALF_WIDTH,
+  DOOR_MAT_Z,
   type Level,
   type Vec3,
+  PAVEMENT_TOP,
   ROAD,
   roadBox,
   SHELTER_OFFSET_X,
@@ -87,6 +91,34 @@ function Stop({ stop }: { stop: BusStop }) {
   )
 }
 
+/** Unlit, so the door mats stand out by day and at night alike. */
+const lit = new MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+
+/** A lit mat on the far pavement in front of each stop's building: stepping onto it takes you in. One mesh. */
+function DoorMats({ level }: { level: Level }) {
+  const mats = useMemo(
+    () =>
+      partsGeometry(`door-mats:${level.stops.map((s) => s.x).join(',')}`, () =>
+        level.stops.flatMap((stop) => [
+          {
+            shape: 'box' as const,
+            size: [DOOR_MAT_HALF_WIDTH * 2, 0.02, DOOR_MAT_DEPTH] as Vec3,
+            position: [stop.x, PAVEMENT_TOP + 0.01, DOOR_MAT_Z] as Vec3,
+            colour: '#ffffff',
+          },
+          {
+            shape: 'box' as const,
+            size: [DOOR_MAT_HALF_WIDTH * 2 - 0.2, 0.03, DOOR_MAT_DEPTH - 0.2] as Vec3,
+            position: [stop.x, PAVEMENT_TOP + 0.015, DOOR_MAT_Z] as Vec3,
+            colour: '#fbbf24',
+          },
+        ]),
+      ),
+    [level],
+  )
+  return <mesh geometry={mats} material={lit} />
+}
+
 /** Chequered flags either side of the finish stop, on the near verge. */
 function FinishFlags({ stop }: { stop: BusStop }) {
   return (
@@ -128,6 +160,7 @@ export function JourneyLevel({ level }: { level: Level }) {
       <Scenery level={level} />
       <Lamps level={level} />
       <Parkings level={level} />
+      <DoorMats level={level} />
       <RoadWorks level={level} />
       {level.stops
         .filter((stop) => stop.segmentId === finishId)

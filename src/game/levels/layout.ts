@@ -340,10 +340,24 @@ export function checkpointAt(level: Level, [x, y, z]: Vec3): string | null {
   return level.kiosk && Math.abs(x - level.kiosk.x) < KIOSK_REACH ? ASK_KIOSK_ID : null
 }
 
-/** Where to put the player when they fast-travel to a stop: on foot, on the pavement at the stop. */
+/** The lit mat on the far pavement in front of each stop's building: stepping onto it takes you in. Its middle (z). */
+export const DOOR_MAT_Z = -(SIDEWALK_OUTER - 0.35)
+/** It reaches this far either side of the stop (x), and this deep (z). */
+export const DOOR_MAT_HALF_WIDTH = 0.7
+export const DOOR_MAT_DEPTH = 0.7
+/** You are on the mat once your centre is this far back on the pavement (walking along it, at WALK_Z, you are not). */
+const ON_MAT_Z = DOOR_MAT_Z + DOOR_MAT_DEPTH / 2 - 0.1
+
+/** The stop whose door mat you are standing on, if any. */
+export function doorMatAt(level: Level, [x, , z]: Vec3): string | null {
+  if (z > ON_MAT_Z) return null
+  return level.stops.find((s) => Math.abs(x - s.x) <= DOOR_MAT_HALF_WIDTH)?.segmentId ?? null
+}
+
+/** Where to put the player when they fast-travel to a stop: on foot, at the front of the pavement, off its door mat. */
 export function arrivalPoint(level: Level, segmentId: string): Vec3 | undefined {
   const stop = level.stops.find((s) => s.segmentId === segmentId)
-  return stop && [stop.x, 0, WALK_Z]
+  return stop && [stop.x, 0, -(ROAD.width / 2 + 0.3)]
 }
 
 /** The vehicle at road position x: set by the last change point passed (so going back undoes it). */
