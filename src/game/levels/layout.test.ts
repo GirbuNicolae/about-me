@@ -24,14 +24,13 @@ import {
   journeyFraction,
   ROAD,
   roadBox,
-  roadWalls,
   parkings,
   CROSSING_OFFSET,
-  walkable,
   WALK_Z,
-  parkingAt,
   PARKED_Z,
-  doorPaths,
+  carAt,
+  parkedCars,
+  GET_OUT_BACK,
   SHELTER_Z,
   BUILDING_FRONT_Z,
   stopAccent,
@@ -40,7 +39,6 @@ import {
   stepAt,
   vehicleAt,
   VERGE_HALF_DEPTH,
-  WALL_HEIGHT,
 } from './layout.ts'
 import { BUILDING_SCALE, BUILDING_SITE, buildingGeometry } from './buildings.ts'
 
@@ -56,41 +54,28 @@ describe('the road', () => {
     for (const shape of Object.values(carShapes)) expect(shape.width).toBeLessThan(ROAD.width / 2)
   })
 
-  it('is walled along the near kerb, the back of the far pavement (open at each door) and both ends, taller than the player', () => {
-    const walls = roadWalls(world)
-    const doors = doorPaths(world).length
-    // Near wall, far wall in doors + 1 pieces, two ends, and three walls around each door's path.
-    expect(walls).toHaveLength(1 + doors + 1 + 2 + 3 * doors)
-    expect(WALL_HEIGHT).toBeGreaterThan(2)
-    for (const wall of walls) expect(wall.halfExtents[1] * 2).toBe(WALL_HEIGHT)
-  })
-
-  it('comes from before the start, drawn but closed: the start wall stands at the roadblock', () => {
+  it('comes from before the start, drawn but closed', () => {
     expect(world.behind.toX).toBe(world.road.fromX)
     expect(world.behind.toX - world.behind.fromX).toBe(ROAD_BEHIND)
     const drawn = roadBox(world, true)
     expect(drawn.position[0] - drawn.size[0] / 2).toBe(world.behind.fromX)
-    const startWall = roadWalls(world).reduce((a, b) => (a.position[0] < b.position[0] ? a : b))
-    expect(startWall.position[0] - startWall.halfExtents[0]).toBeCloseTo(world.road.fromX, 5)
     // The first country's land goes back beside it.
     expect(world.verges[0].fromX).toBe(world.behind.fromX)
   })
 
-  it('goes on past the finish, drawn but closed: the end wall stands where the road works start', () => {
+  it('goes on past the finish, drawn but closed', () => {
     expect(world.ahead.fromX).toBe(world.road.toX)
     expect(world.ahead.toX - world.ahead.fromX).toBe(ROAD_AHEAD)
     const drawn = roadBox(world, true)
     expect(drawn.position[0] + drawn.size[0] / 2).toBe(world.ahead.toX)
-    const endWall = roadWalls(world).reduce((a, b) => (a.position[0] > b.position[0] ? a : b))
-    expect(endWall.position[0] + endWall.halfExtents[0]).toBeCloseTo(world.road.toX, 5)
     // The last country's land goes on beside it.
     expect(world.verges.at(-1)!.toX).toBe(world.ahead.toX)
   })
 
-  it('spawns the player on the road just before the first stop', () => {
+  it('spawns the player on the far pavement just before the first stop', () => {
     expect(world.spawn[0]).toBeLessThan(world.stops[0].x)
     expect(world.spawn[0]).toBeGreaterThan(world.road.fromX)
-    expect(world.spawn[1]).toBeGreaterThan(0)
+    expect(world.spawn[2]).toBe(WALK_Z)
   })
 
   it('is short: driving the whole road takes well under half a minute', () => {
@@ -338,18 +323,19 @@ describe('parkings and crossings', () => {
     expect(megane.x).toBe(world.borders[0].x)
   })
 
-  it('lets you walk on the pavements, and on the road only on a crossing', () => {
+  it('gets you into a car by walking up beside it, not from the road or the far side', () => {
     const p = spots[0]
-    expect(walkable(world, p.x, WALK_Z)).toBe(true)
-    expect(walkable(world, p.x, -WALK_Z)).toBe(true)
-    expect(walkable(world, p.x, 0)).toBe(false)
-    expect(walkable(world, p.crossingX, 0)).toBe(true)
+    expect(carAt(world, {}, [p.x, 1, PARKED_Z])).toEqual({ car: p.car, x: p.x })
+    expect(carAt(world, {}, [p.x, 1, 0])).toBeNull()
+    expect(carAt(world, {}, [p.x, 1, WALK_Z])).toBeNull()
   })
 
-  it('gets you into a car by walking into its bay, not from the road or the far side', () => {
+  it('keeps a car where you left it, and you step out clear of it', () => {
     const p = spots[0]
-    expect(parkingAt(world, [p.x, 1, PARKED_Z])?.car).toBe(p.car)
-    expect(parkingAt(world, [p.x, 1, 0])).toBeNull()
-    expect(parkingAt(world, [p.x, 1, WALK_Z])).toBeNull()
+    const moved = { [p.car]: p.x + 30 }
+    expect(parkedCars(world, moved).find((c) => c.car === p.car)?.x).toBe(p.x + 30)
+    expect(carAt(world, moved, [p.x, 1, PARKED_Z])?.car).not.toBe(p.car)
+    expect(carAt(world, moved, [p.x + 30, 1, PARKED_Z])?.car).toBe(p.car)
+    expect(carAt(world, moved, [p.x + 30 - GET_OUT_BACK, 1, PARKED_Z])?.car).not.toBe(p.car)
   })
 })

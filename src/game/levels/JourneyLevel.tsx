@@ -1,4 +1,3 @@
-import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
 import { checkpoints } from '../../content.ts'
@@ -13,14 +12,10 @@ import { Scenery } from './Scenery.tsx'
 import {
   type BusStop,
   buildingSites,
-  doorPathFloor,
-  doorPaths,
-  pavementFloors,
   type Level,
   type Vec3,
   ROAD,
   roadBox,
-  roadWalls,
   SHELTER_OFFSET_X,
   SHELTER_Z,
   stopAccent,
@@ -37,7 +32,7 @@ const finishId = checkpoints.find((c) => c.kind === 'contact')?.id
  * never share a plane (no flickering where they meet).
  */
 function Road({ level }: { level: Level }) {
-  // Drawn on past the finish, where it is closed (the physics ends at the road works).
+  // Drawn on past the finish, where it is closed (you can't go past the road works).
   const { position, size } = roadBox(level, true)
   const [l, h, w] = size
   // The centre line: every dash merged into one mesh (one draw call).
@@ -114,27 +109,11 @@ function FinishFlags({ stop }: { stop: BusStop }) {
   )
 }
 
-/** Renders the journey: one road with its walls (physics), the land along it, the stops, borders and finish. */
+/** Renders the journey: one road, the land along it, the stops, borders and finish. */
 export function JourneyLevel({ level }: { level: Level }) {
   const sites = useMemo(() => buildingSites(level), [level])
-  const road = roadBox(level)
   return (
     <>
-      <RigidBody type="fixed" colliders={false} friction={1}>
-        {/* Exactly the road surface; invisible walls along both kerbs and across the ends keep everyone on it. */}
-        <CuboidCollider args={[road.size[0] / 2, road.size[1] / 2, road.size[2] / 2]} position={road.position} />
-        {roadWalls(level).map((wall, i) => (
-          <CuboidCollider key={i} args={wall.halfExtents} position={wall.position} />
-        ))}
-        {/* The pavements you walk on (with the parking bays), and each building's path up to its door */}
-        {pavementFloors(level).map((floor) => (
-          <CuboidCollider key={floor.position[2]} args={floor.halfExtents} position={floor.position} />
-        ))}
-        {doorPaths(level).map((path) => {
-          const floor = doorPathFloor(path)
-          return <CuboidCollider key={path.x} args={floor.halfExtents} position={floor.position} />
-        })}
-      </RigidBody>
       <Road level={level} />
       {level.stops.map((stop) => (
         <Stop key={stop.segmentId} stop={stop} />

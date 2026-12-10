@@ -1,201 +1,164 @@
 import { useKeyboardControls } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { CapsuleCollider, type RapierRigidBody, RigidBody, useRapier } from '@react-three/rapier'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useStore } from 'zustand'
 import type { Group } from 'three'
 import { type ControlName, inputDirection } from '../controls.ts'
 import { type Heading, laneDrive, TURN_RATE, turnToward } from '../driving.ts'
 import {
   arrivalPoint,
+  carAt,
   checkpointAt,
   countryAt,
-  doorAt,
-  GET_IN_REACH,
-  GET_OUT_REACH,
-  GET_OUT_SPEED,
+  GET_OUT_BACK,
   type Level,
+  NEAR_BACK,
   PARKED_Z,
-  parkingAt,
-  parkings,
+  PAVEMENT_TOP,
   ROAD,
   SIDEWALK_OUTER,
   stepAt,
   type Vec3,
-  walkable,
-  WALK_EDGE,
-  WALK_Z,
 } from '../levels/layout.ts'
 import { WALK_SPEED } from '../physics.ts'
-import { enterBuilding, gameStore } from '../store.ts'
+import { gameStore } from '../store.ts'
 import { outfitFor } from './outfit.ts'
 import { Avatar } from './Avatar.tsx'
 
-const HALF_HEIGHT = 0.45
-const RADIUS = 0.4
-/** Distance from the body centre to just below the feet. */
-const GROUND_PROBE = HALF_HEIGHT + RADIUS + 0.12
+/** The player's position is the body's centre, this far above the feet (the camera frames it). */
+const BODY_HEIGHT = 0.85
+/** A frame longer than this (s) counts as this long: a hitch never throws the player far. */
+const MAX_DT = 0.1
+/** On foot you keep this far inside the open road's ends and the back of both pavements. */
+const EDGE = 0.4
 
-/** The player on foot: a physics capsule driven by the keyboard, shown as a low-poly man (or the current car). */
+/** Ground height at z: the pavements stand a little above the road. */
+const groundAt = (z: number) => (Math.abs(z) > ROAD.width / 2 ? PAVEMENT_TOP : 0)
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
+
+/**
+ * The player, moved straight from the keys (no physics). On foot you walk anywhere between the backs of the two
+ * pavements; walking up to a parked car gets you in, and it drives along the road in its lane. E/Enter (in Home) gets
+ * you out wherever you are, and the car stays there.
+ */
 export function Walker({ level, onMove }: { level: Level; onMove?: (position: Vec3) => void }) {
-  const body = useRef<RapierRigidBody>(null)
+  const start = useMemo<Vec3>(() => [level.spawn[0], groundAt(level.spawn[2]) + BODY_HEIGHT, level.spawn[2]], [level])
   const figure = useRef<Group>(null)
+  /** Where the body's centre is. */
+  const pos = useRef<Vec3>(start)
+  /** Ground velocity (x, z), for the car's speeding up and braking. */
+  const vel = useRef({ x: 0, z: 0 })
   /** Horizontal speed actually moved (m/s), for the walk animation. */
   const speed = useRef(0)
   /** The last fast-travel request handled. */
   const travelSeq = useRef(0)
   /** Which way the car faces along the road (cars keep to the right-hand lane). */
   const heading = useRef<Heading>(1)
+  /** The vehicle last frame: getting out (the store says 'walk' again) steps you onto the pavement. */
+  const lastVehicle = useRef(gameStore.getState().vehicle)
   const [, getKeys] = useKeyboardControls<ControlName>()
   const vehicle = useStore(gameStore, (s) => s.vehicle)
   const step = useStore(gameStore, (s) => s.step)
-  const { world, rapier } = useRapier()
-  /** One ground ray, reused every frame (no per-frame allocation). */
-  const groundRay = useRef<InstanceType<typeof rapier.Ray> | null>(null)
-  /** Whether the player was in a building last frame (to step back onto the road after leaving). */
-  const wasInside = useRef(false)
-  /** On foot: the last place (x, z) you were allowed to stand (pavements, crossings), to slide back to. */
-  const lastOk = useRef<[number, number] | null>(null)
-  /** Driving: whether you have left the car's bay since getting in (only then does stopping there get you out). */
-  const leftBay = useRef(false)
 
-  useFrame((_, dt) => {
-    const rb = body.current
-    if (!rb) return
-    const keys = getKeys()
-    const p = rb.translation()
-    const v = rb.linvel()
-    speed.current = Math.hypot(v.x, v.z)
-
-    // Grounded: a short ray straight down from the body centre hits something other than the player.
-    groundRay.current ??= new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 })
-    const ray = groundRay.current
-    ray.origin = { x: p.x, y: p.y, z: p.z }
-    const hit = world.castRay(ray, GROUND_PROBE, true, undefined, undefined, undefined, rb)
-    const grounded = hit !== null
-
+  useFrame((_, frameDt) => {
+    const dt = Math.min(frameDt, MAX_DT)
     const state = gameStore.getState()
-    // While going into, being in or leaving a building the player stands still. On foot, the figure walking to the door stands in for this one.
-    const paused = state.inside !== null
-    const dir = paused ? { x: 0, z: 0 } : inputDirection(keys, state.stick)
-    const driving = state.vehicle !== 'walk'
-    // No jumping: gravity alone moves the player up or down.
-    const vy = v.y
-    // On foot you move at once, any way; a car only goes along the road, speeding up and braking smoothly, in its lane.
-    let ground = { x: dir.x * WALK_SPEED, z: dir.z * WALK_SPEED }
-    if (paused) ground = { x: 0, z: 0 }
-    else if (driving) {
-      const lane = laneDrive({ x: v.x, z: v.z }, dir.x, p.z, heading.current, dt)
-      heading.current = lane.heading
-      ground = lane.velocity
-    }
-    rb.setLinvel({ x: ground.x, y: vy, z: ground.z }, true)
-    // On foot you keep to the pavements and cross the road only on a zebra crossing: the road is for cars. Stepping
-    // off slides you back along the edge; arriving on the road (the start, fast travel) puts you on the far pavement.
-    if (!driving && !paused) {
-      const ok = lastOk.current
-      if (walkable(level, p.x, p.z)) lastOk.current = [p.x, p.z]
-      else {
-        let [nx, nz] = [p.x, p.z]
-        if (!ok || Math.hypot(p.x - ok[0], p.z - ok[1]) > 6) nz = WALK_Z
-        // Stepped off a pavement onto the road: stop at the kerb's edge.
-        else if (Math.abs(ok[1]) >= WALK_EDGE) nz = Math.sign(ok[1]) * WALK_EDGE
-        // Walked sideways off a crossing: stay on it.
-        else nx = ok[0]
-        rb.setTranslation({ x: nx, y: Math.max(p.y, 1), z: nz }, true)
-        lastOk.current = [nx, nz]
-      }
-    }
-
-    // Face the direction of travel.
     const f = figure.current
-    if (f) f.visible = !(state.inside && !driving)
-    if (f && driving) {
-      // Along the road, the way it is heading (turning round when it reverses).
-      f.rotation.y = turnToward(f.rotation.y, (heading.current * Math.PI) / 2, TURN_RATE, dt)
-    } else if (f && !driving && (dir.x !== 0 || dir.z !== 0)) {
-      f.rotation.y = Math.atan2(dir.x, dir.z)
+    let [x, , z] = pos.current
+    let nextVehicle = state.vehicle
+
+    // Just got out: the car stays where it is, and you stand on the pavement just behind it.
+    if (lastVehicle.current !== 'walk' && state.vehicle === 'walk') {
+      x = Math.max(x - GET_OUT_BACK, level.road.fromX + EDGE)
+      z = (ROAD.width / 2 + SIDEWALK_OUTER) / 2
+      vel.current = { x: 0, z: 0 }
+      if (f) f.rotation.y = 0
     }
 
-    const now = rb.translation()
-    let position: Vec3 = [now.x, now.y, now.z]
+    // While going into, being in or leaving a building the player stands still.
+    const paused = state.inside !== null
+    const driving = state.vehicle !== 'walk'
+    const dir = paused ? { x: 0, z: 0 } : inputDirection(getKeys(), state.stick)
+    if (paused) vel.current = { x: 0, z: 0 }
+    else if (driving) {
+      // A car only goes along the road, speeding up and braking smoothly, in its lane.
+      const lane = laneDrive(vel.current, dir.x, z, heading.current, dt)
+      heading.current = lane.heading
+      vel.current = lane.velocity
+    } else vel.current = { x: dir.x * WALK_SPEED, z: dir.z * WALK_SPEED }
+
+    const wantX = x + vel.current.x * dt
+    const wantZ = z + vel.current.z * dt
+    const nx = clamp(wantX, level.road.fromX + EDGE, level.road.toX - EDGE)
+    const nz = driving ? clamp(wantZ, -SIDEWALK_OUTER, NEAR_BACK) : clamp(wantZ, -SIDEWALK_OUTER + EDGE, NEAR_BACK - EDGE)
+    // Stopped by the road's end: no speed kept against it.
+    if (nx !== wantX) vel.current = { ...vel.current, x: 0 }
+    speed.current = dt > 0 ? Math.hypot(nx - x, nz - z) / dt : 0
+    x = nx
+    z = nz
+
+    // Fast travel: on foot, on the pavement at the stop.
     const travel = state.travel
     const arrival = travel && travel.seq !== travelSeq.current ? arrivalPoint(level, travel.segmentId) : undefined
     if (travel) travelSeq.current = travel.seq
+    let parked = state.parked
     if (arrival) {
-      position = arrival
-      rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
-      rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      // Travelling from the wheel: the car stays where it was, and you arrive on foot.
+      if (state.vehicle !== 'walk') {
+        parked = { ...parked, [state.vehicle]: x }
+        nextVehicle = 'walk'
+        if (f) f.rotation.y = 0
+      }
+      x = arrival[0]
+      z = arrival[2]
+      vel.current = { x: 0, z: 0 }
+      speed.current = 0
     }
 
-    // Back from a building you walked into: step back off its path, onto the pavement edge of the road.
-    if (wasInside.current && !state.inside && position[2] < -SIDEWALK_OUTER) {
-      position = [position[0], position[1], WALK_Z]
-      rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
-      rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
-      if (f) f.rotation.y = 0
-    }
-    wasInside.current = state.inside !== null
-    // On foot, walking up a building's path to its door takes you in (as pressing E at the stop does).
-    if (!driving && !state.inside) {
-      const door = doorAt(level, position)
-      if (door) enterBuilding(door)
-    }
-    // Walking into a parked car's bay gets you in: you drive off from there, along the road, either way.
-    let nextVehicle = state.vehicle
-    if (!driving && !state.inside) {
-      const parking = parkingAt(level, position)
-      if (parking) {
-        nextVehicle = parking.car
-        position = [parking.x, position[1] + 0.1, PARKED_Z]
-        rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
-        rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
+    // Walking up to a parked car gets you in: you drive off from there, along the road.
+    if (nextVehicle === 'walk' && !paused) {
+      const car = carAt(level, parked, [x, 0, z])
+      if (car) {
+        nextVehicle = car.car
+        x = car.x
+        z = PARKED_Z
         heading.current = 1
-        leftBay.current = false
+        vel.current = { x: 0, z: 0 }
         if (f) f.rotation.y = Math.PI / 2
       }
-    } else if (driving && !state.inside) {
-      // Driving back to the car's bay and stopping there gets you out: it stays parked, you stand on the pavement beside it.
-      const home = parkings(level).find((pk) => pk.car === state.vehicle)
-      const gap = home ? Math.abs(position[0] - home.x) : Infinity
-      if (gap > GET_OUT_REACH + 1) leftBay.current = true
-      if (home && leftBay.current && gap <= GET_OUT_REACH && Math.abs(v.x) < GET_OUT_SPEED) {
-        nextVehicle = 'walk'
-        position = [home.x - GET_IN_REACH - 1, position[1] + 0.2, (ROAD.width / 2 + SIDEWALK_OUTER) / 2]
-        rb.setTranslation({ x: position[0], y: position[1], z: position[2] }, true)
-        rb.setLinvel({ x: 0, y: 0, z: 0 }, true)
-        lastOk.current = [position[0], position[2]]
-      }
+    }
+
+    const position: Vec3 = [x, groundAt(z) + BODY_HEIGHT, z]
+    pos.current = position
+    lastVehicle.current = nextVehicle
+
+    if (f) {
+      f.position.set(position[0], position[1], position[2])
+      f.visible = !(state.inside && nextVehicle === 'walk')
+      // Face the direction of travel; a car faces along the road, the way it is heading (turning round as it reverses).
+      if (nextVehicle !== 'walk') f.rotation.y = turnToward(f.rotation.y, (heading.current * Math.PI) / 2, TURN_RATE, dt)
+      else if (dir.x !== 0 || dir.z !== 0) f.rotation.y = Math.atan2(dir.x, dir.z)
     }
 
     const nearby = checkpointAt(level, position)
-    const country = countryAt(level, position[0])
-    const step = stepAt(level, position[0])
+    const country = countryAt(level, x)
+    const stepId = stepAt(level, x)
     gameStore.setState({
       player: position,
-      grounded,
+      // Always on the ground (there is no falling), from the first frame with the player in place.
+      grounded: true,
       ...(nearby !== state.nearby && { nearby }),
       ...(nextVehicle !== state.vehicle && { vehicle: nextVehicle }),
+      ...(parked !== state.parked && { parked }),
       ...(country !== state.country && { country }),
-      ...(step !== state.step && { step }),
+      ...(stepId !== state.step && { step: stepId }),
     })
     onMove?.(position)
   })
 
   return (
-    <RigidBody
-      ref={body}
-      colliders={false}
-      enabledRotations={[false, false, false]}
-      position={level.spawn}
-      friction={0}
-      linearDamping={0.5}
-      canSleep={false}
-    >
-      <CapsuleCollider args={[HALF_HEIGHT, RADIUS]} />
-      <group ref={figure}>
-        <Avatar vehicle={vehicle} outfit={outfitFor(step)} feetY={-(HALF_HEIGHT + RADIUS)} speed={speed} />
-      </group>
-    </RigidBody>
+    <group ref={figure} position={start}>
+      <Avatar vehicle={vehicle} outfit={outfitFor(step)} feetY={-BODY_HEIGHT} speed={speed} />
+    </group>
   )
 }
