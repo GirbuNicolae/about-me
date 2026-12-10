@@ -101,7 +101,14 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     const travel = state.travel
     const arrival = travel && travel.seq !== travelSeq.current ? arrivalPoint(level, travel.segmentId) : undefined
     if (travel) travelSeq.current = travel.seq
+    let parked = state.parked
     if (arrival) {
+      // Travelling from the wheel: the car stays where it was, and you arrive on foot.
+      if (state.vehicle !== 'walk') {
+        parked = { ...parked, [state.vehicle]: x }
+        nextVehicle = 'walk'
+        if (f) f.rotation.y = 0
+      }
       x = arrival[0]
       z = arrival[2]
       vel.current = { x: 0, z: 0 }
@@ -109,8 +116,8 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
     }
 
     // Walking up to a parked car gets you in: you drive off from there, along the road.
-    if (!driving && !paused) {
-      const car = carAt(level, state.parked, [x, 0, z])
+    if (nextVehicle === 'walk' && !paused) {
+      const car = carAt(level, parked, [x, 0, z])
       if (car) {
         nextVehicle = car.car
         x = car.x
@@ -142,6 +149,7 @@ export function Walker({ level, onMove }: { level: Level; onMove?: (position: Ve
       grounded: true,
       ...(nearby !== state.nearby && { nearby }),
       ...(nextVehicle !== state.vehicle && { vehicle: nextVehicle }),
+      ...(parked !== state.parked && { parked }),
       ...(country !== state.country && { country }),
       ...(stepId !== state.step && { step: stepId }),
     })

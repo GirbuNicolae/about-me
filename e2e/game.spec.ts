@@ -311,8 +311,15 @@ test.describe('vehicles', () => {
     const x = (await player(page))![0]
     await page.keyboard.press('Escape')
     await expect.poll(() => vehicle(page)).toBe('walk')
-    // You stand just behind the car, which stays there.
+    // You stand just behind the car, which stays there: walking on gets you back in.
     expect((await player(page))![0]).toBeLessThan(x)
+    await page.keyboard.down('ArrowRight')
+    await expect.poll(() => vehicle(page), { timeout: 10_000 }).not.toBe('walk')
+    await page.keyboard.up('ArrowRight')
+    // Fast travel from the wheel: you arrive on foot.
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'planeo', exact: true }).click()
+    await expect.poll(() => vehicle(page)).toBe('walk')
   })
 })
 
