@@ -20,8 +20,10 @@ export interface GameState {
   walkIn: Vec3 | null
   /** Where you are in the room (world coordinates, feet), while inside a building. */
   roomPos: Vec3 | null
-  /** The technology item you are standing at in the room: its name, its note, and where its pill floats (world). */
-  nearItem: { name: string; note: string; top: Vec3 } | null
+  /** The thing to read you are standing at in the room: its heading, its text, its short label, and where its pill floats (world). */
+  nearItem: { id: string; name: string; note: string; label: string; top: Vec3 } | null
+  /** The things to read (their ids) you have stood at in this room: their markers dim. */
+  seen: string[]
   /** The current vehicle ('walk' = on foot). */
   vehicle: VehicleId
   /** Cars left somewhere other than their own bay (their x). */
@@ -51,6 +53,7 @@ const initialState: GameState = {
   walkIn: null,
   roomPos: null,
   nearItem: null,
+  seen: [],
   vehicle: 'walk',
   parked: {},
   nearCar: null,
@@ -90,7 +93,7 @@ gameStore.subscribe((s, prev) => {
 
 /** Go into a stop's building (the screen fades first). */
 export const enterBuilding = (segmentId: string) => {
-  if (!gameStore.getState().inside) gameStore.setState({ inside: { segmentId, phase: 'entering' } })
+  if (!gameStore.getState().inside) gameStore.setState({ inside: { segmentId, phase: 'entering' }, seen: [] })
 }
 /** Faded out: now in the room. */
 export const arriveInside = () =>

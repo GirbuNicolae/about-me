@@ -350,8 +350,9 @@ kbd {
   z-index: 3;
   top: 1rem;
   right: 1rem;
-  bottom: calc(4.5rem + var(--journey-h));
-  width: min(28rem, 42%);
+  /* Short enough to fit without scrolling; it scrolls only once "Read everything here" is open. */
+  max-height: calc(100% - 5.5rem - var(--journey-h));
+  width: min(26rem, 40%);
   overflow-y: auto;
   padding: 1.1rem 1.25rem;
   border-radius: 1rem;
@@ -366,6 +367,15 @@ kbd {
 .inside-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 1rem 0 0; }
 .inside-card-actions .button { min-height: 44px; }
 .inside-card-hint { font-size: 0.9rem; }
+.inside-card-body .job-meta { margin-bottom: 0.6rem; }
+.inside-card-body > p { margin: 0 0 0.5rem; }
+.inside-card-spots { margin: 0.75rem 0 0; padding: 0.6rem 0.75rem; border-radius: 0.6rem; background: color-mix(in srgb, #f5a524 14%, transparent); font-size: 0.92rem; line-height: 1.45; }
+.inside-card-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #f5a524; box-shadow: 0 0 0 3px color-mix(in srgb, #f5a524 35%, transparent); vertical-align: -0.05rem; margin-right: 0.15rem; }
+.inside-card-read { display: block; margin-top: 0.2rem; }
+.inside-card-all { margin: 0.6rem 0 0; }
+.inside-card-all summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.inside-card-all summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.inside-card-actions a { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; }
 @media (max-width: 40rem) {
   .inside-card {
     top: auto;
@@ -373,7 +383,7 @@ kbd {
     right: 0.75rem;
     bottom: calc(4.25rem + var(--journey-h));
     width: auto;
-    max-height: 55%;
+    max-height: 60%;
     padding: 0.9rem 1rem;
   }
 }
@@ -521,8 +531,15 @@ kbd {
 
 /* In a room: the building's card sits at the top right, leaving the bottom-right corner to the card of the item
    you are at (its name and a line about it), and the room in view on the left. */
-.play-full .inside-card { top: 4.5rem; bottom: auto; max-height: calc(100% - 15.5rem - var(--journey-h)); width: min(24rem, 38%); }
+.play-full .inside-card { top: 4.5rem; bottom: auto; max-height: calc(100% - 15.5rem - var(--journey-h)); width: min(24rem, 36%); }
 .play-full .play-prompt { z-index: 4; max-width: min(22rem, calc(100% - 1.5rem)); }
 @media (max-width: 40rem) {
-  .play-full .inside-card { top: 4.25rem; bottom: auto; left: 0.75rem; right: 0.75rem; width: auto; max-height: 32%; }
+  .play-full .inside-card { top: 4.25rem; bottom: auto; left: 0.75rem; right: 0.75rem; width: auto; max-height: 62%; padding: 0.75rem 0.9rem; }
+  .inside-card-header h2 { font-size: 1.15rem; margin-bottom: 0.3rem; }
+  .inside-card-place { font-size: 0.75rem; }
+  .inside-card-body, .inside-card-spots { font-size: 0.85rem; }
+  .inside-card-body .job-title { font-size: 0.95rem; }
+  .inside-card-spots { margin-top: 0.5rem; padding: 0.45rem 0.6rem; }
+  .inside-card-all { margin-top: 0.3rem; }
+  .inside-card-actions { margin-top: 0.4rem; }
 }

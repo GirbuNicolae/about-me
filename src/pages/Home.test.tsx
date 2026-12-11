@@ -116,7 +116,9 @@ describe('Home (the 3D road trip)', () => {
     act(() => arriveInside())
     const card = screen.getByRole('region', { name: second.label })
     expect(area).toHaveFocus()
-    expect(card).toHaveTextContent(`Inside: ${buildingSign(second)}`)
+    // The building's name is in the title already, so the line over it just says where you are.
+    expect(card).toHaveTextContent(`Inside${second.label}`)
+    expect(buildingSign(second)).not.toBe('')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
 

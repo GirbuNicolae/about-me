@@ -430,6 +430,21 @@ export const segmentTech = (segment: JourneySegment): Tech[] => {
     .filter((t) => !seen.has(t.name) && (seen.add(t.name), true))
 }
 
+/** One thing to read in a building's room: a highlight of a job there, or a sentence of the about text at home. */
+export interface SegmentNote {
+  /** Whose it is: the role (several roles can share a building), or "About me". */
+  title: string
+  text: string
+}
+
+/** What to read in a stop's room, in order: each job's highlights, or the about text a sentence at a time. */
+export const segmentNotes = (segment: JourneySegment): SegmentNote[] => {
+  if (segment.kind === 'about') {
+    return profile.about.split(/(?<=[.!?])\s+(?=[A-Z])/).map((text) => ({ title: 'About me', text }))
+  }
+  return segmentJobs(segment).flatMap((job) => job.highlights.map((text) => ({ title: job.role, text })))
+}
+
 export const educationById = (id: string): Education | undefined => education.find((e) => e.id === id)
 
 export const projects: { name: string; description: string; url?: string }[] = []

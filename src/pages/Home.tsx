@@ -95,6 +95,7 @@ function Game({ area, setArea, moved }: GameProps) {
   const inside = useStore(gameStore, (s) => s.inside)
   const country = useStore(gameStore, (s) => s.country)
   const nearItem = useStore(gameStore, (s) => s.nearItem)
+  const read = useStore(gameStore, (s) => s.seen.length)
   const nearCar = useStore(gameStore, (s) => s.nearCar)
   // While going into, being in or leaving a building, there is nothing to prompt for.
   const nearbySegment = inside ? undefined : playableSegments.find((s) => s.id === nearby)
@@ -209,7 +210,7 @@ function Game({ area, setArea, moved }: GameProps) {
             }}
             onAsk={openChat}
           />
-          {insideSegment && <InsideCard segment={insideSegment} place={buildingSign(insideSegment)} onLeave={leaveBuilding} />}
+          {insideSegment && <InsideCard segment={insideSegment} place={buildingSign(insideSegment)} read={read} onLeave={leaveBuilding} />}
         </div>
         <div className="play-toolbar">
           <JourneyProgress
