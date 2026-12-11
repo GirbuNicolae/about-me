@@ -41,30 +41,26 @@ export function CarModel({ id, speed, lights = true }: { id: CarId; speed?: RefO
 }
 
 const headlamp = new MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff1c2', emissiveIntensity: 3 })
-const taillamp = new MeshStandardMaterial({ color: '#ff3b30', emissive: '#ff1a1a', emissiveIntensity: 2 })
+/** Bright red at night: lit from inside, not shaded (and not toned down). */
+const taillamp = new MeshBasicMaterial({ color: '#ff2414', toneMapped: false })
 /** A soft beam on the road (fading with distance and to the sides), added to what is under it. */
 const beamTexture = new DataTexture(beamPixels(), BEAM_U, BEAM_V)
 beamTexture.needsUpdate = true
 const beamMaterial = (color: string, opacity: number) =>
   new MeshBasicMaterial({ color, map: beamTexture, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false, fog: false })
 const headBeam = beamMaterial('#fff0c4', 0.45)
-const tailBeam = beamMaterial('#ff2a1a', 0.3)
+const tailBeam = beamMaterial('#ff2a1a', 0.45)
 /** How far the beams reach on the road (m), and how wide they get. */
 const HEAD_BEAM = { length: 9, width: 5 }
-const TAIL_BEAM = { length: 1.6, width: 1.8 }
+const TAIL_BEAM = { length: 2.4, width: 3.4 }
 
 /**
- * At night (dark mode) the car's lights are on: glowing head- and tail-lights over the model's, a soft beam fading
- * out on the road ahead (and a spotlight that lights what is in front), and a faint red glow behind. Facing +z.
+ * At night (dark mode) the car's lights are on: glowing head- and bright tail-lights over the model's, one soft beam
+ * on the road ahead (narrow at the car, widening and fading out), and a wide, faint red glow behind. Facing +z.
  */
 function CarLights({ id }: { id: CarId }) {
   const { length, width, bodyHeight, clearance } = carShapes[id]
   const y = clearance + bodyHeight * 0.65
-  const target = useMemo(() => {
-    const o = new Object3D()
-    o.position.set(0, 0, length / 2 + 9)
-    return o
-  }, [length])
   return (
     <group>
       {[-1, 1].map((side) => (
@@ -73,7 +69,7 @@ function CarLights({ id }: { id: CarId }) {
             <boxGeometry args={[0.3, 0.1, 0.04]} />
           </mesh>
           <mesh material={taillamp} position={[side * (width / 2 - 0.22), y, -length / 2 - 0.03]}>
-            <boxGeometry args={[0.26, 0.09, 0.04]} />
+            <boxGeometry args={[0.3, 0.11, 0.04]} />
           </mesh>
         </group>
       ))}
@@ -86,8 +82,6 @@ function CarLights({ id }: { id: CarId }) {
           <planeGeometry args={[TAIL_BEAM.width, TAIL_BEAM.length]} />
         </mesh>
       </group>
-      <primitive object={target} />
-      <spotLight position={[0, y, length / 2]} target={target} color="#fff1c2" intensity={30} distance={22} angle={0.55} penumbra={0.6} decay={1.6} />
     </group>
   )
 }
