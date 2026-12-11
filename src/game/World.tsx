@@ -17,6 +17,7 @@ import { prefersReducedMotion } from './support.ts'
 import { Sun } from './Sun.tsx'
 import { startLoadingModels } from './vehicles/modelLoader.ts'
 import { Walker } from './player/Walker.tsx'
+import { SoundDirector } from './SoundDirector.tsx'
 
 function useTabVisible() {
   const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden')
@@ -88,6 +89,7 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
         <FollowCamera level={level} calm={calm} />
         <PromptAnchor level={level} />
         <RenderStats />
+        <SoundDirector />
       </Canvas>
     </KeyboardControls>
   )

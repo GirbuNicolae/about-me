@@ -489,6 +489,27 @@ test.describe('touch screens', () => {
 test.describe('motion and quality', () => {
   test.describe.configure({ mode: 'serial' })
 
+  test('sound is off until the Sound button turns it on; it is remembered, and playing it raises no errors', async ({ page, isMobile }) => {
+    const { area, errors } = await openGame(page)
+    const sound = page.getByRole('button', { name: 'Sound' })
+    await expect(sound).toHaveAttribute('aria-pressed', 'false')
+    await sound.click()
+    await expect(sound).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    if (!isMobile) {
+      // Walk a few steps and go into the first building, with sound on.
+      await area.focus()
+      await page.keyboard.down('ArrowRight')
+      await page.waitForTimeout(700)
+      await page.keyboard.up('ArrowRight')
+      await walkUpPath(page)
+      await expect.poll(() => insidePhase(page), { timeout: 20_000 }).toBe('inside')
+    }
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'true')
+    expect(errors).toEqual([])
+  })
+
   test('with reduced motion, opens straight on the game (no card) and has no joystick on desktop', async ({ page, hasTouch }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const { area, errors } = await openGame(page)
