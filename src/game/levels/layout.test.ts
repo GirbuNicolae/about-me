@@ -28,6 +28,7 @@ import {
   WALK_Z,
   PARKED_Z,
   carAt,
+  carHintPoint,
   SIDEWALK_OUTER,
   doorPathAt,
   parkedCars,
@@ -352,6 +353,14 @@ describe('parking', () => {
     if (free) expect(parkingFor(world, {}, a.car, mid + 1)).toBe(mid)
     // Its own first space counts as free.
     expect(parkingFor(world, {}, a.car, a.x)).toBe(a.x)
+  })
+
+  it('floats the keys hint just above a parked car', () => {
+    const p = spots[0]
+    const [x, y, z] = carHintPoint(world, {}, p.car)!
+    expect(x).toBe(p.x)
+    expect(z).toBe(PARKED_Z)
+    expect(y).toBeGreaterThan(1)
   })
 
   it('keeps a car where you left it', () => {

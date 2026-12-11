@@ -95,6 +95,7 @@ function Game({ area, setArea, moved }: GameProps) {
   const inside = useStore(gameStore, (s) => s.inside)
   const country = useStore(gameStore, (s) => s.country)
   const nearItem = useStore(gameStore, (s) => s.nearItem)
+  const nearCar = useStore(gameStore, (s) => s.nearCar)
   // While going into, being in or leaving a building, there is nothing to prompt for.
   const nearbySegment = inside ? undefined : playableSegments.find((s) => s.id === nearby)
   const atKiosk = !inside && nearby === ASK_KIOSK_ID
@@ -199,6 +200,8 @@ function Game({ area, setArea, moved }: GameProps) {
             segment={nearbySegment}
             atKiosk={atKiosk}
             item={inside?.phase === 'inside' ? nearItem : null}
+            // Touch screens walk into the car, so only keyboards get the keys hint.
+            atCar={nearCar !== null && !inside && !touch}
             onOpen={(id) => {
               enterBuilding(id)
               // The button goes away while you go in: keep focus in the game (Esc still turns back).

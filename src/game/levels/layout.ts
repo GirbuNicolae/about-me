@@ -329,6 +329,12 @@ export function parkingFor(level: Level, moved: ParkedCars, car: Parking['car'],
   return freeSpaceNear(level, others, x)
 }
 
+/** Where the small "Enter / E" hint floats over a parked car you are beside. */
+export function carHintPoint(level: Level, moved: ParkedCars, car: Parking['car']): Vec3 | null {
+  const at = parkedCars(level, moved).find((c) => c.car === car)
+  return at ? [at.x, 1.9, PARKED_Z] : null
+}
+
 /** The parked car you are beside (on foot, on the near side), if any: E/Enter gets you in. */
 export function carAt(level: Level, moved: ParkedCars, [x, , z]: Vec3): { car: Parking['car']; x: number } | null {
   if (Math.abs(z - PARKED_Z) > GET_IN_DEPTH) return null

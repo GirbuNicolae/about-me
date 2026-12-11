@@ -493,6 +493,9 @@ kbd {
 @media (pointer: coarse) {
   .play-pill kbd { display: none; }
 }
+/* Over a car you can get into: just its keys, shown as keys */
+.play-pill-keys { font-size: 0.75rem; padding: 0.2rem 0.6rem; }
+.play-pill.play-pill-keys kbd { display: inline-block; color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3em; }
 
 /* Hints: small white pills */
 .play-full .play-hint,
