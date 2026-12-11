@@ -7,8 +7,8 @@ interface StopPromptProps {
   segment: JourneySegment | undefined
   /** At the Ask me kiosk instead. */
   atKiosk: boolean
-  /** Inside a building, at one of its technology items: its name and a line about it. */
-  item?: { name: string; note: string } | null
+  /** Inside a building, at one of the things to read: its heading and its text (and the short label of its pill). */
+  item?: { name: string; note: string; label?: string } | null
   /** Beside a parked car, on foot (with a keyboard): the pill shows its keys over it. */
   atCar?: boolean
   onOpen: (segmentId: string) => void
@@ -72,7 +72,7 @@ export function StopPrompt({ segment, atKiosk, item, atCar = false, onOpen, onAs
           <kbd>Enter</kbd> / <kbd>E</kbd>
         </>
       ) : item ? (
-        item.name
+        (item.label ?? item.name)
       ) : atKiosk ? (
         <>
           <kbd>E</kbd> Ask

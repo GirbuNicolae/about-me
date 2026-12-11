@@ -291,6 +291,17 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    so nothing is canvas-only. Notes with no CV line ("Learnt at INDRIVO", "Taught at IT School") are placeholders the
    owner can rewrite; Impact Academies' items come from its Brussels courses page.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
+   **Rooms to explore** (asked for after the "Enter / E" hint: "make building inside more interesting, about display
+   needs scroll and it feels not very clear"): the inside card is now short and fits without scrolling: the role(s),
+   dates and place (or, at home, where it starts and the headline), how many things stand round the room and how many
+   you have read ("Read 3 of 13"), "Read everything here" (a closed `<details>` with the full text, so nothing is only in
+   the room), Leave and Full CV. Round the walls of a bigger room (12 × 9) stand up to 15 spots in walking order
+   (`SLOTS`, spread by `slotsFor`): each **highlight** of the job (`segmentNotes` in `content.ts`; at home, the about
+   text a sentence at a time) as a framed picture over a cabinet, then each **technology** on a desk with its screen.
+   A glowing ring on the floor and a bobbing diamond mark each spot; standing there shows its pill ("2 of 9") and its
+   text in the corner card, and dims its marker (`seen` in the store). Each room has its own colours (walls with a band,
+   a rug), plants, people at work (low-poly, no names), screens that glow and flicker, a ticking clock, and a cat asleep
+   at home; all still with reduced motion.
 
 Later:
 - **Chat backend:** a streaming endpoint (e.g. a Vercel Function using the AI SDK with Claude) that follows `docs/chat-api.md`.
