@@ -14,6 +14,11 @@ export interface Lighting {
   sun: { colour: string; intensity: number }
   /** How much the windows, lamps and car lights glow (0 by day). */
   glow: number
+  /**
+   * The green of the markers by the things to read inside the buildings: deep by day, to stand out on the pale floors
+   * (at least 3:1), bright at night.
+   */
+  marker: string
 }
 
 export const LIGHTING: Record<Theme, Lighting> = {
@@ -23,6 +28,7 @@ export const LIGHTING: Record<Theme, Lighting> = {
     hemisphere: { sky: '#ffffff', ground: '#d9d6cf', intensity: 1.2 },
     sun: { colour: '#ffffff', intensity: 1.6 },
     glow: 0,
+    marker: '#086a2e',
   },
   // A bright, moonlit night: dusky blue rather than black, still dark enough for the lights to glow.
   dark: {
@@ -31,6 +37,7 @@ export const LIGHTING: Record<Theme, Lighting> = {
     hemisphere: { sky: '#9aa8d0', ground: '#3a3f4c', intensity: 1.05 },
     sun: { colour: '#b4c3ff', intensity: 0.8 },
     glow: 1,
+    marker: '#3dff7a',
   },
 }
 
