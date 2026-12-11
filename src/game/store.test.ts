@@ -52,6 +52,18 @@ describe('going into a building', () => {
     expect(gameStore.getState().inside).toBeNull()
   })
 
+  it('remembers what you have read in each building when you leave and come back in', () => {
+    enterBuilding('amdaris')
+    arriveInside()
+    gameStore.setState({ seen: { amdaris: ['note:0', 'tech:React'] } })
+    leaveBuilding()
+    leftBuilding()
+    enterBuilding('amdaris')
+    expect(gameStore.getState().seen.amdaris).toEqual(['note:0', 'tech:React'])
+    resetGame()
+    expect(gameStore.getState().seen).toEqual({})
+  })
+
   it('leaving does nothing on the road', () => {
     leaveBuilding()
     expect(gameStore.getState().inside).toBeNull()

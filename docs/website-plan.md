@@ -298,8 +298,9 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    the room), Leave and Full CV. Round the walls of a bigger room (12 × 9) stand up to 15 spots in walking order
    (`SLOTS`, spread by `slotsFor`): each **highlight** of the job (`segmentNotes` in `content.ts`; at home, the about
    text a sentence at a time) as a framed picture over a cabinet, then each **technology** on a desk with its screen.
-   A glowing ring on the floor and a bobbing diamond mark each spot; standing there shows its pill ("2 of 9") and its
-   text in the corner card, and dims its marker (`seen` in the store). Each room has its own colours (walls with a band,
+   A small bright green ring on the floor and a small green ball bobbing over it mark each spot; standing there shows
+   its pill ("2 of 9") and its text in the corner card, and the ball goes, leaving a fainter ring (`seen` in the store,
+   per building: kept when you leave and come back in). Each room has its own colours (walls with a band,
    a rug), plants, people at work (low-poly, no names), screens that glow and flicker, a ticking clock, and a cat asleep
    at home; all still with reduced motion.
 

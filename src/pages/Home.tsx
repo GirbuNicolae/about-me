@@ -95,7 +95,7 @@ function Game({ area, setArea, moved }: GameProps) {
   const inside = useStore(gameStore, (s) => s.inside)
   const country = useStore(gameStore, (s) => s.country)
   const nearItem = useStore(gameStore, (s) => s.nearItem)
-  const read = useStore(gameStore, (s) => s.seen.length)
+  const read = useStore(gameStore, (s) => (s.inside ? (s.seen[s.inside.segmentId]?.length ?? 0) : 0))
   const nearCar = useStore(gameStore, (s) => s.nearCar)
   // While going into, being in or leaving a building, there is nothing to prompt for.
   const nearbySegment = inside ? undefined : playableSegments.find((s) => s.id === nearby)

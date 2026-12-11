@@ -1,13 +1,15 @@
 import { useKeyboardControls } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { type RefObject, useEffect, useMemo, useRef } from 'react'
-import { type Group, type Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, RingGeometry } from 'three'
+import { type Group, type Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, SphereGeometry } from 'three'
 import { useStore } from 'zustand'
 import { checkpoints, segmentNotes, segmentTech } from '../../content.ts'
 import { type ControlName, inputDirection } from '../controls.ts'
 import { outfitFor } from '../player/outfit.ts'
 import { Person } from '../player/Person.tsx'
 import { gameStore, leaveBuilding } from '../store.ts'
+import { useTheme } from '../../lib/theme.ts'
+import { LIGHTING } from '../night.ts'
 import { prefersReducedMotion } from '../support.ts'
 import { partsGeometry } from './buildings.ts'
 import { interiorOrigin } from './interior.ts'
@@ -19,16 +21,20 @@ const material = new MeshStandardMaterial({ vertexColors: true, flatShading: tru
 /** Screens, lamps and the projector: lit from inside (unaffected by the light), flickering a little. */
 const glowMaterial = new MeshBasicMaterial({ vertexColors: true })
 
-/** The markers over the things to read: warm while unread, grey once you have stood there. */
-const MARKER = { fresh: '#f5a524', seen: '#b9b4aa' }
+/**
+ * The markers of the things to read: a bright green ring on the floor and a small glowing ball over the thing. Once
+ * you have stood there the ball goes and the ring stays, fainter.
+ */
 const markerMaterials = {
-  fresh: new MeshBasicMaterial({ color: MARKER.fresh, toneMapped: false }),
-  seen: new MeshBasicMaterial({ color: MARKER.seen, toneMapped: false }),
-  freshRing: new MeshBasicMaterial({ color: MARKER.fresh, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }),
-  seenRing: new MeshBasicMaterial({ color: MARKER.seen, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false }),
+  ball: new MeshBasicMaterial({ toneMapped: false }),
+  ring: new MeshBasicMaterial({ transparent: true, opacity: 1, depthWrite: false, toneMapped: false }),
+  seenRing: new MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }),
 }
-const markerGeometry = new OctahedronGeometry(0.22)
-const ringGeometry = new RingGeometry(0.4, 0.56, 32).rotateX(-Math.PI / 2)
+const markerGeometry = new SphereGeometry(0.08, 12, 8)
+const ringGeometry = new RingGeometry(0.3, 0.38, 32).rotateX(-Math.PI / 2)
+
+/** No thing read yet in this building (one array, so the store selector stays stable). */
+const NONE: string[] = []
 
 const clockFace = new MeshStandardMaterial({ color: '#fbfaf6', roughness: 0.6 })
 const clockDark = new MeshStandardMaterial({ color: '#2e2c29', roughness: 0.6 })
@@ -36,10 +42,10 @@ const catFur = new MeshStandardMaterial({ color: '#d48a4a', roughness: 0.9, flat
 
 /**
  * The room you are in after walking into a building: its own furniture and people (rooms.ts), seen from above like the
- * road, and a glowing marker over each thing to read: a highlight of the job (or a sentence about me at home) and each
- * technology used there. At one, its text shows (in the HTML: the pill over it and the card in the corner); its marker
- * then dims. Screens flicker, the clock ticks, people shift on their feet and the cat breathes (all still with reduced
- * motion). Walk out of the door, or press Esc, to leave. Shown only while inside.
+ * road, and a glowing green marker by each thing to read: a highlight of the job (or a sentence about me at home) and each
+ * technology used there. At one, its text shows (in the HTML: the pill over it and the card in the corner); its ball
+ * then goes, leaving the ring (fainter), and stays gone when you come back. Screens flicker, the clock ticks, people
+ * shift on their feet and the cat breathes (all still with reduced motion). Walk out of the door, or press Esc, to leave. Shown only while inside.
  */
 export function Interior({ level, stop }: { level: Level; stop: BusStop }) {
   const segment = useMemo(() => checkpoints.find((c) => c.id === stop.segmentId), [stop.segmentId])
@@ -51,7 +57,12 @@ export function Interior({ level, stop }: { level: Level; stop: BusStop }) {
   const glows = useMemo(() => (room.glows.length ? partsGeometry(`room-glow:${stop.segmentId}`, () => room.glows) : null), [stop.segmentId, room])
   const origin = useMemo(() => interiorOrigin(level), [level])
   const calm = useMemo(() => prefersReducedMotion(), [])
-  const seen = useStore(gameStore, (s) => s.seen)
+  // Deep green by day (it stands out on the pale floors), bright green at night.
+  const marker = LIGHTING[useTheme()].marker
+  useEffect(() => {
+    for (const m of Object.values(markerMaterials)) m.color.set(marker)
+  }, [marker])
+  const seen = useStore(gameStore, (s) => s.seen[stop.segmentId] ?? NONE)
   const figure = useRef<Group>(null)
   const speed = useRef(0)
   const pos = useRef<[number, number]>(room.entry)
@@ -97,7 +108,7 @@ export function Interior({ level, stop }: { level: Level; stop: BusStop }) {
       roomPos: toWorld(next),
       ...(changed && {
         nearItem: item && { id: item.id, name: item.name, note: item.note, label: item.label, top: toWorld([item.top[0], item.top[2]], item.top[1] + 0.35) },
-        ...(item && !s.seen.includes(item.id) && { seen: [...s.seen, item.id] }),
+        ...(item && !(s.seen[stop.segmentId] ?? []).includes(item.id) && { seen: { ...s.seen, [stop.segmentId]: [...(s.seen[stop.segmentId] ?? []), item.id] } }),
       }),
     })
   })
@@ -124,7 +135,7 @@ export function Interior({ level, stop }: { level: Level; stop: BusStop }) {
   )
 }
 
-/** A glowing ring on the floor where you stand to read, and a small diamond bobbing over the thing itself. */
+/** A glowing ring on the floor where you stand to read, and a small ball bobbing over the thing itself until you have. */
 function Marker({ item, seen, calm }: { item: RoomItem; seen: boolean; calm: boolean }) {
   const gem = useRef<Mesh>(null)
   const phase = useMemo(() => item.spot[0] * 1.3 + item.spot[1], [item.spot])
@@ -132,12 +143,11 @@ function Marker({ item, seen, calm }: { item: RoomItem; seen: boolean; calm: boo
     if (calm || !gem.current) return
     const t = clock.elapsedTime + phase
     gem.current.position.y = item.top[1] + Math.sin(t * 2.2) * 0.08
-    gem.current.rotation.y = t * 1.2
   })
   return (
     <>
-      <mesh geometry={ringGeometry} material={seen ? markerMaterials.seenRing : markerMaterials.freshRing} position={[item.spot[0], 0.03, item.spot[1]]} />
-      <mesh ref={gem} geometry={markerGeometry} material={seen ? markerMaterials.seen : markerMaterials.fresh} position={item.top} />
+      <mesh geometry={ringGeometry} material={seen ? markerMaterials.seenRing : markerMaterials.ring} position={[item.spot[0], 0.03, item.spot[1]]} />
+      {!seen && <mesh ref={gem} geometry={markerGeometry} material={markerMaterials.ball} position={item.top} />}
     </>
   )
 }

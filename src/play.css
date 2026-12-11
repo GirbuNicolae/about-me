@@ -369,8 +369,8 @@ kbd {
 .inside-card-hint { font-size: 0.9rem; }
 .inside-card-body .job-meta { margin-bottom: 0.6rem; }
 .inside-card-body > p { margin: 0 0 0.5rem; }
-.inside-card-spots { margin: 0.75rem 0 0; padding: 0.6rem 0.75rem; border-radius: 0.6rem; background: color-mix(in srgb, #f5a524 14%, transparent); font-size: 0.92rem; line-height: 1.45; }
-.inside-card-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #f5a524; box-shadow: 0 0 0 3px color-mix(in srgb, #f5a524 35%, transparent); vertical-align: -0.05rem; margin-right: 0.15rem; }
+.inside-card-spots { margin: 0.75rem 0 0; padding: 0.6rem 0.75rem; border-radius: 0.6rem; background: color-mix(in srgb, #2fbf63 14%, transparent); font-size: 0.92rem; line-height: 1.45; }
+.inside-card-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #2fbf63; box-shadow: 0 0 0 3px color-mix(in srgb, #2fbf63 35%, transparent); vertical-align: -0.05rem; margin-right: 0.15rem; }
 .inside-card-read { display: block; margin-top: 0.2rem; }
 .inside-card-all { margin: 0.6rem 0 0; }
 .inside-card-all summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

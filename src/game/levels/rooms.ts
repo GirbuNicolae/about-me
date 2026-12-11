@@ -75,7 +75,7 @@ const W = ROOM.width / 2
 const D = ROOM.depth / 2
 
 /** Each room's colours: floor, walls, the band along the bottom of the walls, a rug, and an accent for its pictures. */
-const PALETTE: Record<RoomTheme, { floor: string; wall: string; band: string; rug: string; accent: string }> = {
+export const PALETTE: Record<RoomTheme, { floor: string; wall: string; band: string; rug: string; accent: string }> = {
   home: { floor: '#d9c7ae', wall: '#f1e6d6', band: '#c9a98a', rug: '#c9b8d0', accent: '#c98f6e' },
   classroom: { floor: '#cdbfa8', wall: '#e5ecdf', band: '#8fa88f', rug: '#b9c9b0', accent: '#7f9d86' },
   lecture: { floor: '#c9c3b8', wall: '#e4e2dc', band: '#9a8a74', rug: '#b7aa98', accent: '#8a6f52' },
