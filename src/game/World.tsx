@@ -80,7 +80,7 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(level.road.fromX + level.road.toX) / 2, FLOOR_Y, 0]} receiveShadow>
           <planeGeometry args={[level.road.toX - level.road.fromX + 300, 300]} />
           {/* The page's colour, as the sky and the fog: the world stands on a plain, colourless floor. */}
-          <meshStandardMaterial color={light.sky} />
+          <meshStandardMaterial color={light.floor} />
         </mesh>
         <JourneyLevel level={level} />
         <Walker level={level} />

@@ -8,4 +8,12 @@ describe('day and night', () => {
     expect(LIGHTING.dark.sun.intensity).toBeLessThan(LIGHTING.light.sun.intensity)
     expect(LIGHTING.dark.hemisphere.intensity).toBeLessThan(LIGHTING.light.hemisphere.intensity)
   })
+
+  it('is a moonlit night, not black: the sky and the floor are lifted off black', () => {
+    const lum = (hex: string) => [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0) / 3
+    expect(lum(LIGHTING.dark.sky)).toBeGreaterThan(40)
+    // The floor is lit (dimly), so it is set lighter than the sky to look about as light.
+    expect(lum(LIGHTING.dark.floor)).toBeGreaterThan(lum(LIGHTING.dark.sky))
+    expect(LIGHTING.light.floor).toBe(LIGHTING.light.sky)
+  })
 })
