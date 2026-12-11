@@ -375,3 +375,16 @@ Asked for during 9c: deliver the steps quickly now and do a quality pass at the 
 - `npm run lhci` enforces the thresholds in `lighthouserc.json`.
 - Before launch, a manual pass with VoiceOver and NVDA, at 200% zoom, and on a real phone, recorded on `/accessibility`.
 - After merge: the Pages deploy is green, the live URL loads, the game runs, the chat answers (mock) and the badge is visible.
+
+## Sound (asked for: "can you generate sounds?")
+Made in the browser with Web Audio (no audio files; `src/audio/engine.ts`, its own ~2 KB gzip chunk, loaded the first
+time sound is turned on). **Off by default**: the game toolbar's **Sound** toggle (`aria-pressed`) turns it on, and the
+choice is remembered (`src/lib/sound.ts`); left on, it resumes at the first key press or tap. `SoundDirector.tsx` plays
+from the game's state: footsteps every stride (softer indoors), the car's hum rising with speed, a car door getting in
+or out, a building's door going in or out, a chime at each thing read in a room (an arpeggio at the last), soft ticks on
+Go in, Fast travel and Ask, and ambience (birds and a breeze by day, crickets at night, a room's quiet and keyboards
+inside offices). The sounds only echo what is on screen, so nothing is lost without them.
+
+Car lights at night (asked for after the rooms): one headlight beam only (narrow at the car, widening and fading; the
+spotlight's patch on the road is gone), a wider red glow behind, and brighter tail-lights.
+

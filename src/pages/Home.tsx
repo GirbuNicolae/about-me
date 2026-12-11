@@ -8,6 +8,8 @@ import { TouchJoystick } from '../components/TouchJoystick.tsx'
 import { InsideCard } from '../components/InsideCard.tsx'
 import { CountryStatus } from '../components/CountryStatus.tsx'
 import { openChat } from '../chat/store.ts'
+import { SoundButton } from '../components/SoundButton.tsx'
+import { resumeOnFirstInput, tick } from '../lib/sound.ts'
 import { ASK_KIOSK_ID, buildingSign, buildWorld } from '../game/levels/layout.ts'
 import { FirstVisitHint } from '../components/FirstVisitHint.tsx'
 import { rememberMoved } from '../lib/firstVisit.ts'
@@ -204,11 +206,15 @@ function Game({ area, setArea, moved }: GameProps) {
             // Touch screens walk into the car, so only keyboards get the keys hint.
             atCar={nearCar !== null && !inside && !touch}
             onOpen={(id) => {
+              tick()
               enterBuilding(id)
               // The button goes away while you go in: keep focus in the game (Esc still turns back).
               area?.focus({ preventScroll: true })
             }}
-            onAsk={openChat}
+            onAsk={() => {
+              tick()
+              openChat()
+            }}
           />
           {insideSegment && <InsideCard segment={insideSegment} place={buildingSign(insideSegment)} read={read} onLeave={leaveBuilding} />}
         </div>
@@ -218,12 +224,22 @@ function Game({ area, setArea, moved }: GameProps) {
             segments={playableSegments}
             current={nearby}
             onTravel={(id) => {
+              tick()
               travelTo(id)
               area?.focus({ preventScroll: true })
             }}
           />
           <CountryStatus country={country} />
-          <FastTravel segments={playableSegments} current={nearby} onTravel={travelTo} afterTravel={() => area} />
+          <FastTravel
+            segments={playableSegments}
+            current={nearby}
+            onTravel={(id) => {
+              tick()
+              travelTo(id)
+            }}
+            afterTravel={() => area}
+          />
+          <SoundButton />
           <FullscreenButton target={shell} />
         </div>
       </div>
@@ -239,6 +255,8 @@ export default function Home() {
   useEffect(() => {
     if (moved) rememberMoved()
   }, [moved])
+  // Sound left on last time comes back with the first key press or tap (browsers keep pages silent until then).
+  useEffect(() => resumeOnFirstInput(), [])
 
   let stage
   let game = false
@@ -280,6 +298,10 @@ export default function Home() {
           <li>
             <strong>Fast travel</strong>: jump to any stop; <strong>Full screen</strong>: fill the screen (<kbd>Esc</kbd> to
             leave)
+          </li>
+          <li>
+            <strong>Sound</strong>: off until you turn it on (footsteps, doors, a chime at each thing you read, and the
+            sounds of the road); it is remembered
           </li>
           <li>
             <kbd>Tab</kbd>: leave the game
