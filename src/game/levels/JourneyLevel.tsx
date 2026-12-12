@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
-import { checkpoints } from '../../content.ts'
 import { BorderLine } from './BorderLine.tsx'
 import { Building } from './Building.tsx'
 import { partsGeometry, shelterParts } from './buildings.ts'
@@ -18,7 +17,6 @@ import {
   type Level,
   type Vec3,
   PAVEMENT_TOP,
-  ROAD,
   SIDEWALK_OUTER,
   roadBox,
   SHELTER_OFFSET_X,
@@ -29,8 +27,6 @@ import {
 const ASPHALT = '#a19e98'
 /** The shelter is drawn at this scale: small beside the building, whose name is the stop's main sign. */
 const SHELTER_SCALE = 0.35
-
-const finishId = checkpoints.find((c) => c.kind === 'contact')?.id
 
 /**
  * The one straight road, start to finish. Its top is y = 0; the grass sits a little lower, so the two surfaces
@@ -120,29 +116,7 @@ function DoorPaths({ level }: { level: Level }) {
   return <mesh geometry={paths} material={solid} receiveShadow />
 }
 
-/** Chequered flags either side of the finish stop, on the near verge. */
-function FinishFlags({ stop }: { stop: BusStop }) {
-  return (
-    <group position={[stop.x, 0, ROAD.width / 2 + 0.8]}>
-      {[-1, 1].map((side) => (
-        <group key={side} position={[side * 3.5, 0, 0]}>
-          <mesh position={[0, 1.4, 0]} castShadow>
-            <cylinderGeometry args={[0.07, 0.07, 2.8, 6]} />
-            <meshStandardMaterial color="#e5e7eb" />
-          </mesh>
-          {Array.from({ length: 6 }, (_, i) => (
-            <mesh key={i} position={[0.2 + (i % 3) * 0.3, 2.45 - Math.floor(i / 3) * 0.3, 0]}>
-              <boxGeometry args={[0.3, 0.3, 0.04]} />
-              <meshStandardMaterial color={((i % 3) + Math.floor(i / 3)) % 2 === 0 ? '#111111' : '#ffffff'} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-    </group>
-  )
-}
-
-/** Renders the journey: one road, the land along it, the stops, borders and finish. */
+/** Renders the journey: one road, the land along it, the stops, borders and the road works. */
 export function JourneyLevel({ level }: { level: Level }) {
   const sites = useMemo(() => buildingSites(level), [level])
   return (
@@ -163,11 +137,6 @@ export function JourneyLevel({ level }: { level: Level }) {
       <Parkings level={level} />
       <DoorPaths level={level} />
       <RoadWorks level={level} />
-      {level.stops
-        .filter((stop) => stop.segmentId === finishId)
-        .map((stop) => (
-          <FinishFlags key={stop.segmentId} stop={stop} />
-        ))}
     </>
   )
 }

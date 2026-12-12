@@ -11,6 +11,8 @@ import { openChat } from '../chat/store.ts'
 import { SoundButton } from '../components/SoundButton.tsx'
 import { SpeechCaption } from '../components/SpeechCaption.tsx'
 import { SoundPrompt } from '../components/SoundPrompt.tsx'
+import { InfoButton } from '../components/InfoButton.tsx'
+import { BaseControls } from '../components/BaseControls.tsx'
 import { resumeOnFirstInput, tick } from '../lib/sound.ts'
 import { hush } from '../lib/voice.ts'
 import { ASK_KIOSK_ID, buildingSign, buildWorld } from '../game/levels/layout.ts'
@@ -23,7 +25,6 @@ import { StopPrompt } from '../components/StopPrompt.tsx'
 import { gameKeys } from '../game/controls.ts'
 import { playableLegs, playableSegments } from '../game/levels/built.ts'
 import { enterBuilding, exitCar, gameStore, getInCar, leaveBuilding, travelTo } from '../game/store.ts'
-import { profile } from '../content.ts'
 import { canRun3D, isTouchDevice } from '../game/support.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../play.css'
@@ -63,6 +64,12 @@ function Fallback({ reason, focus = false }: { reason: 'no-webgl' | 'save-data' 
 
 function Stage({ moved }: { moved: boolean }) {
   const [area, setArea] = useState<HTMLDivElement | null>(null)
+
+  // The game fills the window and the page doesn't scroll (the site footer is hidden: its links are in Info).
+  useEffect(() => {
+    document.documentElement.classList.add('play-locked')
+    return () => document.documentElement.classList.remove('play-locked')
+  }, [])
 
   // The site opens on the game: put keyboard focus in it so the arrow keys work straight away.
   // (Tab and Shift+Tab still reach everything else; the skip links come first.)
@@ -235,6 +242,7 @@ function Game({ area, setArea, moved }: GameProps) {
               area?.focus({ preventScroll: true })
             }}
           />
+          <BaseControls touch={touch} />
           <CountryStatus country={country} />
           <FastTravel
             segments={playableSegments}
@@ -245,6 +253,7 @@ function Game({ area, setArea, moved }: GameProps) {
             }}
             afterTravel={() => area}
           />
+          <InfoButton returnFocus={() => area} />
           <SoundButton />
           <FullscreenButton target={shell} />
         </div>
@@ -280,41 +289,6 @@ export default function Home() {
 
       {stage}
 
-      <section className="play-controls" aria-labelledby="play-controls-title">
-        <h2 id="play-controls-title">Controls</h2>
-        <ul id="play-controls">
-          <li>
-            <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>: move along the road
-          </li>
-          <li>
-            <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>: step towards or away from the camera
-          </li>
-          <li>
-            Walk up a building's path to its door, or use the Go in button at its bus stop: go in and read about it;{' '}
-            <kbd>Esc</kbd> or <strong>Leave the building</strong>: back to the road
-          </li>
-          <li>
-            <kbd>E</kbd> or <kbd>Enter</kbd> beside a parked car: drive; again while driving (or <kbd>Esc</kbd>): stop and
-            walk on
-          </li>
-          <li>
-            <kbd>E</kbd> or <kbd>Enter</kbd> at the <strong>Ask me</strong> kiosk after the first stop: chat about{' '}
-            {profile.name} (or use <strong>Ask me</strong> at the top of the page)
-          </li>
-          <li>
-            <strong>Fast travel</strong>: jump to any stop; <strong>Full screen</strong>: fill the screen (<kbd>Esc</kbd> to
-            leave)
-          </li>
-          <li>
-            <strong>Sound</strong>: off until you turn it on (footsteps, doors, a chime at each thing you read, and the
-            sounds of the road); it is remembered
-          </li>
-          <li>
-            <kbd>Tab</kbd>: leave the game
-          </li>
-          <li>On touch screens: drag the joystick to walk or drive; tap Go in at a bus stop</li>
-        </ul>
-      </section>
     </div>
   )
 }
