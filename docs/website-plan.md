@@ -385,6 +385,15 @@ or out, a building's door going in or out, a chime at each thing read in a room 
 Go in, Fast travel and Ask, and ambience (birds and a breeze by day, crickets at night, a room's quiet and keyboards
 inside offices). The sounds only echo what is on screen, so nothing is lost without them.
 
+Spoken lines (asked for: "suggest texts to generate speech…"; voice: pre-recorded files). With Sound on, the game says
+an intro at the first key press or tap, each stop's line as you get inside its building, a neutral "hop in" hint by the
+first car (keyboards only), and the kiosk's line. Each plays once per visit, one at a time, and stops when you walk
+away, go back out, open the chat or turn Sound off (`src/lib/voice.ts`, triggered from `SoundDirector.tsx`). The text
+lives in `content.ts` (each stop's `speech`, plus `speech.intro`, `.car` and `.kiosk`). While a line plays it shows
+as a caption (`SpeechCaption`, `aria-hidden` because the same facts are in the cards). The recordings go in
+`src/assets/speech/<key>.mp3`: the script and the recording tips are in `docs/speech-lines.md`. Until they're
+added, the captions show on their own. `check-bundle.mjs` caps the files at 1 MB together.
+
 Car lights at night (asked for after the rooms): one headlight beam only (narrow at the car, widening and fading; the
 spotlight's patch on the road is gone), a wider red glow behind, and brighter tail-lights.
 

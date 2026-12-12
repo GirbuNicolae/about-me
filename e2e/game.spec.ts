@@ -504,6 +504,8 @@ test.describe('motion and quality', () => {
       await page.keyboard.up('ArrowRight')
       await walkUpPath(page)
       await expect.poll(() => insidePhase(page), { timeout: 20_000 }).toBe('inside')
+      // Its spoken line shows as a caption (recorded or not).
+      await expect(page.getByTestId('speech-caption')).toContainText('The College of Finance and Banking, 2013 to 2017')
     }
     await page.reload()
     await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'true')

@@ -9,7 +9,9 @@ import { InsideCard } from '../components/InsideCard.tsx'
 import { CountryStatus } from '../components/CountryStatus.tsx'
 import { openChat } from '../chat/store.ts'
 import { SoundButton } from '../components/SoundButton.tsx'
+import { SpeechCaption } from '../components/SpeechCaption.tsx'
 import { resumeOnFirstInput, tick } from '../lib/sound.ts'
+import { hush } from '../lib/voice.ts'
 import { ASK_KIOSK_ID, buildingSign, buildWorld } from '../game/levels/layout.ts'
 import { FirstVisitHint } from '../components/FirstVisitHint.tsx'
 import { rememberMoved } from '../lib/firstVisit.ts'
@@ -199,6 +201,7 @@ function Game({ area, setArea, moved }: GameProps) {
             </Suspense>
           </div>
           {touch && <TouchJoystick />}
+          <SpeechCaption />
           <StopPrompt
             segment={nearbySegment}
             atKiosk={atKiosk}
@@ -213,6 +216,7 @@ function Game({ area, setArea, moved }: GameProps) {
             }}
             onAsk={() => {
               tick()
+              hush()
               openChat()
             }}
           />
