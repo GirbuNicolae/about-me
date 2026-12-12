@@ -2,6 +2,7 @@ import { createStore } from 'zustand/vanilla'
 import { type Country, journey, type VehicleId } from '../content.ts'
 import type { ParkedCars, Parking, Vec3 } from './levels/layout.ts'
 import type { Quality } from './quality.ts'
+import { soundEngine } from '../lib/sound.ts'
 
 /**
  * Going into a stop's building (stepping onto its path, or Go in): walking up to the door and fading ('entering'),
@@ -148,6 +149,8 @@ declare global {
       renderInfo: () => RenderInfo
       /** Cars whose detailed model has arrived (set by modelLoader). */
       modelsReady?: () => string[]
+      /** The recorded effects decoded so far (sound on), with their lengths in seconds. */
+      soundsLoaded: () => Record<string, number>
     }
   }
 }
@@ -165,5 +168,6 @@ if (typeof window !== 'undefined') {
     country: () => gameStore.getState().country,
     quality: () => gameStore.getState().quality,
     renderInfo: () => renderInfo,
+    soundsLoaded: () => soundEngine()?.loaded() ?? {},
   }
 }

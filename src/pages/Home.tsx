@@ -10,6 +10,7 @@ import { CountryStatus } from '../components/CountryStatus.tsx'
 import { openChat } from '../chat/store.ts'
 import { SoundButton } from '../components/SoundButton.tsx'
 import { SpeechCaption } from '../components/SpeechCaption.tsx'
+import { SoundPrompt } from '../components/SoundPrompt.tsx'
 import { resumeOnFirstInput, tick } from '../lib/sound.ts'
 import { hush } from '../lib/voice.ts'
 import { ASK_KIOSK_ID, buildingSign, buildWorld } from '../game/levels/layout.ts'
@@ -202,6 +203,7 @@ function Game({ area, setArea, moved }: GameProps) {
           </div>
           {touch && <TouchJoystick />}
           <SpeechCaption />
+          <SoundPrompt returnFocus={() => area} />
           <StopPrompt
             segment={nearbySegment}
             atKiosk={atKiosk}

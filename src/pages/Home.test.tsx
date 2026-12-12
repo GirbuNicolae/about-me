@@ -42,6 +42,8 @@ beforeEach(() => {
   support.prefersReducedMotion.mockReturnValue(false)
   support.isTouchDevice.mockReturnValue(false)
   world.fail = false
+  // The "turn the sound on" dialog has its own tests (SoundPrompt.test.tsx).
+  sessionStorage.setItem('sound-asked', '1')
   resetGame()
   closeChat()
 })

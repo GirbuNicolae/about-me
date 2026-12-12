@@ -96,7 +96,7 @@ export const STOP_SPACING = 9
 /** Distance between the last stop of one country and the first stop of the next (over the water). */
 export const BORDER_SPACING = 14
 /** How much road there is before the first stop and after the last. */
-export const ROAD_END = 6
+export const ROAD_END = 12
 /** How much closed road is drawn before the start, behind the roadblock. */
 export const ROAD_BEHIND = 40
 /** A stop's checkpoint covers this far either side of it along the road. */

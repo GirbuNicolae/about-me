@@ -14,7 +14,8 @@
     "lhci": "lhci autorun",
     "check": "npm run lint && npm test && npm run build",
     "models": "node scripts/build-car-models.ts",
-    "og": "node scripts/build-og-image.ts"
+    "og": "node scripts/build-og-image.ts",
+    "sounds": "node scripts/build-sounds.mjs"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.196",

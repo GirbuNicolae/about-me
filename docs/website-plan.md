@@ -400,6 +400,29 @@ as a caption (`SpeechCaption`, `aria-hidden` because the same facts are in the c
 `src/assets/speech/<key>.mp3`: the script and the recording tips are in `docs/speech-lines.md`. Until they're
 added, the captions show on their own. `check-bundle.mjs` caps the files at 1 MB together.
 
+Recorded sounds (asked for: "added sounds and also effects, try to use them…"). The originals are in `assets/speech`
+and `assets/effects`. They are never served: `npm run sounds` (`scripts/build-sounds.mjs`, needs ffmpeg) writes small
+copies, which are committed:
+- the spoken lines go to `src/assets/speech/<key>.mp3`: mono, 48 kbps, trimmed and loudness-matched;
+- the effects go to `src/assets/sounds/fx-<name>.mp3`: mono, seamless loops cut from the long recordings.
+
+The effects decode in the background once sound is on (`src/audio/samples.ts`); until then the synthesized sounds play.
+They are used as follows:
+- **The car:** from `car-start-idle-and-rev`, getting in plays the starter, then a stretch of idle loops, faster and
+  louder with speed. Pulling away plays `car-rev`.
+- **Outdoors:** day and night loop under the game (the synth birds, crickets and breeze give way).
+- **The last spot in a room:** plays `achievement`.
+- **The construction site:** its noise fades in within 8 m of the road-works fence.
+
+The road works and the roadblock moved from 6 m to 12 m past the last and first stops, and the digger, the half-built
+building and the crane moved 6 m further down the closed road. `check-bundle.mjs` caps the effects and the speech at
+1 MB each.
+
+On opening the game with sound off, a small dialog (`SoundPrompt`) says "For the best experience, turn the sound on.
+You can always turn it off from the bottom of the screen." Its **Turn the sound on** button turns sound on, and a ×
+in the top right corner closes it. It is asked once a visit (sessionStorage `sound-asked`). The e2e fixture
+(`e2e/fixtures.ts`) answers it, except in the dialog's own tests.
+
 Car lights at night (asked for after the rooms): one headlight beam only (narrow at the car, widening and fading; the
 spotlight's patch on the road is gone), a wider red glow behind, and brighter tail-lights.
 

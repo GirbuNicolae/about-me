@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { checkpoints, type RoomTheme, segmentNotes, segmentTech, speech } from '../content.ts'
-import { stepsFor } from '../audio/params.ts'
+import { constructionLevel, stepsFor } from '../audio/params.ts'
 import { soundEngine, useSound } from '../lib/sound.ts'
 import { useTheme } from '../lib/theme.ts'
 import { defaultTheme, SLOTS } from './levels/rooms.ts'
@@ -29,9 +29,10 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2])
  * Plays the game's sounds from what happens in it (nothing, unless sound is on): footsteps as you walk (softer
  * indoors), the car's hum rising with its speed, a car door as you get in or out, a building's door as you go in or
  * out, a chime at each thing you read in a room (a short arpeggio at the last one), and the ambience: birds and a
- * breeze by day, crickets at night, a room's quiet (and its keyboards) inside.
+ * breeze by day, crickets at night, a room's quiet (and its keyboards) inside. Close to the road works past the
+ * finish (`worksX`, its fence), the construction site's noise.
  */
-export function SoundDirector() {
+export function SoundDirector({ worksX }: { worksX: number }) {
   const on = useSound()
   const night = useTheme() === 'dark'
   const last = useRef<{ player: Vec3; room: Vec3 | null; vehicle: string; phase: string | null; read: Record<string, number> } | null>(null)
@@ -55,6 +56,7 @@ export function SoundDirector() {
       unsubscribe()
       soundEngine()?.ambience('off')
       soundEngine()?.engine(null)
+      soundEngine()?.construction(0)
     }
   }, [on, night])
 
@@ -126,6 +128,9 @@ export function SoundDirector() {
     const driving = s.vehicle !== 'walk' && !s.inside
     engine.engine(driving ? (moved < JUMP ? moved / dt : 0) : null)
     if ((prev.vehicle === 'walk') !== (s.vehicle === 'walk') && flat(prev.player, s.player) < JUMP) engine.carDoor()
+
+    // The construction site, when you're very close to its fence (on foot or driving).
+    engine.construction(s.inside ? 0 : constructionLevel(Math.abs(worksX - s.player[0])))
 
     // A building's door: going in, and coming back out.
     const phase = s.inside?.phase ?? null

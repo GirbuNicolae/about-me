@@ -29,6 +29,10 @@ describe('spoken lines', () => {
     expect(speech.car).not.toMatch(/polo|jetta|megane|mégane|lexus|tucson|hyundai|renault|vw|volkswagen|car\b/i)
   })
 
+  it('every line has its recording', () => {
+    for (const key of [...checkpoints.map((c) => c.id), ...Object.keys(speech)]) expect(speechUrl(key), key).toBeDefined()
+  })
+
   it('requests no file for a line that has no recording', () => {
     expect(speechUrl('no-such-line')).toBeUndefined()
   })

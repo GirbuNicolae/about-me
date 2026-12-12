@@ -89,7 +89,7 @@ export default function World({ keyTarget }: { keyTarget: HTMLElement }) {
         <FollowCamera level={level} calm={calm} />
         <PromptAnchor level={level} />
         <RenderStats />
-        <SoundDirector />
+        <SoundDirector worksX={level.ahead.fromX} />
       </Canvas>
     </KeyboardControls>
   )

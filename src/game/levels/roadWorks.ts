@@ -7,7 +7,7 @@ import type { Part } from './buildings.ts'
 export const WORKS_SIGN = { position: [2.6, 2.6, -(SIDEWALK_OUTER + 0.7)] as Vec3, width: 4.8, height: 1.3 }
 
 /** Along the closed road (from the fence), the stretch the works take up: the scenery keeps its trees out of it. */
-export const WORKS_LENGTH = 34
+export const WORKS_LENGTH = 40
 
 const box = (size: Vec3, position: Vec3, colour: string): Part => ({ shape: 'box', size, position, colour })
 const cone = (size: Vec3, position: Vec3, colour: string): Part => ({ shape: 'pyramid', size, position, colour })
@@ -55,9 +55,9 @@ function cones(): Part[] {
 
 /** A small digger on the closed road, by a pile of sand. */
 function digger(): Part[] {
-  const [x, z] = [13, 1.2]
+  const [x, z] = [19, 1.2]
   return [
-    cone([3, 1.2, 2.4], [8, 0, -1.4], '#d6b77a'),
+    cone([3, 1.2, 2.4], [14, 0, -1.4], '#d6b77a'),
     box([3, 0.5, 1.7], [x, 0.25, z], '#374151'),
     box([2.2, 1, 1.5], [x, 1, z], '#eab308'),
     box([1.1, 1.1, 1.3], [x - 0.4, 2.05, z], '#eab308'),
@@ -70,13 +70,13 @@ function digger(): Part[] {
 
 /** A building going up on the far side (columns and floor slabs), and a tower crane. */
 function site(): Part[] {
-  const [cx, cz] = [19, BUILDING_FRONT_Z - 3]
+  const [cx, cz] = [25, BUILDING_FRONT_Z - 3]
   const parts: Part[] = []
   for (const y of [0.1, 1.7, 3.3, 4.9]) parts.push(box([7, 0.2, 4.6], [cx, y, cz], '#a8a29e'))
   for (const dx of [-3.3, -1.1, 1.1, 3.3]) {
     for (const dz of [-2.1, 2.1]) parts.push(box([0.3, 4.8, 0.3], [cx + dx, 2.5, cz + dz], '#d6d3d1'))
   }
-  const [mx, mz] = [29, BUILDING_FRONT_Z - 4]
+  const [mx, mz] = [35, BUILDING_FRONT_Z - 4]
   parts.push(
     box([0.5, 13, 0.5], [mx, 6.5, mz], '#facc15'),
     box([12, 0.4, 0.4], [mx - 3, 13.2, mz], '#facc15'),
