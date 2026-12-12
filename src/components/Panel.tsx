@@ -9,6 +9,10 @@ interface PanelProps {
   returnFocus?: () => HTMLElement | null | undefined
   /** 'dialog' (default): centred. 'drawer': docked to the right, full height (full width on phones). */
   variant?: 'dialog' | 'drawer'
+  /** The close button as a × in the top right corner (still named "Close …" for screen readers). */
+  closeIcon?: boolean
+  /** A short message: a narrower dialog. */
+  narrow?: boolean
 }
 
 /**
@@ -16,7 +20,7 @@ interface PanelProps {
  * Native <dialog> + showModal(): the page behind becomes inert (focus can't leave), Esc closes it,
  * and focus returns to whatever opened it.
  */
-export function Panel({ open, title, onClose, children, returnFocus, variant = 'dialog' }: PanelProps) {
+export function Panel({ open, title, onClose, children, returnFocus, variant = 'dialog', closeIcon = false, narrow = false }: PanelProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLElement | null>(null)
   const titleId = useId()
@@ -48,7 +52,7 @@ export function Panel({ open, title, onClose, children, returnFocus, variant = '
   return (
     <dialog
       ref={ref}
-      className={variant === 'drawer' ? 'panel panel-drawer' : 'panel'}
+      className={['panel', variant === 'drawer' && 'panel-drawer', narrow && 'panel-narrow'].filter(Boolean).join(' ')}
       aria-labelledby={titleId}
       onClose={() => {
         // The browser can close a dialog without a cancelable `cancel` event (e.g. Chrome's close-watcher
@@ -64,9 +68,15 @@ export function Panel({ open, title, onClose, children, returnFocus, variant = '
       <div className="panel-body">
         <div className="panel-header">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="button button-small" aria-label={`Close ${title}`} onClick={onClose}>
-            Close
-          </button>
+          {closeIcon ? (
+            <button type="button" className="panel-close-icon" aria-label={`Close ${title}`} onClick={onClose}>
+              <span aria-hidden="true">×</span>
+            </button>
+          ) : (
+            <button type="button" className="button button-small" aria-label={`Close ${title}`} onClick={onClose}>
+              Close
+            </button>
+          )}
         </div>
         {open && children}
       </div>

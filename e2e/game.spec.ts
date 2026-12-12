@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
+import { checkpoints } from '../src/content.ts'
 import { SCENE_BUDGET } from '../src/game/quality.ts'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures.ts'
 
 type Vec3 = [number, number, number]
 const player = (page: Page) => page.evaluate(() => window.__aboutMeGame?.player() as Vec3 | undefined)
@@ -486,6 +487,32 @@ test.describe('touch screens', () => {
   })
 })
 
+test.describe('the sound dialog', () => {
+  test.use({ askSound: true })
+
+  test('on opening the game, suggests turning the sound on; its button does, and it is not asked again', async ({ page }) => {
+    await page.goto('./')
+    const dialog = page.getByRole('dialog', { name: 'Sound' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('turn it off from the bottom of the screen')
+    await dialog.getByRole('button', { name: 'Turn the sound on' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('application', { name: '3D road trip game' })).toBeFocused()
+  })
+
+  test('the × closes it, sound stays off, and it stays closed after a reload', async ({ page }) => {
+    await page.goto('./')
+    const dialog = page.getByRole('dialog', { name: 'Sound' })
+    await dialog.getByRole('button', { name: 'Close Sound' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false')
+    await page.reload()
+    await expect(page.getByRole('application', { name: '3D road trip game' })).toBeVisible()
+    await expect(dialog).toBeHidden()
+  })
+})
+
 test.describe('motion and quality', () => {
   test.describe.configure({ mode: 'serial' })
 
@@ -495,6 +522,10 @@ test.describe('motion and quality', () => {
     await expect(sound).toHaveAttribute('aria-pressed', 'false')
     await sound.click()
     await expect(sound).toHaveAttribute('aria-pressed', 'true')
+    // The recorded effects load and decode (their lengths, in seconds).
+    await expect
+      .poll(() => page.evaluate(() => window.__aboutMeGame?.soundsLoaded()), { timeout: 15_000 })
+      .toEqual({ day: 40, night: 24, construction: 20, car: 7.9, 'car-rev': 3.1, achievement: 2.1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     if (!isMobile) {
       // Walk a few steps and go into the first building, with sound on.
@@ -504,8 +535,11 @@ test.describe('motion and quality', () => {
       await page.keyboard.up('ArrowRight')
       await walkUpPath(page)
       await expect.poll(() => insidePhase(page), { timeout: 20_000 }).toBe('inside')
-      // Its spoken line shows as a caption (recorded or not).
-      await expect(page.getByTestId('speech-caption')).toContainText('The College of Finance and Banking, 2013 to 2017')
+      // The building's own spoken line shows as a caption (whichever building the walk ended in).
+      const id = await page.evaluate(() => window.__aboutMeGame?.inside()?.segmentId)
+      const stop = checkpoints.find((c) => c.id === id)
+      expect(stop, `inside ${id}`).toBeDefined()
+      await expect(page.getByTestId('speech-caption')).toHaveText(stop!.speech)
     }
     await page.reload()
     await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'true')

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { chimeNotes, engineVoice, STEP_LENGTH, stepsFor } from './params.ts'
+import { CAR_PARTS, chimeNotes, constructionLevel, engineLevel, engineRate, engineVoice, STEP_LENGTH, stepsFor } from './params.ts'
+import { SAMPLE_NAMES, sampleUrl } from './samples.ts'
 
 describe('the sounds behind the game', () => {
   it('steps once every stride, carrying what is left over to the next frame', () => {
@@ -26,5 +27,28 @@ describe('the sounds behind the game', () => {
     const last = chimeNotes(true)
     expect(last.length).toBeGreaterThan(2)
     expect([...last].sort((a, b) => a - b)).toEqual(last)
+  })
+
+  it('the recorded engine idles at its own pace and speeds up and gets louder with speed, capped', () => {
+    expect(engineRate(0)).toBe(1)
+    expect(engineRate(15)).toBeGreaterThan(engineRate(5))
+    expect(engineRate(100)).toBeCloseTo(1.9, 6)
+    expect(engineLevel(15)).toBeGreaterThan(engineLevel(0))
+    expect(engineLevel(100)).toBeLessThanOrEqual(0.7)
+    // The parts of the recording, in order, without overlap.
+    expect(CAR_PARTS.start[1]).toBeLessThanOrEqual(CAR_PARTS.idle[0])
+    expect(CAR_PARTS.idle[1]).toBeLessThanOrEqual(CAR_PARTS.rev[0])
+  })
+
+  it('the construction site is silent from 8 m out and full at its fence', () => {
+    expect(constructionLevel(20)).toBe(0)
+    expect(constructionLevel(8)).toBe(0)
+    expect(constructionLevel(5)).toBeCloseTo(0.5, 6)
+    expect(constructionLevel(2)).toBe(1)
+    expect(constructionLevel(0)).toBe(1)
+  })
+
+  it('every recorded effect has its file', () => {
+    for (const name of SAMPLE_NAMES) expect(sampleUrl(name), name).toBeDefined()
   })
 })

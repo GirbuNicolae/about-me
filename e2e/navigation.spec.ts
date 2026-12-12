@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 
 async function open(page: import('@playwright/test').Page, path: string) {
   await page.goto(path)

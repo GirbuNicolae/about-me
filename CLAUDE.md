@@ -9,6 +9,8 @@ is in `docs/website-plan.md`. Read it before starting a step.
 - `npm run check`: lint (oxlint + jsx-a11y) → unit/a11y tests (Vitest) → build + bundle budget. **Must pass before you finish.**
 - `npm run test:e2e`: Playwright + axe at 375/768/1280 px (needs a built `dist/`)
 - `npm run lhci`: Lighthouse (accessibility must be 100)
+- `npm run sounds`: compress the recordings in `assets/` into `src/assets/speech` and `src/assets/sounds` (needs ffmpeg;
+  run after adding or replacing a recording)
 - `npm run models` / `npm run og`: regenerate the car models / the link-preview image and icons (committed files; run
   after changing the cars or the name, headline or photo in `content.ts`)
 

@@ -13,7 +13,9 @@ changes there, record it again. A line with no file plays nothing (and requests 
 rebuild: the build links only the files that exist.
 
 ## Files
-Put each recording in `src/assets/speech/` under the name in the first column.
+Put each original recording in `assets/speech/`, then run `npm run sounds` (needs ffmpeg). It writes the compressed copy
+to `src/assets/speech/` under the name in the first column; a few recordings have shorter names, mapped in
+`scripts/build-sounds.mjs` (`home` → `start`, `ai-stand` → `kiosk`…).
 
 | File | Line |
 |---|---|
@@ -35,6 +37,5 @@ Put each recording in `src/assets/speech/` under the name in the first column.
 ## Recording
 - **The voice:** your own (any quiet room and a phone or headset mic), or a text-to-speech service you choose. Use one
   voice for every line.
-- **The format:** MP3, mono, 44.1 kHz, about 64 kbps. Trim the silence at both ends. Each file should be under about
-  60 KB. `npm run check` fails if they add up to more than 1 MB.
-- **The level:** about the same loudness for every line, a little under the game's sounds (normalise to about −16 LUFS).
+- **The format:** any MP3. `npm run sounds` makes it mono, 48 kbps, trimmed and loudness-matched. `npm run check` fails
+  if the lines add up to more than 1 MB.

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setSound, soundEngine, soundOn, tick } from './sound.ts'
 
 afterEach(() => {
@@ -21,14 +21,15 @@ describe('sound', () => {
 
   it('loads a silent engine where the browser has no Web Audio (it never throws)', async () => {
     setSound(true)
-    await new Promise((r) => setTimeout(r, 50))
+    await vi.waitFor(() => expect(soundEngine()).not.toBeNull(), { timeout: 5000 })
     const engine = soundEngine()
-    expect(engine).not.toBeNull()
     expect(() => {
       engine!.step(false)
       engine!.engine(5)
       engine!.chime(true)
       engine!.ambience('day')
+      engine!.construction(1)
     }).not.toThrow()
+    expect(engine!.loaded()).toEqual({})
   })
 })
