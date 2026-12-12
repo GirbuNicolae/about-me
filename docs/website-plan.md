@@ -161,6 +161,12 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
   - Steps run through `scripts/ask-claude.sh` get their PR (branch `claude/task-<run id>`) from `claude-task.yml` automatically.
   - Steps done in an interactive Claude Code session (like step 1) push their branch and open the PR at the end.
   - The PR description lists what changed, the check results, and anything Nicolae has to do (files to add, settings).
+- **Branch names are human friendly:** short, lowercase and hyphenated, and they say what the change is, so the branch
+  list reads like a to-do list. Start with the kind of change: `feature/spoken-lines`, `fix/night-markers`,
+  `docs/speech-script`. No run ids, random words or session names (not `claude/task-123456`, not
+  `claude/friendly-noether-x430cg`).
+  - **Still to do:** `claude-task.yml` names its branch `claude/task-<run id>`. It should name it from the task
+    instead, keeping the run id only as a suffix when a name is already taken.
 - **Review the PR right after it's opened**, before handing it to Nicolae. The review covers:
   - correctness bugs;
   - the `CLAUDE.md` rules: content only in `src/content.ts`, nothing canvas-only, an a11y test per component, routes listed in
