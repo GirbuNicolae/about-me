@@ -259,6 +259,8 @@ export function createSoundEngine(): SoundEngine {
     },
     engine(speed) {
       if (samples.car) {
+        // The recording arrived while the synth hum was playing: hush it for good.
+        if (hum) hum.level.gain.setTargetAtTime(0, now(), 0.2)
         sampledEngine(speed)
         return
       }
