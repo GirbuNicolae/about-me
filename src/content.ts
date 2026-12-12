@@ -108,6 +108,8 @@ export interface JourneySegment {
   label: string
   /** What the figure wears from this stop on (and in its building). */
   outfit: Outfit
+  /** Spoken (with Sound on) as you walk into its building, and shown as a caption: `src/assets/speech/<id>.mp3`. */
+  speech: string
 }
 
 export interface Leg {
@@ -368,9 +370,9 @@ export const journey: Leg[] = [
     flagColours: ['#0046ae', '#ffd200', '#cc092f'],
     flagEmblem: true,
     segments: [
-      { id: 'start', kind: 'about', label: 'Home: born 1997', vehicle: 'walk', building: { kind: 'home', sign: '1997', room: 'home' }, outfit: { top: 'tshirt', topColour: '#222629', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
-      { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college', room: 'classroom' }, outfit: { top: 'hoodie', topColour: '#9cc7a4', bottom: 'jeans', bottomColour: '#3a4d6b', shoes: 'trainers', shoesColour: '#f2f2ee', backpack: '#b5413a' } },
-      { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university', room: 'lecture' }, outfit: { top: 'hoodie', topColour: '#9dbfe0', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee', backpack: '#2c3e50' } },
+      { id: 'start', kind: 'about', label: 'Home: born 1997', vehicle: 'walk', building: { kind: 'home', sign: '1997', room: 'home' }, speech: 'This is where it starts: Moldova, 1997. Every journey starts somewhere. Walk to the green spots to read a little more about me.', outfit: { top: 'tshirt', topColour: '#222629', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'cfb', kind: 'education', educationId: 'cfb', vehicle: 'walk', label: 'College of Finance and Banking', building: { kind: 'college', room: 'classroom' }, speech: 'The College of Finance and Banking, 2013 to 2017: a professional bachelor\'s in Informatics.', outfit: { top: 'hoodie', topColour: '#9cc7a4', bottom: 'jeans', bottomColour: '#3a4d6b', shoes: 'trainers', shoesColour: '#f2f2ee', backpack: '#b5413a' } },
+      { id: 'ase', kind: 'education', educationId: 'ase', vehicle: 'walk', label: 'Academy of Economic Studies', building: { kind: 'university', room: 'lecture' }, speech: 'The Academy of Economic Studies of Moldova, 2016 to 2020: an honours bachelor\'s in Informatics, studied alongside my first job.', outfit: { top: 'hoodie', topColour: '#9dbfe0', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee', backpack: '#2c3e50' } },
       {
         id: 'indrivo',
         kind: 'job',
@@ -379,11 +381,11 @@ export const journey: Leg[] = [
         vehicle: 'polo-2010',
         from: '2019-07',
         label: 'INDRIVO',
-        outfit: { top: 'tshirt', topColour: '#8a8f96', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#e8e8e2' },
+        speech: 'INDRIVO, in Chișinău, 2017 to 2020. My first job: I built Drupal websites from scratch, then moved to the front end, building pixel-perfect interfaces in Vue.js.', outfit: { top: 'tshirt', topColour: '#8a8f96', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#e8e8e2' },
         building: { kind: 'office', floors: 2, room: 'agency' },
       },
-      { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo', building: { kind: 'office', floors: 3, room: 'shop-dev' }, outfit: { top: 'tshirt', topColour: '#1f2d4d', bottom: 'jeans', bottomColour: '#3a4d6b', shoes: 'trainers', shoesColour: '#e8e8e2' } },
-      { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group', building: { kind: 'studio', room: 'game-studio' }, outfit: { top: 'tshirt', topColour: '#6e1f2c', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#e8e8e2' } },
+      { id: 'planeo', kind: 'job', jobId: 'planeo', vehicle: 'jetta-hybrid-2013', from: '2020-09', label: 'planeo', building: { kind: 'office', floors: 3, room: 'shop-dev' }, speech: 'planeo, 2020 to 2021: I refactored a large Magento shop step by step, with Vue.js and Nuxt.', outfit: { top: 'tshirt', topColour: '#1f2d4d', bottom: 'jeans', bottomColour: '#3a4d6b', shoes: 'trainers', shoesColour: '#e8e8e2' } },
+      { id: 'jivy-group', kind: 'job', jobId: 'jivy-group', vehicle: 'jetta-hybrid-2013', label: 'Jivy Group', building: { kind: 'studio', room: 'game-studio' }, speech: 'Jivy Group, 2021: live casino games, built in React to work in every browser.', outfit: { top: 'tshirt', topColour: '#6e1f2c', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#e8e8e2' } },
     ],
     leaveIn: { vehicle: 'megane-sw-2010', from: '2021-10' },
   },
@@ -392,8 +394,8 @@ export const journey: Leg[] = [
     flag: '🇷🇴',
     flagColours: ['#002b7f', '#fcd116', '#ce1126'],
     segments: [
-      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School', building: { kind: 'school', room: 'it-class' }, outfit: { top: 'polo', topColour: '#2e6f5e', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
-      { id: 'amdaris', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris', building: { kind: 'office', floors: 3, room: 'team' }, outfit: { top: 'shirt', topColour: '#a9c8e8', bottom: 'chinos', bottomColour: '#3b3a36', shoes: 'shoes', shoesColour: '#3a2619' } },
+      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School', building: { kind: 'school', room: 'it-class' }, speech: 'IT School in Romania, 2022 to 2023: I was a teacher there. I helped students learn programming, from HTML, CSS and JavaScript to React, so they could find a job in tech.', outfit: { top: 'polo', topColour: '#2e6f5e', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'amdaris', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris', building: { kind: 'office', floors: 3, room: 'team' }, speech: 'Amdaris, in Timișoara: four years as a senior front end developer. I built the React and TypeScript front end of a recruitment CRM that replaced a twenty-year-old system.', outfit: { top: 'shirt', topColour: '#a9c8e8', bottom: 'chinos', bottomColour: '#3b3a36', shoes: 'shoes', shoesColour: '#3a2619' } },
     ],
     leaveIn: { vehicle: 'tucson-2021', from: '2025-01' },
   },
@@ -402,9 +404,9 @@ export const journey: Leg[] = [
     flag: '🇧🇪',
     flagColours: ['#000000', '#fdda24', '#ef3340'],
     segments: [
-      { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra', building: { kind: 'office', floors: 3, glass: true, room: 'open-plan' }, outfit: { top: 'shirt', topColour: '#f4f4f1', bottom: 'chinos', bottomColour: '#1f2a44', shoes: 'shoes', shoesColour: '#22201e' } },
-      { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now', building: { kind: 'school', room: 'kids' }, outfit: { top: 'tshirt', topColour: '#1b1d20', bottom: 'jeans', bottomColour: '#1e2533', shoes: 'trainers', shoesColour: '#f2f2ee' } },
-      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021', building: { kind: 'post', sign: 'Contact', room: 'meeting' }, outfit: { top: 'tshirt', topColour: '#1b1d20', bottom: 'jeans', bottomColour: '#1e2533', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'collibra', kind: 'job', jobId: 'collibra', vehicle: 'tucson-2021', label: 'Collibra', building: { kind: 'office', floors: 3, glass: true, room: 'open-plan' }, speech: 'Collibra, in Brussels. Here I learned to build for banks and regulated companies, where a blocking issue is never acceptable, and to work inside an enormous ecosystem of connected products and teams.', outfit: { top: 'shirt', topColour: '#f4f4f1', bottom: 'chinos', bottomColour: '#1f2a44', shoes: 'shoes', shoesColour: '#22201e' } },
+      { id: 'impact-academies', kind: 'job', jobId: 'impact-academies', vehicle: 'tucson-2021', label: 'Impact Academies Bruxelles: now', building: { kind: 'school', room: 'kids' }, speech: 'Impact Academies Bruxelles: what I\'m building now. I co-founded an IT school for kids. It opened in April 2026, and has grown to 72 students in 12 classes in under eight months.', outfit: { top: 'tshirt', topColour: '#1b1d20', bottom: 'jeans', bottomColour: '#1e2533', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'finish', kind: 'contact', label: 'Finish: contact', vehicle: 'tucson-2021', building: { kind: 'post', sign: 'Contact', room: 'meeting' }, speech: 'You\'ve reached the end of the road. Thanks for coming along! If you\'d like to talk, my contact details are right here.', outfit: { top: 'tshirt', topColour: '#1b1d20', bottom: 'jeans', bottomColour: '#1e2533', shoes: 'trainers', shoesColour: '#f2f2ee' } },
     ],
   },
 ]
@@ -417,6 +419,17 @@ export const roadAhead = { sign: 'Unknown future', note: 'Past the finish the ro
 
 /** All journey segments in travel order, with their country. */
 export const checkpoints = journey.flatMap((leg) => leg.segments.map((segment) => ({ ...segment, country: leg.country })))
+
+/**
+ * Lines spoken in the game (with Sound on), each shown as a caption while it plays. The files are
+ * `src/assets/speech/<key>.mp3`; each stop's own line is its `speech`. The car line names no car (rule 5 exception).
+ */
+export const speech = {
+  intro:
+    "Hi, I'm Nicolae, a senior frontend engineer in Brussels. This road is my career, from Moldova to Belgium. Walk along it, step into any building to read about that stop, or ask my AI assistant anything at the kiosk.",
+  car: 'Want to go faster? Press E to hop in, and E again to get out and walk.',
+  kiosk: "This is my AI assistant. Ask it anything about my work: my experience, my skills, or what I'm doing now. Press E to start.",
+}
 
 export const jobById = (id: string): Job | undefined => experience.find((j) => j.id === id)
 /** Every role a stop stands for: its job, then any more roles at the same company (oldest first in the content). */

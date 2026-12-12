@@ -543,3 +543,27 @@ kbd {
   .inside-card-all { margin-top: 0.3rem; }
   .inside-card-actions { margin-top: 0.4rem; }
 }
+
+/* The line being spoken (Sound on): on the left under the intro pill, clear of the floating header and of the
+   building card (top right, or at the bottom on phones). */
+.play-caption {
+  position: absolute;
+  z-index: 2;
+  top: calc(clamp(4.5rem, 12vw, 5rem) + 4.25rem);
+  left: clamp(0.5rem, 2vw, 1.5rem);
+  max-width: min(34rem, calc(58% - 2rem));
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.75rem;
+  background: rgb(15 23 42 / 0.88);
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+@media (max-width: 40rem) {
+  .play-caption { right: 0.5rem; max-width: none; font-size: 0.9rem; }
+}
+@media (max-width: 30rem) {
+  .play-caption { top: 11rem; }
+}

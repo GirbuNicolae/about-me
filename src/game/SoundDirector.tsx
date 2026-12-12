@@ -1,12 +1,14 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
-import { checkpoints, type RoomTheme, segmentNotes, segmentTech } from '../content.ts'
+import { checkpoints, type RoomTheme, segmentNotes, segmentTech, speech } from '../content.ts'
 import { stepsFor } from '../audio/params.ts'
 import { soundEngine, useSound } from '../lib/sound.ts'
 import { useTheme } from '../lib/theme.ts'
 import { defaultTheme, SLOTS } from './levels/rooms.ts'
 import { gameStore } from './store.ts'
-import type { Vec3 } from './levels/layout.ts'
+import { ASK_KIOSK_ID, type Vec3 } from './levels/layout.ts'
+import { hush, sayOnce } from '../lib/voice.ts'
+import { isTouchDevice } from './support.ts'
 
 /** Rooms where people type at keyboards (their ambience has a few soft key clicks). */
 const OFFICES = new Set<RoomTheme>(['agency', 'shop-dev', 'team', 'open-plan', 'it-class', 'game-studio'])
@@ -55,6 +57,44 @@ export function SoundDirector() {
       soundEngine()?.engine(null)
     }
   }, [on, night])
+
+  // Spoken lines (each once per visit): the intro at your first key or tap, a building's line as you get inside, the
+  // hint by the first car you reach (keyboards only: touch screens walk into it), and the kiosk's line. Each stops
+  // when you walk away or go back out.
+  useEffect(() => {
+    if (!on) {
+      hush()
+      return
+    }
+    const intro = () => sayOnce('intro', speech.intro)
+    window.addEventListener('keydown', intro, { once: true })
+    window.addEventListener('pointerdown', intro, { once: true })
+    const keyboard = !isTouchDevice()
+    const unsubscribe = gameStore.subscribe((s, p) => {
+      const phase = s.inside?.phase
+      if (phase !== p.inside?.phase) {
+        if (phase === 'inside') {
+          const stop = checkpoints.find((c) => c.id === s.inside?.segmentId)
+          if (stop) sayOnce(stop.id, stop.speech)
+        } else if (phase === 'leaving' && p.inside) hush(p.inside.segmentId)
+      }
+      if (s.nearCar !== p.nearCar) {
+        if (s.nearCar && keyboard && !s.inside) sayOnce('car', speech.car)
+        else if (!s.nearCar) hush('car')
+      }
+      if (s.nearby !== p.nearby) {
+        if (s.nearby === ASK_KIOSK_ID) sayOnce('kiosk', speech.kiosk)
+        else if (p.nearby === ASK_KIOSK_ID) hush('kiosk')
+      }
+    })
+    return () => {
+      window.removeEventListener('keydown', intro)
+      window.removeEventListener('pointerdown', intro)
+      unsubscribe()
+      // Leaving the game page (or turning Sound off) stops the line playing.
+      hush()
+    }
+  }, [on])
 
   useFrame((_, frameDt) => {
     const engine = soundEngine()

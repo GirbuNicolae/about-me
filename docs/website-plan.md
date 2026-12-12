@@ -161,6 +161,12 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
   - Steps run through `scripts/ask-claude.sh` get their PR (branch `claude/task-<run id>`) from `claude-task.yml` automatically.
   - Steps done in an interactive Claude Code session (like step 1) push their branch and open the PR at the end.
   - The PR description lists what changed, the check results, and anything Nicolae has to do (files to add, settings).
+- **Branch names are human friendly:** short, lowercase and hyphenated, and they say what the change is, so the branch
+  list reads like a to-do list. Start with the kind of change: `feature/spoken-lines`, `fix/night-markers`,
+  `docs/speech-script`. No run ids, random words or session names (not `claude/task-123456`, not
+  `claude/friendly-noether-x430cg`).
+  - **Still to do:** `claude-task.yml` names its branch `claude/task-<run id>`. It should name it from the task
+    instead, keeping the run id only as a suffix when a name is already taken.
 - **Review the PR right after it's opened**, before handing it to Nicolae. The review covers:
   - correctness bugs;
   - the `CLAUDE.md` rules: content only in `src/content.ts`, nothing canvas-only, an a11y test per component, routes listed in
@@ -384,6 +390,15 @@ from the game's state: footsteps every stride (softer indoors), the car's hum ri
 or out, a building's door going in or out, a chime at each thing read in a room (an arpeggio at the last), soft ticks on
 Go in, Fast travel and Ask, and ambience (birds and a breeze by day, crickets at night, a room's quiet and keyboards
 inside offices). The sounds only echo what is on screen, so nothing is lost without them.
+
+Spoken lines (asked for: "suggest texts to generate speech…"; voice: pre-recorded files). With Sound on, the game says
+an intro at the first key press or tap, each stop's line as you get inside its building, a neutral "hop in" hint by the
+first car (keyboards only), and the kiosk's line. Each plays once per visit, one at a time, and stops when you walk
+away, go back out, open the chat or turn Sound off (`src/lib/voice.ts`, triggered from `SoundDirector.tsx`). The text
+lives in `content.ts` (each stop's `speech`, plus `speech.intro`, `.car` and `.kiosk`). While a line plays it shows
+as a caption (`SpeechCaption`, `aria-hidden` because the same facts are in the cards). The recordings go in
+`src/assets/speech/<key>.mp3`: the script and the recording tips are in `docs/speech-lines.md`. Until they're
+added, the captions show on their own. `check-bundle.mjs` caps the files at 1 MB together.
 
 Car lights at night (asked for after the rooms): one headlight beam only (narrow at the car, widening and fading; the
 spotlight's patch on the road is gone), a wider red glow behind, and brighter tail-lights.
