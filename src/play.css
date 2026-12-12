@@ -36,7 +36,6 @@
 @media (max-width: 30rem) {
   .play-full .play-intro { top: 7rem; }
 }
-.play-full .play-controls { max-width: 72rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem); }
 
 .play-stage {
   position: relative;
@@ -120,8 +119,8 @@
 .play-card-actions a:not(.button) { min-height: 44px; display: inline-flex; align-items: center; }
 .play-card-actions .button { text-decoration: none; display: inline-flex; align-items: center; }
 
-.play-controls { margin-top: 2rem; }
-.play-controls li + li { margin-top: 0.35rem; }
+.game-controls { padding-left: 1.2rem; }
+.game-controls li + li { margin-top: 0.35rem; }
 
 kbd {
   display: inline-block;
@@ -292,7 +291,7 @@ kbd {
 .play-full .play-intro-folded .play-photo { width: 2.5rem; height: 2.5rem; }
 
 /* Journey strip: a dot per stop, the road so far, and where you are */
-.journey { position: relative; flex-basis: 100%; height: var(--journey-h); }
+.journey { position: relative; flex-basis: 100%; height: var(--strip-h, var(--journey-h)); }
 .journey-track {
   position: absolute;
   left: 22px;
@@ -414,7 +413,11 @@ kbd {
 .play-full .play-intro-toggle { font-size: 0.75rem; border-color: var(--line); color: var(--muted); padding: 0 0.6rem; }
 
 /* Toolbar: a thin strip of small type along the bottom */
-.play-full .play-shell { --journey-h: 1.25rem; }
+.play-full .play-shell {
+  /* The journey strip, and the line of basic controls under it: together they lift what sits above the toolbar. */
+  --strip-h: 1.25rem;
+  --journey-h: calc(var(--strip-h) + 1.15rem);
+}
 .play-full .play-toolbar {
   gap: 0 1rem;
   padding: 0.25rem clamp(0.75rem, 2vw, 1.5rem);
@@ -423,7 +426,7 @@ kbd {
   color: var(--ink);
   font-size: 0.75rem;
 }
-.play-full .play-toolbar .button {
+.play-full .play-toolbar .button:not(dialog .button) {
   padding: 0 0.4rem;
   border: 0;
   background: transparent;
@@ -433,7 +436,7 @@ kbd {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.play-full .play-toolbar .button:hover { text-decoration: underline; }
+.play-full .play-toolbar .button:not(dialog .button):hover { text-decoration: underline; }
 .play-full .country-status { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .play-full .country-status-label { font-weight: 500; color: var(--ink); }
 .play-full .journey-track { height: 1px; background: var(--line); }
@@ -566,4 +569,44 @@ kbd {
 }
 @media (max-width: 30rem) {
   .play-caption { top: 11rem; }
+}
+
+/* The basic controls, in one line under the journey strip (the full list is in Info). */
+.base-controls {
+  flex-basis: 100%;
+  margin: 0;
+  min-height: 1.15rem;
+  font-size: 0.72rem;
+  line-height: 1.15rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.base-controls kbd { min-width: 1.3em; padding: 0 0.3em; border-color: var(--line); color: var(--ink); line-height: 1.2; }
+@media (max-width: 22.5rem) {
+  .base-controls { font-size: 0.66rem; }
+}
+
+/* The game's page fills the window and doesn't scroll; the footer's links are in the Info dialog. */
+html.play-locked { overflow: hidden; }
+html.play-locked .site-footer { display: none; }
+.info-contact { margin-top: 1.5rem; }
+
+/* Toolbar buttons with an icon: on phones, just the icon (its words stay the button's name for screen readers), so
+   the toolbar keeps to one row under the journey strip. */
+.toolbar-icon { vertical-align: -2px; margin-right: 0.35em; }
+@media (max-width: 40rem) {
+  .play-full .play-toolbar { column-gap: 0.25rem; }
+  .play-full .play-toolbar .toolbar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .play-full .play-toolbar .toolbar-icon { margin-right: 0; }
+  .play-full .play-toolbar .button:not(dialog .button) { min-width: 44px; justify-content: center; }
+}
+@media (max-width: 22.5rem) {
+  .play-full .play-toolbar .button:not(dialog .button),
+  .play-full .country-status { letter-spacing: 0.03em; }
+  .play-full .play-toolbar .button:not(dialog .button) { padding: 0 0.25rem; }
+  /* Room for the four 44px buttons on one row: the country's name stays, its flag goes. */
+  .play-full .play-toolbar { padding-inline: 0.5rem; column-gap: 0.15rem; }
+  .play-full .country-status [aria-hidden] { display: none; }
 }

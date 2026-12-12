@@ -487,6 +487,20 @@ test.describe('touch screens', () => {
   })
 })
 
+test('the game page does not scroll; Info holds the controls and the contact links', async ({ page }) => {
+  const { errors } = await openGame(page)
+  await page.mouse.wheel(0, 2000)
+  expect(await page.evaluate(() => [window.scrollY, document.documentElement.scrollHeight <= window.innerHeight])).toEqual([0, true])
+  await expect(page.locator('#play-controls')).toContainText('More in Info')
+  await page.getByRole('button', { name: 'Info' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Info' })
+  await expect(dialog.getByRole('heading', { name: 'Controls' })).toBeVisible()
+  await expect(dialog.getByRole('link', { name: 'LinkedIn' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close Info' }).click()
+  await expect(dialog).toBeHidden()
+  expect(errors).toEqual([])
+})
+
 test.describe('the sound dialog', () => {
   test.use({ askSound: true })
 

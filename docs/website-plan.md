@@ -223,7 +223,7 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    there is no loading between countries. Countries are joined by a long **border bridge** (a road, with kerbs) with a
    "Welcome to …" gate and flag at its middle; crossing it updates the toolbar status ("Romania 🇷🇴") and shows a
    "Welcome to …" toast. Each country's islands use its **flag colours** (`flagColours` in `content.ts`). The last island,
-   **Finish**, has chequered flags and opens Contact. The sun follows the player so shadows reach the whole road.
+   **Finish**, opens Contact (its chequered flags were removed later). The sun follows the player so shadows reach the whole road.
    Also in step 7: **no falling and only road**. Stepping stones and respawning are gone; every crossing is a road, and
    invisible walls (4 m, well above a jump) run along the kerbs and round the islands (`islandWalls`, tested headless
    in `src/game/walls.test.ts`). **No garage pads**: the figure simply turns into the next car at the point of the
@@ -417,6 +417,17 @@ They are used as follows:
 The road works and the roadblock moved from 6 m to 12 m past the last and first stops, and the digger, the half-built
 building and the crane moved 6 m further down the closed road. `check-bundle.mjs` caps the effects and the speech at
 1 MB each.
+
+The game's page doesn't scroll (asked for after the sound work). `html.play-locked` hides the page's overflow and the
+site footer.
+- **Info:** what used to sit below the game (the full Controls list, and the footer's contact links via
+  `ContactActions`) is in an **Info** dialog, opened by a 💡 Info button in the toolbar.
+- **Base controls:** a one-line summary under the journey strip (`BaseControls`, `#play-controls`, which also describes
+  the game area).
+- **Toolbar on phones:** Info, Sound and Full screen show only their icons, and their words stay their names. At
+  320px the country's flag is hidden, so the toolbar keeps to one row with 44px targets.
+- **Sound off:** shows 🚫.
+- **Finish:** its chequered flags are gone.
 
 On opening the game with sound off, a small dialog (`SoundPrompt`) says "For the best experience, turn the sound on.
 You can always turn it off from the bottom of the screen." Its **Turn the sound on** button turns sound on, and a ×

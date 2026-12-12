@@ -9,8 +9,8 @@ export function SoundButton() {
   const on = useSound()
   return (
     <button type="button" className="button button-small" aria-pressed={on} onClick={() => setSound(!on)}>
-      <span aria-hidden="true">{on ? '🔊 ' : '🔇 '}</span>
-      Sound
+      <span aria-hidden="true">{on ? '🔊' : '🚫'}</span>
+      <span className="toolbar-label"> Sound</span>
     </button>
   )
 }

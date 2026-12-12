@@ -54,7 +54,7 @@ describe('Home (the 3D road trip)', () => {
     expect(screen.getByRole('heading', { level: 1, name: profile.name })).toBeInTheDocument()
     const area = gameArea()
     expect(area).toHaveAttribute('tabindex', '0')
-    expect(area).toHaveAccessibleDescription(/move along the road/)
+    expect(area).toHaveAccessibleDescription(/move .* step .* go in, drive, ask/)
     expect(await within(area).findByTestId('world')).toBeInTheDocument()
     expect(area).toHaveFocus()
     expect(await axeViolations(container)).toEqual([])
@@ -315,10 +315,21 @@ describe('Home (the 3D road trip)', () => {
     expect(gameStore.getState().travel).toBeNull()
   })
 
-  it('lists the controls as text', () => {
-    renderHome()
-    const controls = screen.getByRole('region', { name: 'Controls' })
+  it('shows the basic controls under the journey, and every control and the contact links in Info', async () => {
+    const user = userEvent.setup()
+    const { container } = renderHome()
+    expect(screen.getByText(/More in Info/)).toBeInTheDocument()
+    // The page doesn't scroll while the game is on it.
+    expect(document.documentElement).toHaveClass('play-locked')
+    const info = screen.getByRole('button', { name: 'Info' })
+    await user.click(info)
+    const dialog = screen.getByRole('dialog', { name: 'Info' })
+    const controls = within(dialog).getByRole('region', { name: 'Controls' })
     expect(within(controls).getAllByRole('listitem').length).toBeGreaterThanOrEqual(6)
+    expect(within(dialog).getByRole('link', { name: 'LinkedIn' })).toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+    await user.click(within(dialog).getByRole('button', { name: 'Close Info' }))
+    expect(screen.queryByRole('dialog', { name: 'Info' })).toBeNull()
   })
 
   it('at the Ask me kiosk, says so and opens the chat with Enter or the Ask button', async () => {
