@@ -91,6 +91,8 @@ export function SoundDirector() {
       window.removeEventListener('keydown', intro)
       window.removeEventListener('pointerdown', intro)
       unsubscribe()
+      // Leaving the game page (or turning Sound off) stops the line playing.
+      hush()
     }
   }, [on])
 
