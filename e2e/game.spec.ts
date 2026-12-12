@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import { checkpoints } from '../src/content.ts'
 import { SCENE_BUDGET } from '../src/game/quality.ts'
 import { expect, type Page, test } from './fixtures.ts'
 
@@ -534,8 +535,11 @@ test.describe('motion and quality', () => {
       await page.keyboard.up('ArrowRight')
       await walkUpPath(page)
       await expect.poll(() => insidePhase(page), { timeout: 20_000 }).toBe('inside')
-      // Its spoken line shows as a caption (recorded or not).
-      await expect(page.getByTestId('speech-caption')).toContainText('The College of Finance and Banking, 2013 to 2017')
+      // The building's own spoken line shows as a caption (whichever building the walk ended in).
+      const id = await page.evaluate(() => window.__aboutMeGame?.inside()?.segmentId)
+      const stop = checkpoints.find((c) => c.id === id)
+      expect(stop, `inside ${id}`).toBeDefined()
+      await expect(page.getByTestId('speech-caption')).toHaveText(stop!.speech)
     }
     await page.reload()
     await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'true')
