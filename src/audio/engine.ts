@@ -63,16 +63,16 @@ export function createSoundEngine(): SoundEngine {
     }
   })
   /** Plays (part of) a recording once, at `gain`, from `at`. */
-  function play(name: SampleName, gain: number, offset = 0, duration?: number, at = now()) {
+  function play(name: SampleName, gain: number, offset = 0, duration?: number, at = now()): AudioBufferSourceNode | null {
     const buffer = samples[name]
-    if (!buffer) return false
+    if (!buffer) return null
     const src = ctx.createBufferSource()
     src.buffer = buffer
     const g = ctx.createGain()
     g.gain.value = gain
     src.connect(g).connect(master)
     src.start(at, offset, duration)
-    return true
+    return src
   }
   /** A recording looping from `loopStart` to `loopEnd` (the whole of it by default) into a gain node, silent at first. */
   function looping(name: SampleName, into: AudioNode, loopStart = 0, loopEnd = 0, at = now()) {
@@ -143,24 +143,26 @@ export function createSoundEngine(): SoundEngine {
   }
 
   // The recorded car: the starter, then its idle looping, faster and louder with speed; a rev as it pulls away.
-  let car: { src: AudioBufferSourceNode; gain: GainNode } | null = null
+  let car: { src: AudioBufferSourceNode; gain: GainNode; starter: AudioBufferSourceNode | null } | null = null
   let slowAt = -Infinity
   let revAt = -Infinity
   function sampledEngine(speed: number | null) {
     const t = now()
     if (speed === null) {
       if (car) {
-        const { src, gain } = car
+        const { src, gain, starter } = car
         gain.gain.setTargetAtTime(0, t, 0.1)
         src.stop(t + 0.6)
+        // Getting out while it is still starting: the starter stops too.
+        starter?.stop(t + 0.05)
         car = null
       }
       return
     }
     if (!car) {
       const [from, to] = CAR_PARTS.start
-      play('car', 0.6, from, to - from, t)
-      car = looping('car', master, CAR_PARTS.idle[0], CAR_PARTS.idle[1], t + (to - from) - 0.25)
+      const starter = play('car', 0.6, from, to - from, t)
+      car = { ...looping('car', master, CAR_PARTS.idle[0], CAR_PARTS.idle[1], t + (to - from) - 0.25), starter }
       car.gain.gain.setTargetAtTime(engineLevel(0), t + (to - from) - 0.25, 0.1)
       slowAt = t
       return
