@@ -26,7 +26,7 @@ Put each recording in `src/assets/speech/` under the name in the first column.
 | `jivy-group.mp3` | Jivy Group, 2021: live casino games, built in React to work in every browser. |
 | `it-school.mp3` | IT School in Romania, 2022 to 2023: I was a teacher there. I helped students learn programming, from HTML, CSS and JavaScript to React, so they could find a job in tech. |
 | `amdaris.mp3` | Amdaris, in Timișoara: four years as a senior front end developer. I built the React and TypeScript front end of a recruitment CRM that replaced a twenty-year-old system. |
-| `collibra.mp3` | Collibra, in Brussels: React, TypeScript and GraphQL front ends for Data Marketplace, used by large enterprise customers. |
+| `collibra.mp3` | Collibra, in Brussels. Here I learned to build for banks and regulated companies, where a blocking issue is never acceptable, and to work inside an enormous ecosystem of connected products and teams. |
 | `impact-academies.mp3` | Impact Academies Bruxelles: what I'm building now. I co-founded an IT school for kids. It opened in April 2026, and has grown to 72 students in 12 classes in under eight months. |
 | `finish.mp3` | You've reached the end of the road. Thanks for coming along! If you'd like to talk, my contact details are right here. |
 | `car.mp3` | Want to go faster? Press E to hop in, and E again to get out and walk. |
