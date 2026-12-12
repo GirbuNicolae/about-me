@@ -24,7 +24,7 @@ Put each recording in `src/assets/speech/` under the name in the first column.
 | `indrivo.mp3` | INDRIVO, in Chișinău, 2017 to 2020. My first job: I built Drupal websites from scratch, then moved to the front end, building pixel-perfect interfaces in Vue.js. |
 | `planeo.mp3` | planeo, 2020 to 2021: I refactored a large Magento shop step by step, with Vue.js and Nuxt. |
 | `jivy-group.mp3` | Jivy Group, 2021: live casino games, built in React to work in every browser. |
-| `it-school.mp3` | IT School in Romania, 2022 to 2023: I taught web development, and prepared the presentations and exercises for every lesson. |
+| `it-school.mp3` | IT School in Romania, 2022 to 2023: I was a teacher there. I helped students learn programming, from HTML, CSS and JavaScript to React, so they could find a job in tech. |
 | `amdaris.mp3` | Amdaris, in Timișoara: four years as a senior front end developer. I built the React and TypeScript front end of a recruitment CRM that replaced a twenty-year-old system. |
 | `collibra.mp3` | Collibra, in Brussels: React, TypeScript and GraphQL front ends for Data Marketplace, used by large enterprise customers. |
 | `impact-academies.mp3` | Impact Academies Bruxelles: what I'm building now. I co-founded an IT school for kids. It opened in April 2026, and has grown to 72 students in 12 classes in under eight months. |

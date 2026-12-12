@@ -394,7 +394,7 @@ export const journey: Leg[] = [
     flag: '🇷🇴',
     flagColours: ['#002b7f', '#fcd116', '#ce1126'],
     segments: [
-      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School', building: { kind: 'school', room: 'it-class' }, speech: 'IT School in Romania, 2022 to 2023: I taught web development, and prepared the presentations and exercises for every lesson.', outfit: { top: 'polo', topColour: '#2e6f5e', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
+      { id: 'it-school', kind: 'job', jobId: 'it-school', vehicle: 'megane-sw-2010', label: 'IT School', building: { kind: 'school', room: 'it-class' }, speech: 'IT School in Romania, 2022 to 2023: I was a teacher there. I helped students learn programming, from HTML, CSS and JavaScript to React, so they could find a job in tech.', outfit: { top: 'polo', topColour: '#2e6f5e', bottom: 'jeans', bottomColour: '#2f3d55', shoes: 'trainers', shoesColour: '#f2f2ee' } },
       { id: 'amdaris', kind: 'job', jobId: 'amdaris', vehicle: 'ct200h-2012', from: '2023-04', label: 'Amdaris', building: { kind: 'office', floors: 3, room: 'team' }, speech: 'Amdaris, in Timișoara: four years as a senior front end developer. I built the React and TypeScript front end of a recruitment CRM that replaced a twenty-year-old system.', outfit: { top: 'shirt', topColour: '#a9c8e8', bottom: 'chinos', bottomColour: '#3b3a36', shoes: 'shoes', shoesColour: '#3a2619' } },
     ],
     leaveIn: { vehicle: 'tucson-2021', from: '2025-01' },
