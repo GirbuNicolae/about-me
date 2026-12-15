@@ -4,6 +4,8 @@ The site is static (GitHub Pages, and Vercel). Its chat already speaks the **AI 
 falls back to a mock while `VITE_CHAT_API_URL` is unset (`src/chat/transport.ts`). This plan builds the backend that
 contract describes (`docs/chat-api.md`) in **Python**, then, for practice, a small database and an auth layer on top.
 
+Nicolae writes the backend himself to learn Python and AI: the lesson-by-lesson guide is `docs/backend-learning-plan.md`.
+
 Goal order: **the streaming chat first** (steps B1–B6), persistence and auth last (B7–B9). Each step is one branch
 and one PR into `main`, as in `docs/website-plan.md`.
 
