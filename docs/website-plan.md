@@ -313,6 +313,7 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
 Later:
 - **Chat backend:** a streaming endpoint (e.g. a Vercel Function using the AI SDK with Claude) that follows `docs/chat-api.md`.
   Set `VITE_CHAT_API_URL` and the mock switches off.
+  Planned in Python (FastAPI + the Anthropic SDK), with an auth layer last: see `docs/backend-plan.md`.
 - **Projects:** fill them in when ready.
 - **Dark mode and night:** done: a "Dark mode" toggle in the header (pressed = dark; saved; the first visit follows the
   system; `index.html` applies it before the first paint). Every page uses the CSS variables, with a dark set in
