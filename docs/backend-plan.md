@@ -16,6 +16,7 @@ and one PR into `main`, as in `docs/website-plan.md`.
 | Web framework | **FastAPI** (on Starlette) + **Uvicorn** | Async, Pydantic validation built in, `StreamingResponse` for SSE, OpenAPI docs for free. |
 | Validation / config | **Pydantic v2** + **pydantic-settings** | Typed request models for `UIMessage`; env-based settings (`ANTHROPIC_API_KEY`, `ALLOWED_ORIGINS`, …). |
 | LLM | **Anthropic Python SDK** (`anthropic`, `AsyncAnthropic`) with **Claude Opus 5.5** (`claude-opus-5-5`), `effort: "low"` | Official SDK, async streaming (`messages.stream(...).text_stream`). Low effort suits short chat answers; the model id is a setting, so it can be changed without code. |
+| LLM, self-hosted option | **Ollama** on your own server (Python `ollama` package, `AsyncClient.chat(..., stream=True)`) with a small model, e.g. a 3–4B instruct model such as Qwen3 4B, Llama 3.2 3B or Gemma 3 4B (pick by the evals in B5) | No per-token bill and good practice running a server. Trade-offs: small models invent facts more easily (the chat must not), answer more slowly on a CPU-only server, and need a VPS with about 4–8 GB RAM. Ollama cannot run on Vercel Functions. |
 | Streaming | Hand-written **UI message stream encoder** over `StreamingResponse` (`text/event-stream`) | The protocol is small (`start`, `text-start`, `text-delta`, `text-end`, `finish`, `error`, `[DONE]`); writing it yourself is the main learning point and keeps deps light. (`sse-starlette` is an option if pings/keep-alives are wanted.) |
 | Rate limiting | In-memory limiter first (**limits** / **slowapi**), **Redis** (Upstash) when deployed on serverless | Per-IP limit plus a global daily cap protects the API bill. |
 | Lint / types | **Ruff** (lint + format) + **Pyright** (strict on `app/`) | Same "check must pass" discipline as `npm run check`. |
@@ -113,6 +114,14 @@ cancellation on disconnect, typed error handling (`RateLimitError`, `APIStatusEr
 chunk). `LLM_PROVIDER=fake|claude` setting so tests and local dev need no key.
 **Done when:** real answers stream locally; aborting mid-answer stops the upstream request (verified in logs).
 
+### B4b. Ollama provider (self-hosted option)
+`OllamaLLM` behind the same interface (`LLM_PROVIDER=fake|claude|ollama`, `OLLAMA_URL`, `OLLAMA_MODEL`). It streams
+`/api/chat` chunks into the same UI message stream, so the frontend sees no difference. Keep answers grounded with a
+stricter prompt for small models: temperature 0, short answers, "only answer from the facts below, otherwise say you
+don't know". A `docker-compose.yml` runs `ollama` + the API locally (pull the model on first start).
+**Done when:** the same contract tests pass with `ollama`, and the B5 evals run against both providers so the choice
+rests on measured results (correct answers, refusals, speed).
+
 ### B5. Guardrails and quality
 Per-IP rate limit and a global daily request cap; request size limits; structured JSON logs (request id, latency,
 token usage, cache hits; **no** message text); an `evals/` set of ~15 questions (tech stack, a job's dates, "what is
@@ -122,7 +131,9 @@ Anthropic Console.
 **Done when:** the evals pass and limits are tested.
 
 ### B6. Deploy and switch on
-Pick the host (Vercel Python Function recommended; Cloud Run as the alternative), add the `ANTHROPIC_API_KEY` secret
+Pick the host by the provider: with **Claude**, a Vercel Python Function (recommended) or Cloud Run; with **Ollama**, a
+small VPS (e.g. Hetzner, 4–8 GB RAM, ~€5–10/month) running Docker Compose: Caddy (HTTPS) → FastAPI → Ollama, with
+Ollama not exposed to the internet. With a VPS, put the API on a subdomain and note the cookie point in B8, add the `ANTHROPIC_API_KEY` secret
 there, set `VITE_CHAT_API_URL` in `pages.yml` (and the Vercel build), update `docs/chat-api.md` with the real URL
 and limits, and add an e2e smoke test that runs only when a backend URL is configured.
 **Done when:** the live site answers from Claude, the mock is only used without the URL.
@@ -152,5 +163,8 @@ admin could get a higher rate limit. Update `docs/chat-api.md` (credentials now 
 
 ## Open decisions
 - **Host:** Vercel Python Function (same site, cookies easy) vs Cloud Run (container, portable). Recommendation: Vercel.
-- **Model:** Opus 5.5 at low effort by default; Sonnet 5.5 or Haiku 5.5 are cheaper options if cost matters more.
+- **Provider:** Claude (best grounding, pay per token, serverless) vs self-hosted Ollama (fixed server cost, more to
+  run yourself, weaker model). Recommendation: build both behind the interface (B4 + B4b), compare with the evals, and
+  ship the one that passes them; Ollama can also be the fallback if the Claude budget runs out.
+- **Model:** with Claude, Opus 5.5 at low effort by default; Sonnet 5.5 or Haiku 5.5 are cheaper options if cost matters more.
 - **Storing questions** (B7/B9): only metadata by default; storing question text needs a privacy note on the site.
