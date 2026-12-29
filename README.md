@@ -2,8 +2,6 @@
 
 **Live site: [about-me-one-khaki.vercel.app](https://about-me-one-khaki.vercel.app)**
 
-There is also a copy on GitHub Pages: [girbunicolae.github.io/about-me](https://girbunicolae.github.io/about-me/).
-
 This website describes my career. It has three views:
 
 - **Career road trip.** A 3D platformer where you walk down one road from Moldova to Romania to Belgium and stop at a bus stop for each job.
