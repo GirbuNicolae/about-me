@@ -32,5 +32,4 @@ All site content is in `src/content.ts`. The project plan is in [`docs/website-p
 
 ## Deployment
 
-- **Vercel** builds every push to `main` and serves the site from `/`.
-- **GitHub Pages** builds it with `.github/workflows/pages.yml` and serves it from `/about-me/`.
+Vercel builds every push to `main` and serves the site from `/`.
