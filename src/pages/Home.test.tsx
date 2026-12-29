@@ -42,6 +42,8 @@ beforeEach(() => {
   support.prefersReducedMotion.mockReturnValue(false)
   support.isTouchDevice.mockReturnValue(false)
   world.fail = false
+  // The "turn the sound on" dialog has its own tests (SoundPrompt.test.tsx).
+  sessionStorage.setItem('sound-asked', '1')
   resetGame()
   closeChat()
 })
@@ -52,7 +54,7 @@ describe('Home (the 3D road trip)', () => {
     expect(screen.getByRole('heading', { level: 1, name: profile.name })).toBeInTheDocument()
     const area = gameArea()
     expect(area).toHaveAttribute('tabindex', '0')
-    expect(area).toHaveAccessibleDescription(/move along the road/)
+    expect(area).toHaveAccessibleDescription(/move .* step .* go in, drive, ask/)
     expect(await within(area).findByTestId('world')).toBeInTheDocument()
     expect(area).toHaveFocus()
     expect(await axeViolations(container)).toEqual([])
@@ -91,7 +93,7 @@ describe('Home (the 3D road trip)', () => {
     expect(released).toEqual(expect.arrayContaining(['ArrowRight', 'KeyD', 'Space']))
   })
 
-  it('at a stop, E, Enter or Go in walks into its building, where its details show beside the room', async () => {
+  it('at a stop, the path to the door or Go in takes you into its building, where its details show beside the room', async () => {
     const user = userEvent.setup()
     const { container } = renderHome()
     const area = gameArea()
@@ -99,21 +101,26 @@ describe('Home (the 3D road trip)', () => {
 
     act(() => gameStore.setState({ nearby: second.id }))
     expect(screen.getByText(second.label, { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.getByText(/Walk up the path to its door/)).toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
 
-    // Enter starts the walk in: the prompt goes, the player stands still, and no dialog opens.
+    // E/Enter is for the car, not the building.
     area.focus()
-    await user.keyboard('{Enter}')
-    expect(gameStore.getState().inside).toEqual({ segmentId: second.id, phase: 'entering' })
+    await user.keyboard('{Enter}e')
+    expect(gameStore.getState().inside).toBeNull()
+
+    // Stepping onto the path to the door (the world calls this) starts going in: the prompt goes, and no dialog opens.
+    act(() => enterBuilding(second.id))
     expect(screen.queryByText(second.label, { selector: 'strong' })).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    // At the door (the world moves this along): the card with the stop's details; focus stays in the game, so the
-    // arrow keys walk you around the room at once.
+    // In the room: the card with the stop's details; focus stays in the game, so the arrow keys walk you around.
     act(() => arriveInside())
     const card = screen.getByRole('region', { name: second.label })
     expect(area).toHaveFocus()
-    expect(card).toHaveTextContent(`Inside: ${buildingSign(second)}`)
+    // The building's name is in the title already, so the line over it just says where you are.
+    expect(card).toHaveTextContent(`Inside${second.label}`)
+    expect(buildingSign(second)).not.toBe('')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
 
@@ -124,16 +131,10 @@ describe('Home (the 3D road trip)', () => {
     expect(area).toHaveFocus()
     act(() => leftBuilding())
 
-    // E goes in too, and Esc in the card comes back out.
-    await user.keyboard('e')
-    act(() => arriveInside())
-    await user.keyboard('{Escape}')
-    expect(gameStore.getState().inside?.phase).toBe('leaving')
-    act(() => leftBuilding())
-
     // Esc on the way in turns back.
+    act(() => enterBuilding(second.id))
     area.focus()
-    await user.keyboard('{Enter}{Escape}')
+    await user.keyboard('{Escape}')
     expect(gameStore.getState().inside?.phase).toBe('leaving')
     act(() => leftBuilding())
 
@@ -143,6 +144,26 @@ describe('Home (the 3D road trip)', () => {
     await user.click(goIn)
     expect(gameStore.getState().inside).toEqual({ segmentId: second.id, phase: 'entering' })
     expect(area).toHaveFocus()
+  })
+
+  it('E or Enter gets into the car you are beside, and out of it anywhere; Esc gets out too', async () => {
+    const user = userEvent.setup()
+    const { container } = renderHome()
+    expect(container.querySelector('.play-pill-keys')).toBeNull()
+    act(() => gameStore.setState({ nearCar: 'polo-2010' }))
+    expect(container.querySelector('.play-pill-keys')).toHaveTextContent('Enter / E')
+    act(() => gameStore.setState({ nearCar: null }))
+    const area = gameArea()
+    area.focus()
+    act(() => gameStore.setState({ nearCar: 'polo-2010', nearby: second.id }))
+    await user.keyboard('e')
+    expect(gameStore.getState().vehicle).toBe('polo-2010')
+    expect(gameStore.getState().inside).toBeNull()
+    await user.keyboard('{Enter}')
+    expect(gameStore.getState().vehicle).toBe('walk')
+    act(() => gameStore.setState({ vehicle: 'polo-2010' }))
+    await user.keyboard('{Escape}')
+    expect(gameStore.getState().vehicle).toBe('walk')
   })
 
   it('Esc leaves the building from the toolbar too, but first closes an open dialog', async () => {
@@ -294,10 +315,21 @@ describe('Home (the 3D road trip)', () => {
     expect(gameStore.getState().travel).toBeNull()
   })
 
-  it('lists the controls as text', () => {
-    renderHome()
-    const controls = screen.getByRole('region', { name: 'Controls' })
+  it('shows the basic controls under the journey, and every control and the contact links in Info', async () => {
+    const user = userEvent.setup()
+    const { container } = renderHome()
+    expect(screen.getByText(/More in Info/)).toBeInTheDocument()
+    // The page doesn't scroll while the game is on it.
+    expect(document.documentElement).toHaveClass('play-locked')
+    const info = screen.getByRole('button', { name: 'Info' })
+    await user.click(info)
+    const dialog = screen.getByRole('dialog', { name: 'Info' })
+    const controls = within(dialog).getByRole('region', { name: 'Controls' })
     expect(within(controls).getAllByRole('listitem').length).toBeGreaterThanOrEqual(6)
+    expect(within(dialog).getByRole('link', { name: 'LinkedIn' })).toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+    await user.click(within(dialog).getByRole('button', { name: 'Close Info' }))
+    expect(screen.queryByRole('dialog', { name: 'Info' })).toBeNull()
   })
 
   it('at the Ask me kiosk, says so and opens the chat with Enter or the Ask button', async () => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 import { site } from '../src/content.ts'
 import { pagePaths } from '../src/routes.ts'
 

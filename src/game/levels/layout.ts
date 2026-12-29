@@ -96,7 +96,7 @@ export const STOP_SPACING = 9
 /** Distance between the last stop of one country and the first stop of the next (over the water). */
 export const BORDER_SPACING = 14
 /** How much road there is before the first stop and after the last. */
-export const ROAD_END = 6
+export const ROAD_END = 12
 /** How much closed road is drawn before the start, behind the roadblock. */
 export const ROAD_BEHIND = 40
 /** A stop's checkpoint covers this far either side of it along the road. */
@@ -117,8 +117,6 @@ export const SHELTER_OFFSET_X = -2.6
 export const BUILDING_FRONT_Z = SHELTER_Z - 1.2
 /** The grass along the road reaches this far either side of its centre line. */
 export const VERGE_HALF_DEPTH = 14
-/** Height of the invisible walls along both kerbs and across both ends: well above the player. */
-export const WALL_HEIGHT = 4
 /** How far the closed road goes on past the finish (it fades into the fog). */
 export const ROAD_AHEAD = 70
 /** The pavement along each side of the road: from the kerb out to this far from the centre line. */
@@ -197,7 +195,7 @@ export function buildWorld(legs: Leg[], startX = 0): Level {
     vehicleChanges,
     borders,
     kiosk,
-    spawn: [first - 2, 1.5, 0],
+    spawn: [first - 2, 0, WALK_Z],
   }
 }
 
@@ -254,7 +252,7 @@ function groupSites(stops: BusStop[]): BuildingSite[] {
 /** A stop's accent colour (the shelter's stripe, the building's canopy): its country's flag colours in turn. */
 export const stopAccent = (stop: BusStop) => stop.flag[stop.indexInCountry % 3]
 
-/** Where buildings, trees and benches stand: on the floor, level with the road's top (no raised land). */
+/** Where buildings and trees stand: on the floor, level with the road's top (no raised land). */
 export const GRASS_TOP = 0
 /** The plain, flat floor everything stands on; the road lies on it, a little above, so the two never share a plane. */
 export const FLOOR_Y = -0.03
@@ -272,80 +270,78 @@ export function roadBox(level: Level, withClosed = false): { position: Vec3; siz
   return { position: [(fromX + toX) / 2, -ROAD.thickness / 2, 0], size: [toX - fromX, ROAD.thickness, ROAD.width] }
 }
 
-export interface Wall {
-  position: Vec3
-  halfExtents: Vec3
-}
-
-const WALL_HALF_THICKNESS = 0.1
-
 /** The pavements' top: a little above the road's (y = 0). */
 export const PAVEMENT_TOP = 0.15
 /** The middle of the far pavement: where you stand on foot when you arrive somewhere. */
 export const WALK_Z = -(ROAD.width / 2 + SIDEWALK_OUTER) / 2
 
-/** The near side's ground reaches back to here (the pavement, and the parking bays cut into it): just inside the fence. */
+/** The near side's ground reaches back to here (the row of parking spaces): just inside the fence. */
 export const NEAR_BACK = SIDEWALK_OUTER + 0.5
-/** On foot, the body's centre keeps at least this far from the centre line (on a pavement), except on a crossing. */
-export const WALK_EDGE = ROAD.width / 2 + 0.35
-
-/** Both pavements' ground (the near one with its parking bays), the whole length of the open road. */
-export function pavementFloors(level: Level): Wall[] {
-  const { fromX, toX } = level.road
-  const kerb = ROAD.width / 2
-  const slab = (a: number, b: number): Wall => ({
-    position: [(fromX + toX) / 2, PAVEMENT_TOP / 2, (a + b) / 2],
-    halfExtents: [(toX - fromX) / 2, PAVEMENT_TOP / 2, Math.abs(b - a) / 2],
-  })
-  return [slab(-SIDEWALK_OUTER, -kerb), slab(kerb, NEAR_BACK)]
-}
-
-/** A parking bay across the road (near side) with the car of that part of the journey; a zebra crossing beside it. */
+/** A car of the journey and where it waits at first: the parking space nearest where its part of the journey starts. */
 export interface Parking {
   x: number
   car: Exclude<VehicleId, 'walk'>
-  /** The zebra crossing that leads to it from the buildings' side. */
-  crossingX: number
 }
 /** Where a parked car stands across the road (z), facing +x. */
 export const PARKED_Z = ROAD.width / 2 + 1.1
-/** A bay is this long (x) each side of its car. */
-export const BAY_HALF_LENGTH = 3
-/** The crossing is this far before its parking, and this wide each side of its middle. */
-export const CROSSING_OFFSET = 5.2
-export const CROSSING_HALF_WIDTH = 1.2
-/** Walking this close to a parked car (along the road, in its bay) gets you in. */
+/** Across the road from the buildings, the whole near side is one row of parking spaces, each this long (x). */
+export const SPACE_LENGTH = 5
+/** Walking this close to a parked car (along the road) lets you get in. */
 export const GET_IN_REACH = 1.5
-/** Driving back to the car's bay: stopped (slower than this, m/s) within this far of it, you get out. */
-export const GET_OUT_REACH = 2
-export const GET_OUT_SPEED = 1.2
+/** ...and this close to its line (z). */
+const GET_IN_DEPTH = 1.2
 
-/** One parking per car, where its part of the journey starts. */
-export const parkings = (level: Level): Parking[] =>
-  level.vehicleChanges
-    .filter((c): c is VehicleChange & { vehicle: Parking['car'] } => c.vehicle !== 'walk')
-    .filter((c, i, all) => all.findIndex((o) => o.vehicle === c.vehicle) === i)
-    .map((c) => ({ x: c.x, car: c.vehicle, crossingX: c.x - CROSSING_OFFSET }))
-
-/** Whether x is on a zebra crossing (where you may walk across the road). */
-export const onCrossing = (level: Level, x: number): boolean =>
-  parkings(level).some((p) => Math.abs(x - p.crossingX) <= CROSSING_HALF_WIDTH - 0.3)
-
-/** Where you may stand on foot: on either pavement (or a path or bay beyond), or on the road only on a crossing. */
-export const walkable = (level: Level, x: number, z: number): boolean => Math.abs(z) >= WALK_EDGE || onCrossing(level, x)
-
-/** The parked car you have walked up to (in its bay, on foot), if any: walking there gets you in. */
-export function parkingAt(level: Level, [x, , z]: Vec3): Parking | null {
-  if (z < ROAD.width / 2 + 0.2) return null
-  return parkings(level).find((p) => Math.abs(x - p.x) <= GET_IN_REACH) ?? null
+/** The middle (x) of every parking space, along the open road. */
+export function parkingSpaces(level: Level): number[] {
+  const from = level.road.fromX + 1
+  const to = level.road.toX - 1
+  const n = Math.floor((to - from) / SPACE_LENGTH)
+  const start = (from + to) / 2 - (n * SPACE_LENGTH) / 2
+  return Array.from({ length: n }, (_, i) => start + SPACE_LENGTH * (i + 0.5))
 }
 
-/** The path from the far pavement to a building's door is this wide (each side of the door's x). */
-export const DOOR_PATH_HALF_WIDTH = 0.8
-/** Walking this close to a building's front (along its path) takes you in. */
-export const DOOR_REACH = 0.7
+/** The free space nearest x (none of `taken` stands in it). */
+export function freeSpaceNear(level: Level, taken: number[], x: number): number {
+  const free = parkingSpaces(level).filter((s) => taken.every((t) => Math.abs(t - s) > SPACE_LENGTH / 2))
+  return free.reduce((best, s) => (Math.abs(s - x) < Math.abs(best - x) ? s : best), free[0] ?? x)
+}
 
-/** A way off the road to a building's door, on foot: a gap in the far kerb's wall and a walled path to the door. */
+/** One car per change in the journey, each in its own space, nearest where its part of the journey starts. */
+export function parkings(level: Level): Parking[] {
+  const out: Parking[] = []
+  for (const c of level.vehicleChanges) {
+    if (c.vehicle === 'walk' || out.some((p) => p.car === c.vehicle)) continue
+    out.push({ car: c.vehicle, x: freeSpaceNear(level, out.map((p) => p.x), c.x) })
+  }
+  return out
+}
+
+/** Where cars have been left (x, on the near side at PARKED_Z), when not in their first space. */
+export type ParkedCars = Partial<Record<Parking['car'], number>>
+
+/** Every car's x where it stands: where you left it, else its first space. */
+export const parkedCars = (level: Level, moved: ParkedCars): { car: Parking['car']; x: number }[] =>
+  parkings(level).map((p) => ({ car: p.car, x: moved[p.car] ?? p.x }))
+
+/** Where a car you get out of at x parks: the nearest space no other car stands in. */
+export function parkingFor(level: Level, moved: ParkedCars, car: Parking['car'], x: number): number {
+  const others = parkedCars(level, moved).filter((c) => c.car !== car).map((c) => c.x)
+  return freeSpaceNear(level, others, x)
+}
+
+/** Where the small "Enter / E" hint floats over a parked car you are beside. */
+export function carHintPoint(level: Level, moved: ParkedCars, car: Parking['car']): Vec3 | null {
+  const at = parkedCars(level, moved).find((c) => c.car === car)
+  return at ? [at.x, 1.9, PARKED_Z] : null
+}
+
+/** The parked car you are beside (on foot, on the near side), if any: E/Enter gets you in. */
+export function carAt(level: Level, moved: ParkedCars, [x, , z]: Vec3): { car: Parking['car']; x: number } | null {
+  if (Math.abs(z - PARKED_Z) > GET_IN_DEPTH) return null
+  return parkedCars(level, moved).find((c) => Math.abs(x - c.x) <= GET_IN_REACH) ?? null
+}
+
+/** A building's door, with its path to the pavement (the street lamps keep clear of it). */
 export interface DoorPath {
   /** The door's x (the middle of a shared building). */
   x: number
@@ -356,66 +352,6 @@ export interface DoorPath {
 /** One path per building (shared buildings have one door). */
 export const doorPaths = (level: Level): DoorPath[] =>
   groupSites(level.stops).map((site) => ({ x: site.stops[0].doorX, segmentId: site.stops[0].segmentId }))
-
-/** The path's floor (level with the pavement), from the pavement's back edge to the building's front. */
-export function doorPathFloor(path: DoorPath): Wall {
-  const near = -SIDEWALK_OUTER
-  const far = BUILDING_FRONT_Z
-  return {
-    position: [path.x, PAVEMENT_TOP / 2, (near + far) / 2],
-    halfExtents: [DOOR_PATH_HALF_WIDTH + 0.2, PAVEMENT_TOP / 2, (near - far) / 2],
-  }
-}
-
-/**
- * The invisible walls that keep everyone in: along the back of both pavements, and across both ends. (Cars keep to
- * their lane; on foot, Walker keeps you off the road except on the crossings.) The far wall opens at each building's
- * door, onto a path walled on both sides and ending at the building's front: on foot you can walk up to the door.
- */
-export function roadWalls(level: Level): Wall[] {
-  const { fromX, toX } = level.road
-  const t = WALL_HALF_THICKNESS
-  const y = WALL_HEIGHT / 2
-  const length = toX - fromX
-  const mid = (fromX + toX) / 2
-  const back = SIDEWALK_OUTER - t
-  const nearBack = NEAR_BACK - t
-  const run = (a: number, b: number, z: number): Wall => ({ position: [(a + b) / 2, y, z], halfExtents: [(b - a) / 2, y, t] })
-  // The far wall, cut at every door.
-  const doors = doorPaths(level).map((d) => d.x).sort((a, b) => a - b)
-  const far: Wall[] = []
-  let from = fromX
-  for (const x of doors) {
-    far.push(run(from, x - DOOR_PATH_HALF_WIDTH, -back))
-    from = x + DOOR_PATH_HALF_WIDTH
-  }
-  far.push(run(from, toX, -back))
-  // Each path: a wall down both sides, and one across its end (the building's front).
-  const pathDepth = -SIDEWALK_OUTER - BUILDING_FRONT_Z
-  const pathZ = (-SIDEWALK_OUTER + BUILDING_FRONT_Z) / 2
-  const paths = doors.flatMap((x) => [
-    ...[-1, 1].map((side) => ({
-      position: [x + side * (DOOR_PATH_HALF_WIDTH + t), y, pathZ] as Vec3,
-      halfExtents: [t, y, pathDepth / 2 + t] as Vec3,
-    })),
-    { position: [x, y, BUILDING_FRONT_Z - t] as Vec3, halfExtents: [DOOR_PATH_HALF_WIDTH + 2 * t, y, t] as Vec3 },
-  ])
-  return [
-    { position: [mid, y, nearBack], halfExtents: [length / 2, y, t] },
-    ...far,
-    ...[fromX + t, toX - t].map((ex) => ({
-      position: [ex, y, (NEAR_BACK - SIDEWALK_OUTER) / 2] as Vec3,
-      halfExtents: [t, y, (NEAR_BACK + SIDEWALK_OUTER) / 2] as Vec3,
-    })),
-    ...paths,
-  ]
-}
-
-/** The building whose door you have walked up to (on its path, near its front), if any: walking there takes you in. */
-export function doorAt(level: Level, [x, , z]: Vec3): string | null {
-  if (z > BUILDING_FRONT_Z + DOOR_REACH) return null
-  return doorPaths(level).find((d) => Math.abs(x - d.x) <= DOOR_PATH_HALF_WIDTH + 0.1)?.segmentId ?? null
-}
 
 /**
  * What the player is at, on the road or its far pavement: a stop (within STOP_REACH, its segment id) or the kiosk (within
@@ -428,10 +364,27 @@ export function checkpointAt(level: Level, [x, y, z]: Vec3): string | null {
   return level.kiosk && Math.abs(x - level.kiosk.x) < KIOSK_REACH ? ASK_KIOSK_ID : null
 }
 
-/** Where to put the player when they fast-travel to a stop: on the road at the stop. */
+/** The paved path from the back of the far pavement up to each building's door is this wide each side of the door (x). */
+export const DOOR_PATH_HALF_WIDTH = 0.8
+/** You are on a path (and go in) once your centre is this far back: at the back of the pavement, not walking along it. */
+const ON_PATH_Z = -SIDEWALK_OUTER + 0.5
+
+/**
+ * The stop whose building's path you have stepped onto, if any: walking onto it takes you in. A shared building has
+ * one door; you go in to the stop of it you last reached (else its first).
+ */
+export function doorPathAt(level: Level, [x, , z]: Vec3): string | null {
+  if (z > ON_PATH_Z) return null
+  const site = groupSites(level.stops).find((s) => Math.abs(x - s.stops[0].doorX) <= DOOR_PATH_HALF_WIDTH)
+  if (!site) return null
+  const reached = stepAt(level, x)
+  return (site.stops.find((s) => s.segmentId === reached) ?? site.stops[0]).segmentId
+}
+
+/** Where to put the player when they fast-travel to a stop: on foot, at the front of the pavement, off its door's path. */
 export function arrivalPoint(level: Level, segmentId: string): Vec3 | undefined {
   const stop = level.stops.find((s) => s.segmentId === segmentId)
-  return stop && [stop.x, 1.5, 0]
+  return stop && [stop.x, 0, -(ROAD.width / 2 + 0.3)]
 }
 
 /** The vehicle at road position x: set by the last change point passed (so going back undoes it). */

@@ -30,7 +30,8 @@ dates, location, highlights), education and skills. The same file is the knowled
 
 ## The game: "Career road trip" (3D platformer)
 - **Tech:** React Three Fiber (`@react-three/fiber`), `@react-three/drei` (camera, text, loaders, performance helpers),
-  `@react-three/rapier` (physics: collisions, driving), `zustand` (game state shared with the React UI).
+  `zustand` (game state shared with the React UI). No physics engine: the player moves kinematically (`Walker.tsx`),
+  clamped to the road and pavements (Rapier was removed to make movement smoother and the download ~400 KB smaller).
 - **Look:** a low-poly, toy-like diorama world with a third-person follow camera: one straight road across each
   country's land, over the water between countries, with soft lighting and stylised shadows.
 - **Gameplay:** the player walks (no jumping) along **one straight road, start to finish, without interruptions**;
@@ -160,6 +161,12 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
   - Steps run through `scripts/ask-claude.sh` get their PR (branch `claude/task-<run id>`) from `claude-task.yml` automatically.
   - Steps done in an interactive Claude Code session (like step 1) push their branch and open the PR at the end.
   - The PR description lists what changed, the check results, and anything Nicolae has to do (files to add, settings).
+- **Branch names are human friendly:** short, lowercase and hyphenated, and they say what the change is, so the branch
+  list reads like a to-do list. Start with the kind of change: `feature/spoken-lines`, `fix/night-markers`,
+  `docs/speech-script`. No run ids, random words or session names (not `claude/task-123456`, not
+  `claude/friendly-noether-x430cg`).
+  - **Still to do:** `claude-task.yml` names its branch `claude/task-<run id>`. It should name it from the task
+    instead, keeping the run id only as a suffix when a name is already taken.
 - **Review the PR right after it's opened**, before handing it to Nicolae. The review covers:
   - correctness bugs;
   - the `CLAUDE.md` rules: content only in `src/content.ts`, nothing canvas-only, an a11y test per component, routes listed in
@@ -216,7 +223,7 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    there is no loading between countries. Countries are joined by a long **border bridge** (a road, with kerbs) with a
    "Welcome to …" gate and flag at its middle; crossing it updates the toolbar status ("Romania 🇷🇴") and shows a
    "Welcome to …" toast. Each country's islands use its **flag colours** (`flagColours` in `content.ts`). The last island,
-   **Finish**, has chequered flags and opens Contact. The sun follows the player so shadows reach the whole road.
+   **Finish**, opens Contact (its chequered flags were removed later). The sun follows the player so shadows reach the whole road.
    Also in step 7: **no falling and only road**. Stepping stones and respawning are gone; every crossing is a road, and
    invisible walls (4 m, well above a jump) run along the kerbs and round the islands (`islandWalls`, tested headless
    in `src/game/walls.test.ts`). **No garage pads**: the figure simply turns into the next car at the point of the
@@ -290,6 +297,18 @@ lighthouserc.json         a11y = 1.0 on all routes; perf ≥ 0.9 on /cv & /timel
    so nothing is canvas-only. Notes with no CV line ("Learnt at INDRIVO", "Taught at IT School") are placeholders the
    owner can rewrite; Impact Academies' items come from its Brussels courses page.
 10. **Accessibility statement & badge:** `/accessibility`, the badge, the build-time date, and Lighthouse CI thresholds in `ci.yml`.
+   **Rooms to explore** (asked for after the "Enter / E" hint: "make building inside more interesting, about display
+   needs scroll and it feels not very clear"): the inside card is now short and fits without scrolling: the role(s),
+   dates and place (or, at home, where it starts and the headline), how many things stand round the room and how many
+   you have read ("Read 3 of 13"), "Read everything here" (a closed `<details>` with the full text, so nothing is only in
+   the room), Leave and Full CV. Round the walls of a bigger room (12 × 9) stand up to 15 spots in walking order
+   (`SLOTS`, spread by `slotsFor`): each **highlight** of the job (`segmentNotes` in `content.ts`; at home, the about
+   text a sentence at a time) as a framed picture over a cabinet, then each **technology** on a desk with its screen.
+   A small bright green ring on the floor and a small green ball bobbing over it mark each spot; standing there shows
+   its pill ("2 of 9") and its text in the corner card, and the ball goes, leaving a fainter ring (`seen` in the store,
+   per building: kept when you leave and come back in). Each room has its own colours (walls with a band,
+   a rug), plants, people at work (low-poly, no names), screens that glow and flicker, a ticking clock, and a cat asleep
+   at home; all still with reduced motion.
 
 Later:
 - **Chat backend:** a streaming endpoint (e.g. a Vercel Function using the AI SDK with Claude) that follows `docs/chat-api.md`.
@@ -300,11 +319,19 @@ Later:
   `index.css` (axe-clean in both). In the game dark mode is night (`game/night.ts`): a dark sky, moonlight, street lamps
   lit with pools of light (`levels/Lamps.tsx`), windows lit (the building shader), and the car's head- and tail-lights
   and beam on.
-- **On foot and by car:** done: you start on foot and walk only on the pavements, crossing the road on zebra
-  crossings. Each car waits in a parking bay across the road from the buildings (`parkings` in `layout.ts`, where its
-  part of the journey starts). Walk into its bay to get in, drive the whole road either way, and stop back in its bay
-  to get out. There are no automatic swaps, and no text about cars. The Mégane's parking is at the Moldova/Romania
-  border. You can also walk up a building's path to its door to go in (as pressing E does).
+- **On foot and by car:** done, then simplified for smoothness: you start on foot and walk anywhere between the backs
+  of the two pavements. Across the road from the buildings, the whole near side is one row of parking spaces
+  (`parkingSpaces` in `layout.ts`); each car of the journey waits in the space nearest where its part of the journey
+  starts. E/Enter is only for the car: beside a parked car it gets you in (on touch, walk into it with the joystick),
+  and while driving it (or Esc) gets you out anywhere; the car parks in the nearest free space (`parkingFor`), never on
+  another car. Beside a parked car (with a keyboard), a small pill over it shows its keys: "Enter / E". There are no
+  automatic swaps, and no text about cars. The Mégane waits by the Moldova/Romania border.
+- **Going in:** each building has a paved path from its door down to the pavement; walking onto it takes you in
+  (`doorPathAt`). Going in (the path or the Go in button) plays a quick walk up the path to the door (at most 0.8 s),
+  then a 0.3 s fade.
+- **Night lights:** the headlights throw a soft beam that fades out on the road (no hard-edged cone), the tail-lights
+  glow red with a faint red glow on the road behind. Parked cars stay dark.
+- **School backpack:** at the college and the academy the figure wears a backpack (`backpack` in the outfit).
 - **Street:** the yellow bus-bay markings are gone and the shelters are smaller.
 - **Border lines:** done: a solid line painted across the road at each border, with the country you leave and the one
   you enter written along it, one on each side (MOLDOVA | ROMANIA, ROMANIA | BELGIUM). The status bar names the country in HTML.
@@ -324,11 +351,12 @@ Asked for during 9c: deliver the steps quickly now and do a quality pass at the 
 - **The final quality step:** go through this backlog, restore the dropped tests, and run a full audit (Lighthouse, e2e at every size, a11y).
 
 ### Quality backlog
+- **Getting out of a car on touch screens.** Only the keyboard (E/Enter/Esc) gets you out; a touch button is a follow-up.
 - **Car stopping depends on the frame rate.** `driveVelocity(v, dir, dt)` in `Walker.tsx` coasts further when frames are long, so on CI's software renderer a car can roll past a stop. The e2e uses `backUpTo` to compensate. A fixed-step brake, or a gentle stop at a stop, would fix the cause.
 - **Building names.** The troika `<Text>` on every building could be mounted only near the player, as the "Unknown future" sign is.
 - **Scenery shadows** are off (cheaper on slow GPUs). Turn them back on at high quality.
 - **Dropped tests** (PR #22, all in `e2e/game.spec.ts`). They walk or drive in real time, so on a slow CI runner they time out or stop at the wrong place. On the user's request, they were dropped at once rather than after two attempts. Restore them once movement is frame-rate independent (see the first item):
-  - "can't fall off: walls keep you on the road"
+  - "can't fall off: walls keep you on the road" (no longer applies: there is no falling)
   - "at a stop, Enter walks into the building; inside, the details show beside the room; Esc goes back out"
   - "fast-travels to a job and goes in with E; fast travel from inside goes back out to the road"
   - "turns into the Polo at INDRIVO and drives the road to planeo, where the Jetta waits"
@@ -353,3 +381,59 @@ Asked for during 9c: deliver the steps quickly now and do a quality pass at the 
 - `npm run lhci` enforces the thresholds in `lighthouserc.json`.
 - Before launch, a manual pass with VoiceOver and NVDA, at 200% zoom, and on a real phone, recorded on `/accessibility`.
 - After merge: the Pages deploy is green, the live URL loads, the game runs, the chat answers (mock) and the badge is visible.
+
+## Sound (asked for: "can you generate sounds?")
+Made in the browser with Web Audio (no audio files; `src/audio/engine.ts`, its own ~2 KB gzip chunk, loaded the first
+time sound is turned on). **Off by default**: the game toolbar's **Sound** toggle (`aria-pressed`) turns it on, and the
+choice is remembered (`src/lib/sound.ts`); left on, it resumes at the first key press or tap. `SoundDirector.tsx` plays
+from the game's state: footsteps every stride (softer indoors), the car's hum rising with speed, a car door getting in
+or out, a building's door going in or out, a chime at each thing read in a room (an arpeggio at the last), soft ticks on
+Go in, Fast travel and Ask, and ambience (birds and a breeze by day, crickets at night, a room's quiet and keyboards
+inside offices). The sounds only echo what is on screen, so nothing is lost without them.
+
+Spoken lines (asked for: "suggest texts to generate speech…"; voice: pre-recorded files). With Sound on, the game says
+an intro at the first key press or tap, each stop's line as you get inside its building, a neutral "hop in" hint by the
+first car (keyboards only), and the kiosk's line. Each plays once per visit, one at a time, and stops when you walk
+away, go back out, open the chat or turn Sound off (`src/lib/voice.ts`, triggered from `SoundDirector.tsx`). The text
+lives in `content.ts` (each stop's `speech`, plus `speech.intro`, `.car` and `.kiosk`). While a line plays it shows
+as a caption (`SpeechCaption`, `aria-hidden` because the same facts are in the cards). The recordings go in
+`src/assets/speech/<key>.mp3`: the script and the recording tips are in `docs/speech-lines.md`. Until they're
+added, the captions show on their own. `check-bundle.mjs` caps the files at 1 MB together.
+
+Recorded sounds (asked for: "added sounds and also effects, try to use them…"). The originals are in `assets/speech`
+and `assets/effects`. They are never served: `npm run sounds` (`scripts/build-sounds.mjs`, needs ffmpeg) writes small
+copies, which are committed:
+- the spoken lines go to `src/assets/speech/<key>.mp3`: mono, 48 kbps, trimmed and loudness-matched;
+- the effects go to `src/assets/sounds/fx-<name>.mp3`: mono, seamless loops cut from the long recordings.
+
+The effects decode in the background once sound is on (`src/audio/samples.ts`); until then the synthesized sounds play.
+They are used as follows:
+- **The car:** from `car-start-idle-and-rev`, getting in plays the starter, then a stretch of idle loops, faster and
+  louder with speed. Pulling away plays `car-rev`.
+- **Outdoors:** day and night loop under the game (the synth birds, crickets and breeze give way).
+- **The last spot in a room:** plays `achievement`.
+- **The construction site:** its noise fades in within 8 m of the road-works fence.
+
+The road works and the roadblock moved from 6 m to 12 m past the last and first stops, and the digger, the half-built
+building and the crane moved 6 m further down the closed road. `check-bundle.mjs` caps the effects and the speech at
+1 MB each.
+
+The game's page doesn't scroll (asked for after the sound work). `html.play-locked` hides the page's overflow and the
+site footer.
+- **Info:** what used to sit below the game (the full Controls list, and the footer's contact links via
+  `ContactActions`) is in an **Info** dialog, opened by a 💡 Info button in the toolbar.
+- **Base controls:** a one-line summary under the journey strip (`BaseControls`, `#play-controls`, which also describes
+  the game area).
+- **Toolbar on phones:** Info, Sound and Full screen show only their icons, and their words stay their names. At
+  320px the country's flag is hidden, so the toolbar keeps to one row with 44px targets.
+- **Sound off:** shows 🚫.
+- **Finish:** its chequered flags are gone.
+
+On opening the game with sound off, a small dialog (`SoundPrompt`) says "For the best experience, turn the sound on.
+You can always turn it off from the bottom of the screen." Its **Turn the sound on** button turns sound on, and a ×
+in the top right corner closes it. It is asked once a visit (sessionStorage `sound-asked`). The e2e fixture
+(`e2e/fixtures.ts`) answers it, except in the dialog's own tests.
+
+Car lights at night (asked for after the rooms): one headlight beam only (narrow at the car, widening and fading; the
+spotlight's patch on the road is gone), a wider red glow behind, and brighter tail-lights.
+

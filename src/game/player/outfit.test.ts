@@ -30,6 +30,11 @@ describe('outfits', () => {
   it('finds a step outfit by id, with the first step as the fallback', () => {
     expect(outfitFor('amdaris').top).toBe('shirt')
     expect(outfitFor('cfb').top).toBe('hoodie')
+    // A backpack at the college and the academy, and only there.
+    expect(outfitFor('cfb').backpack).toBeTruthy()
+    expect(outfitFor('ase').backpack).toBeTruthy()
+    expect(outfitFor('start').backpack).toBeUndefined()
+    expect(outfitFor('planeo').backpack).toBeUndefined()
     expect(outfitFor(null)).toBe(checkpoints[0].outfit)
   })
 })

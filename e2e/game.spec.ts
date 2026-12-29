@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
+import { checkpoints } from '../src/content.ts'
 import { SCENE_BUDGET } from '../src/game/quality.ts'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures.ts'
 
 type Vec3 = [number, number, number]
 const player = (page: Page) => page.evaluate(() => window.__aboutMeGame?.player() as Vec3 | undefined)
@@ -41,6 +42,30 @@ async function backUpTo(page: Page, id: string) {
     await page.waitForTimeout(400)
   }
   await expect.poll(() => nearby(page)).toBe(id)
+}
+
+/** Holds `key` until you are beside a parked car, letting go in that same frame (see holdUntilVehicle). */
+async function walkUntilNearCar(page: Page, key: string) {
+  await page.keyboard.down(key)
+  await page.waitForFunction(
+    (key) => {
+      if (!window.__aboutMeGame?.nearCar()) return false
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keyup', { key, code: key, bubbles: true }))
+      return true
+    },
+    key,
+    { polling: 'raf', timeout: 10_000 },
+  )
+  await page.keyboard.up(key)
+}
+
+/** From the start (just before the first stop), walks onto the path up to its door, which takes you in. */
+async function walkUpPath(page: Page) {
+  await page.keyboard.down('ArrowUp')
+  await page.keyboard.down('ArrowRight')
+  await expect.poll(() => insidePhase(page), { timeout: 15_000 }).not.toBeNull()
+  await page.keyboard.up('ArrowRight')
+  await page.keyboard.up('ArrowUp')
 }
 
 async function openGame(page: Page) {
@@ -128,7 +153,7 @@ test.describe('checkpoints', () => {
     const card = page.getByRole('region', { name: 'Home: born 1997' })
     await expect(card).toBeVisible({ timeout: 10_000 })
     await expect(area).toBeFocused()
-    await expect(card).toContainText('Inside: Home')
+    await expect(card).toContainText('Born in Moldova')
     await expect(card.getByRole('link', { name: 'Read the full CV' })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
@@ -144,10 +169,14 @@ test.describe('checkpoints', () => {
   test('with reduced motion, goes straight in and out', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const { area } = await openGame(page)
-    await page.keyboard.press('Enter')
-    await expect.poll(() => insidePhase(page), { timeout: 1000 }).toBe('inside')
+    await walkUpPath(page)
+    await expect.poll(() => insidePhase(page), { timeout: 5000 }).toBe('inside')
+    // The card is short: it fits without scrolling (the rest is round the room, or one click away).
+    const card = page.getByRole('region', { name: 'Home: born 1997' })
+    await expect(card).toContainText('Read 0 of 4')
+    expect(await card.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true)
     await page.getByRole('button', { name: 'Leave the building' }).click()
-    await expect.poll(() => insidePhase(page), { timeout: 1000 }).toBeNull()
+    await expect.poll(() => insidePhase(page), { timeout: 5000 }).toBeNull()
     await expect(area).toBeFocused()
   })
 
@@ -235,11 +264,11 @@ test.describe('checkpoints', () => {
     expect((await player(page))![0]).toBeCloseTo(x, 1)
   })
 
-  test('the arrow keys walk you around the room straight after going in, without a click', async ({ page }) => {
+  test('the arrow keys walk you around the room straight after walking up the path to the door, without a click', async ({ page }) => {
     const { area } = await openGame(page)
     await expect.poll(() => nearby(page)).toBe('start')
-    await page.keyboard.press('Enter')
-    // The walk to the door and the fade take a while at the CI runners' software-rendered frame rate.
+    await walkUpPath(page)
+    // The fade takes a while at the CI runners' software-rendered frame rate.
     await expect.poll(() => insidePhase(page), { timeout: 20_000 }).toBe('inside')
     await expect(area).toBeFocused()
     const before = await page.evaluate(() => window.__aboutMeGame!.roomPos())
@@ -292,19 +321,37 @@ test.describe('vehicles', () => {
     expect(errors).toEqual([])
   })
 
-  test('stays on foot, on the pavement, until you walk up to a parked car: no car of its own at a stop', async ({ page }) => {
+  test('walks anywhere, E gets into a parked car beside you, and Esc gets out, leaving it there', async ({ page, hasTouch }) => {
+    test.slow() // Walks and drives in real time: slow CI runners need more than 30 s.
     const { area } = await openGame(page)
     await page.getByRole('button', { name: 'Fast travel' }).click()
     await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'INDRIVO', exact: true }).click()
     await expect(area).toBeFocused()
-    await expect.poll(async () => (await player(page))![2]).toBeLessThan(-3.3)
+    await expect.poll(async () => (await player(page))![2]).toBeLessThan(-3)
     expect(await vehicle(page)).toBe('walk')
-    // Off a crossing the road is for cars: walking towards it stops at the kerb.
+    // Straight across the road to the near pavement, on foot.
     await page.keyboard.down('ArrowDown')
-    await page.waitForTimeout(800)
+    await expect.poll(async () => (await player(page))![2], { timeout: 10_000 }).toBeGreaterThan(4)
     await page.keyboard.up('ArrowDown')
-    expect((await player(page))![2]).toBeLessThan(-3.3)
     expect(await vehicle(page)).toBe('walk')
+    // Along it to the parked car: beside it, E gets you in.
+    await walkUntilNearCar(page, 'ArrowLeft')
+    // A small hint over it: its keys.
+    if (!hasTouch) await expect(page.locator('.play-pill-keys')).toHaveText('Enter / E')
+    await page.keyboard.press('KeyE')
+    await expect.poll(() => vehicle(page)).not.toBe('walk')
+    const x = (await player(page))![0]
+    await page.keyboard.press('Escape')
+    await expect.poll(() => vehicle(page)).toBe('walk')
+    // You stand just behind the car, which stays there: E gets you back in once you are beside it.
+    expect((await player(page))![0]).toBeLessThan(x)
+    await walkUntilNearCar(page, 'ArrowRight')
+    await page.keyboard.press('KeyE')
+    await expect.poll(() => vehicle(page)).not.toBe('walk')
+    // Fast travel from the wheel: you arrive on foot.
+    await page.getByRole('button', { name: 'Fast travel' }).click()
+    await page.getByRole('dialog', { name: 'Fast travel' }).getByRole('button', { name: 'planeo', exact: true }).click()
+    await expect.poll(() => vehicle(page)).toBe('walk')
   })
 })
 
@@ -440,8 +487,78 @@ test.describe('touch screens', () => {
   })
 })
 
+test('the game page does not scroll; Info holds the controls and the contact links', async ({ page }) => {
+  const { errors } = await openGame(page)
+  await page.mouse.wheel(0, 2000)
+  expect(await page.evaluate(() => [window.scrollY, document.documentElement.scrollHeight <= window.innerHeight])).toEqual([0, true])
+  await expect(page.locator('#play-controls')).toContainText('More in Info')
+  await page.getByRole('button', { name: 'Info' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Info' })
+  await expect(dialog.getByRole('heading', { name: 'Controls' })).toBeVisible()
+  await expect(dialog.getByRole('link', { name: 'LinkedIn' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close Info' }).click()
+  await expect(dialog).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test.describe('the sound dialog', () => {
+  test.use({ askSound: true })
+
+  test('on opening the game, suggests turning the sound on; its button does, and it is not asked again', async ({ page }) => {
+    await page.goto('./')
+    const dialog = page.getByRole('dialog', { name: 'Sound' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('turn it off from the bottom of the screen')
+    await dialog.getByRole('button', { name: 'Turn the sound on' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('application', { name: '3D road trip game' })).toBeFocused()
+  })
+
+  test('the × closes it, sound stays off, and it stays closed after a reload', async ({ page }) => {
+    await page.goto('./')
+    const dialog = page.getByRole('dialog', { name: 'Sound' })
+    await dialog.getByRole('button', { name: 'Close Sound' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false')
+    await page.reload()
+    await expect(page.getByRole('application', { name: '3D road trip game' })).toBeVisible()
+    await expect(dialog).toBeHidden()
+  })
+})
+
 test.describe('motion and quality', () => {
   test.describe.configure({ mode: 'serial' })
+
+  test('sound is off until the Sound button turns it on; it is remembered, and playing it raises no errors', async ({ page, isMobile }) => {
+    const { area, errors } = await openGame(page)
+    const sound = page.getByRole('button', { name: 'Sound' })
+    await expect(sound).toHaveAttribute('aria-pressed', 'false')
+    await sound.click()
+    await expect(sound).toHaveAttribute('aria-pressed', 'true')
+    // The recorded effects load and decode (their lengths, in seconds).
+    await expect
+      .poll(() => page.evaluate(() => window.__aboutMeGame?.soundsLoaded()), { timeout: 15_000 })
+      .toEqual({ day: 40, night: 24, construction: 20, car: 7.9, 'car-rev': 3.1, achievement: 2.1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    if (!isMobile) {
+      // Walk a few steps and go into the first building, with sound on.
+      await area.focus()
+      await page.keyboard.down('ArrowRight')
+      await page.waitForTimeout(700)
+      await page.keyboard.up('ArrowRight')
+      await walkUpPath(page)
+      await expect.poll(() => insidePhase(page), { timeout: 20_000 }).toBe('inside')
+      // The building's own spoken line shows as a caption (whichever building the walk ended in).
+      const id = await page.evaluate(() => window.__aboutMeGame?.inside()?.segmentId)
+      const stop = checkpoints.find((c) => c.id === id)
+      expect(stop, `inside ${id}`).toBeDefined()
+      await expect(page.getByTestId('speech-caption')).toHaveText(stop!.speech)
+    }
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'true')
+    expect(errors).toEqual([])
+  })
 
   test('with reduced motion, opens straight on the game (no card) and has no joystick on desktop', async ({ page, hasTouch }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })

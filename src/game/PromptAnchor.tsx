@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { Vector3 } from 'three'
-import { type Level, promptAnchorPoint } from './levels/layout.ts'
+import { carHintPoint, type Level, promptAnchorPoint } from './levels/layout.ts'
 import { promptElement } from './promptElement.ts'
 import { gameStore } from './store.ts'
 
@@ -9,7 +9,7 @@ import { gameStore } from './store.ts'
 const MARGIN = 8
 
 /**
- * Places the small "E Go in" pill (HTML) just above the building or kiosk the player is at: projects that point to
+ * Places the small pill (HTML) just above the parked car you are beside ("Enter / E"), or the building or kiosk you are at: projects that point to
  * the screen every frame and sets `--anchor-x`/`--anchor-y` and `data-anchored` on it. When the point is off screen,
  * the pill is hidden (the card in the corner still shows the stop).
  */
@@ -21,9 +21,17 @@ export function PromptAnchor({ level }: { level: Level }) {
   useFrame(() => {
     const el = promptElement()
     if (!el) return
-    const { nearby, inside, nearItem } = gameStore.getState()
-    // On the road: over the building or kiosk you are at. In a room: over the item you are at.
-    const anchor = inside === null ? promptAnchorPoint(level, nearby) : inside.phase === 'inside' ? (nearItem?.top ?? null) : null
+    const { nearby, inside, nearItem, nearCar, parked } = gameStore.getState()
+    // On the road: over the parked car you are beside (when the pill shows its keys hint; not on touch), else the
+    // building or kiosk you are at. In a room: over the item you are at.
+    const anchor =
+      inside === null
+        ? nearCar && el.classList.contains('play-pill-keys')
+          ? carHintPoint(level, parked, nearCar)
+          : promptAnchorPoint(level, nearby)
+        : inside.phase === 'inside'
+          ? (nearItem?.top ?? null)
+          : null
     if (!anchor) {
       el.removeAttribute('data-anchored')
       return

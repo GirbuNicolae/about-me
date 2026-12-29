@@ -1,43 +1,46 @@
 import { describe, expect, it } from 'vitest'
 import { journey } from '../../content.ts'
-import { BODY_HEIGHT, doorPoint, interiorOrigin, WALK_IN_SPEED, walkInAt, walkInTime } from './interior.ts'
-import { BUILDING_FRONT_Z, buildWorld, type Vec3 } from './layout.ts'
+import { BODY_HEIGHT, doorPoint, FADE_TIME, interiorOrigin, MAX_WALK_IN, walkInAt, walkInRoute, walkInTime } from './interior.ts'
+import { BUILDING_FRONT_Z, buildWorld, type Vec3, WALK_Z } from './layout.ts'
 
 const level = buildWorld(journey)
-// A stop with a building of its own, so its door is in line with it
-const stop = level.stops.find((s) => s.doorX === s.x && level.stops.every((o) => o === s || o.doorX !== s.x))!
-
-describe('the walk into a building', () => {
-  it('ends in the doorway, behind the front of the building, in line with the stop', () => {
-    const [x, y, z] = doorPoint(stop)
-    expect(x).toBe(stop.x)
-    expect(y).toBe(BODY_HEIGHT)
-    expect(z).toBeLessThan(BUILDING_FRONT_Z)
-  })
-
-  it('goes straight there at walking pace, facing the door', () => {
-    const from: Vec3 = [stop.x - 2, BODY_HEIGHT, 0]
-    const to = doorPoint(stop)
-    const total = walkInTime(from, to)
-    expect(total).toBeCloseTo(Math.hypot(2, to[2]) / WALK_IN_SPEED, 5)
-    expect(walkInAt(from, to, 0).position).toEqual(from)
-    expect(walkInAt(from, to, total / 2).position[0]).toBeCloseTo(stop.x - 1, 5)
-    expect(walkInAt(from, to, total + 5).position).toEqual(to)
-    // Heading towards -z (the building) and a little +x.
-    const heading = walkInAt(from, to, 0).heading
-    expect(Math.sin(heading)).toBeGreaterThan(0)
-    expect(Math.cos(heading)).toBeLessThan(0)
-  })
-
-  it('arrives at once when already at the door', () => {
-    const at = doorPoint(stop)
-    expect(walkInTime(at, at)).toBe(0)
-    expect(walkInAt(at, at, 0).position).toEqual(at)
-  })
-})
 
 describe('the room', () => {
   it('is far from the road', () => {
     expect(interiorOrigin(level)[0]).toBeLessThan(level.road.fromX - 200)
+  })
+
+  it('is a quick fade away', () => {
+    expect(FADE_TIME).toBeLessThanOrEqual(0.3)
+  })
+})
+
+describe('the quick walk in', () => {
+  const stop = level.stops[1]
+  const from: Vec3 = [stop.x - 3, BODY_HEIGHT, WALK_Z]
+  const route = walkInRoute(from, stop)
+
+  it('goes to the foot of the path, then up it to the doorway', () => {
+    expect(route[0]).toEqual(from)
+    expect(route[1][0]).toBe(stop.doorX)
+    expect(route.at(-1)).toEqual(doorPoint(stop))
+    expect(doorPoint(stop)[2]).toBeLessThan(BUILDING_FRONT_Z)
+  })
+
+  it('is quick, and moves along the way at an even pace', () => {
+    const total = walkInTime(route)
+    expect(total).toBeGreaterThan(0)
+    expect(total).toBeLessThanOrEqual(MAX_WALK_IN)
+    expect(walkInAt(route, 0).position).toEqual(from)
+    expect(walkInAt(route, total + 1).position).toEqual(doorPoint(stop))
+    // Facing +x first (along the pavement), then up the path (-z).
+    expect(Math.sin(walkInAt(route, 0).heading)).toBeGreaterThan(0.9)
+    expect(Math.cos(walkInAt(route, total * 0.99).heading)).toBeLessThan(-0.9)
+  })
+
+  it('arrives at once when already in the doorway', () => {
+    const at = walkInRoute(doorPoint(stop), stop)
+    expect(walkInTime(at)).toBe(0)
+    expect(walkInAt(at, 0).position).toEqual(doorPoint(stop))
   })
 })

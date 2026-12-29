@@ -9,6 +9,8 @@ is in `docs/website-plan.md`. Read it before starting a step.
 - `npm run check`: lint (oxlint + jsx-a11y) → unit/a11y tests (Vitest) → build + bundle budget. **Must pass before you finish.**
 - `npm run test:e2e`: Playwright + axe at 375/768/1280 px (needs a built `dist/`)
 - `npm run lhci`: Lighthouse (accessibility must be 100)
+- `npm run sounds`: compress the recordings in `assets/` into `src/assets/speech` and `src/assets/sounds` (needs ffmpeg;
+  run after adding or replacing a recording)
 - `npm run models` / `npm run og`: regenerate the car models / the link-preview image and icons (committed files; run
   after changing the cars or the name, headline or photo in `content.ts`)
 
@@ -28,6 +30,8 @@ is in `docs/website-plan.md`. Read it before starting a step.
    The chat (with the AI SDK) is lazy too, in its own `Chat*` chunk, ≤ 100 KB gzip.
 5. **Cars:** low-poly models with the right body style and colour, shown only as models on the road: no text about cars
    anywhere (no labels, status, toasts, or car lines in the timeline, panels or CV). No manufacturer logos.
+   One exception: the game's neutral "hop in" hint (the `Enter / E` key hint and the spoken `speech.car` line with its
+   caption), which names no car.
 6. **AI chat:** the frontend talks to `VITE_CHAT_API_URL` using the AI SDK UI message stream protocol (contract in
    `docs/chat-api.md`). With no URL set, it uses the mock transport and shows a "Preview" notice. Never invent facts about Nicolae.
 7. Don't add dependencies in GitHub Actions tasks: `npm install` isn't available there. If a step needs a new package, say

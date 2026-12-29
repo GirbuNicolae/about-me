@@ -8,6 +8,13 @@ import { TouchJoystick } from '../components/TouchJoystick.tsx'
 import { InsideCard } from '../components/InsideCard.tsx'
 import { CountryStatus } from '../components/CountryStatus.tsx'
 import { openChat } from '../chat/store.ts'
+import { SoundButton } from '../components/SoundButton.tsx'
+import { SpeechCaption } from '../components/SpeechCaption.tsx'
+import { SoundPrompt } from '../components/SoundPrompt.tsx'
+import { InfoButton } from '../components/InfoButton.tsx'
+import { BaseControls } from '../components/BaseControls.tsx'
+import { resumeOnFirstInput, tick } from '../lib/sound.ts'
+import { hush } from '../lib/voice.ts'
 import { ASK_KIOSK_ID, buildingSign, buildWorld } from '../game/levels/layout.ts'
 import { FirstVisitHint } from '../components/FirstVisitHint.tsx'
 import { rememberMoved } from '../lib/firstVisit.ts'
@@ -17,13 +24,12 @@ import { PlayLoading } from '../components/PlayLoading.tsx'
 import { StopPrompt } from '../components/StopPrompt.tsx'
 import { gameKeys } from '../game/controls.ts'
 import { playableLegs, playableSegments } from '../game/levels/built.ts'
-import { enterBuilding, gameStore, leaveBuilding, travelTo } from '../game/store.ts'
-import { profile } from '../content.ts'
+import { enterBuilding, exitCar, gameStore, getInCar, leaveBuilding, travelTo } from '../game/store.ts'
 import { canRun3D, isTouchDevice } from '../game/support.ts'
 import { usePageTitle } from '../lib/usePageTitle.ts'
 import '../play.css'
 
-// three.js + Rapier live in this separate chunk, loaded after the page itself has rendered.
+// three.js lives in this separate chunk, loaded after the page itself has rendered.
 const World = lazy(() => import('../game/World.tsx'))
 
 /** The same layout the world builds (pure data), for the journey strip. */
@@ -58,6 +64,12 @@ function Fallback({ reason, focus = false }: { reason: 'no-webgl' | 'save-data' 
 
 function Stage({ moved }: { moved: boolean }) {
   const [area, setArea] = useState<HTMLDivElement | null>(null)
+
+  // The game fills the window and the page doesn't scroll (the site footer is hidden: its links are in Info).
+  useEffect(() => {
+    document.documentElement.classList.add('play-locked')
+    return () => document.documentElement.classList.remove('play-locked')
+  }, [])
 
   // The site opens on the game: put keyboard focus in it so the arrow keys work straight away.
   // (Tab and Shift+Tab still reach everything else; the skip links come first.)
@@ -95,6 +107,8 @@ function Game({ area, setArea, moved }: GameProps) {
   const inside = useStore(gameStore, (s) => s.inside)
   const country = useStore(gameStore, (s) => s.country)
   const nearItem = useStore(gameStore, (s) => s.nearItem)
+  const read = useStore(gameStore, (s) => (s.inside ? (s.seen[s.inside.segmentId]?.length ?? 0) : 0))
+  const nearCar = useStore(gameStore, (s) => s.nearCar)
   // While going into, being in or leaving a building, there is nothing to prompt for.
   const nearbySegment = inside ? undefined : playableSegments.find((s) => s.id === nearby)
   const atKiosk = !inside && nearby === ASK_KIOSK_ID
@@ -135,13 +149,22 @@ function Game({ area, setArea, moved }: GameProps) {
       if (gameKeys.has(e.code) || interactKeys.has(e.code)) e.preventDefault()
       return
     }
+    const { vehicle, nearCar } = gameStore.getState()
+    const driving = vehicle !== 'walk'
     if (gameKeys.has(e.code)) {
       // Arrow keys move the player, and Space does nothing: neither scrolls the page.
       e.preventDefault()
-    } else if (interactKeys.has(e.code) && nearby) {
+    } else if (e.key === 'Escape' && driving) {
+      // Esc gets you out of the car too.
+      exitCar()
+    } else if (interactKeys.has(e.code)) {
+      // E/Enter is for the car: out of it anywhere (it stays where you left it), or into the one you are beside.
+      // Buildings are entered by walking up their path to the door (or Go in); the kiosk still answers E/Enter on foot.
+      if (driving) exitCar()
+      else if (nearCar) getInCar()
+      else if (nearby === ASK_KIOSK_ID) openChat()
+      else return
       e.preventDefault()
-      if (nearby === ASK_KIOSK_ID) openChat()
-      else enterBuilding(nearby)
     }
   }
 
@@ -186,18 +209,27 @@ function Game({ area, setArea, moved }: GameProps) {
             </Suspense>
           </div>
           {touch && <TouchJoystick />}
+          <SpeechCaption />
+          <SoundPrompt returnFocus={() => area} />
           <StopPrompt
             segment={nearbySegment}
             atKiosk={atKiosk}
             item={inside?.phase === 'inside' ? nearItem : null}
+            // Touch screens walk into the car, so only keyboards get the keys hint.
+            atCar={nearCar !== null && !inside && !touch}
             onOpen={(id) => {
+              tick()
               enterBuilding(id)
-              // The button goes away while you walk in: keep focus in the game (Esc still turns back).
+              // The button goes away while you go in: keep focus in the game (Esc still turns back).
               area?.focus({ preventScroll: true })
             }}
-            onAsk={openChat}
+            onAsk={() => {
+              tick()
+              hush()
+              openChat()
+            }}
           />
-          {insideSegment && <InsideCard segment={insideSegment} place={buildingSign(insideSegment)} onLeave={leaveBuilding} />}
+          {insideSegment && <InsideCard segment={insideSegment} place={buildingSign(insideSegment)} read={read} onLeave={leaveBuilding} />}
         </div>
         <div className="play-toolbar">
           <JourneyProgress
@@ -205,12 +237,24 @@ function Game({ area, setArea, moved }: GameProps) {
             segments={playableSegments}
             current={nearby}
             onTravel={(id) => {
+              tick()
               travelTo(id)
               area?.focus({ preventScroll: true })
             }}
           />
+          <BaseControls touch={touch} />
           <CountryStatus country={country} />
-          <FastTravel segments={playableSegments} current={nearby} onTravel={travelTo} afterTravel={() => area} />
+          <FastTravel
+            segments={playableSegments}
+            current={nearby}
+            onTravel={(id) => {
+              tick()
+              travelTo(id)
+            }}
+            afterTravel={() => area}
+          />
+          <InfoButton returnFocus={() => area} />
+          <SoundButton />
           <FullscreenButton target={shell} />
         </div>
       </div>
@@ -226,6 +270,8 @@ export default function Home() {
   useEffect(() => {
     if (moved) rememberMoved()
   }, [moved])
+  // Sound left on last time comes back with the first key press or tap (browsers keep pages silent until then).
+  useEffect(() => resumeOnFirstInput(), [])
 
   let stage
   let game = false
@@ -243,33 +289,6 @@ export default function Home() {
 
       {stage}
 
-      <section className="play-controls" aria-labelledby="play-controls-title">
-        <h2 id="play-controls-title">Controls</h2>
-        <ul id="play-controls">
-          <li>
-            <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>: move along the road
-          </li>
-          <li>
-            <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd>: step towards or away from the camera
-          </li>
-          <li>
-            <kbd>E</kbd> or <kbd>Enter</kbd> at a bus stop: walk into its building and read about it (or use the Go in
-            button); <kbd>Esc</kbd> or <strong>Leave the building</strong>: back to the road
-          </li>
-          <li>
-            <kbd>E</kbd> or <kbd>Enter</kbd> at the <strong>Ask me</strong> kiosk after the first stop: chat about{' '}
-            {profile.name} (or use <strong>Ask me</strong> at the top of the page)
-          </li>
-          <li>
-            <strong>Fast travel</strong>: jump to any stop; <strong>Full screen</strong>: fill the screen (<kbd>Esc</kbd> to
-            leave)
-          </li>
-          <li>
-            <kbd>Tab</kbd>: leave the game
-          </li>
-          <li>On touch screens: drag the joystick to walk or drive; tap Go in at a bus stop</li>
-        </ul>
-      </section>
     </div>
   )
 }

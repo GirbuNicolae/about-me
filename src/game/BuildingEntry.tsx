@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useRef } from 'react'
 import { useStore } from 'zustand'
 import type { Group, Mesh, MeshBasicMaterial } from 'three'
-import { BODY_HEIGHT, doorPoint, FADE_TIME, WALK_IN_SPEED, walkInAt, walkInTime } from './levels/interior.ts'
+import { BODY_HEIGHT, FADE_TIME, WALK_IN_SPEED, walkInAt, walkInRoute, walkInTime } from './levels/interior.ts'
 import { Interior } from './levels/Interior.tsx'
 import type { Level, Vec3 } from './levels/layout.ts'
 import { outfitFor } from './player/outfit.ts'
@@ -11,13 +11,13 @@ import { arriveInside, gameStore, leftBuilding } from './store.ts'
 
 type Step =
   | { kind: 'idle' }
-  | { kind: 'walk'; t: number; from: Vec3; to: Vec3 }
+  | { kind: 'walk'; t: number; route: Vec3[] }
   /** Fading to black, then on into the room or back out to the road. */
   | { kind: 'fadeOut'; t: number; then: 'room' | 'road' }
   | { kind: 'fadeIn'; t: number }
 
 /**
- * Going into a stop's building: the figure walks from the road to the door, the screen fades to black and back,
+ * Going into a stop's building: the figure walks briskly up the path to the door, the screen fades to black and back,
  * and you are in the room (Interior). Leaving fades back out to the road. With `calm` (reduced motion) it cuts
  * straight from one to the other. The game store's `inside` says where we are; this moves it along.
  */
@@ -47,21 +47,21 @@ export function BuildingEntry({ level, calm }: { level: Level; calm: boolean }) 
     } else if (phase === 'entering' && current.kind === 'idle') {
       const stop = level.stops.find((st) => st.segmentId === s.inside?.segmentId)
       const [px, , pz] = s.player
-      current = stop ? { kind: 'walk', t: 0, from: [px, BODY_HEIGHT, pz], to: doorPoint(stop) } : { kind: 'fadeOut', t: 0, then: 'room' }
+      current = stop ? { kind: 'walk', t: 0, route: walkInRoute([px, BODY_HEIGHT, pz], stop) } : { kind: 'fadeOut', t: 0, then: 'room' }
     } else if (phase === 'leaving' && !(current.kind === 'fadeOut' && current.then === 'road')) {
       current = { kind: 'fadeOut', t: 0, then: 'road' }
     }
 
     if (current.kind === 'walk') {
       const t = current.t + dt
-      const at = walkInAt(current.from, current.to, t)
+      const at = walkInAt(current.route, t)
       gameStore.setState({ walkIn: at.position })
       const w = walker.current
       if (w) {
         w.position.set(at.position[0], at.position[1] - BODY_HEIGHT, at.position[2])
         w.rotation.y = at.heading
       }
-      current = t >= walkInTime(current.from, current.to) ? { kind: 'fadeOut', t: 0, then: 'room' } : { ...current, t }
+      current = t >= walkInTime(current.route) ? { kind: 'fadeOut', t: 0, then: 'room' } : { ...current, t }
     } else if (current.kind === 'fadeOut') {
       const t = current.t + dt
       opacity = Math.min(t / FADE_TIME, 1)

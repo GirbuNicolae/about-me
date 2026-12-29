@@ -51,4 +51,19 @@ describe('StopPrompt', () => {
     expect(container.querySelector('[aria-live]')).toBeEmptyDOMElement()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
+
+  it('beside a parked car, floats just its keys (decoration: the Controls list says the same)', async () => {
+    const { container } = render(<StopPrompt segment={undefined} atKiosk={false} atCar onOpen={vi.fn()} onAsk={vi.fn()} />)
+    const pill = container.querySelector('.play-pill')!
+    expect(pill).not.toHaveAttribute('hidden')
+    expect(pill).toHaveAttribute('aria-hidden', 'true')
+    expect(pill).toHaveClass('play-pill-keys')
+    expect(pill).toHaveTextContent('Enter / E')
+    expect(await axeViolations(container)).toEqual([])
+  })
+
+  it('shows no keys hint away from a car', () => {
+    const { container } = render(<StopPrompt segment={undefined} atKiosk={false} onOpen={vi.fn()} onAsk={vi.fn()} />)
+    expect(container.querySelector('.play-pill')).toHaveAttribute('hidden')
+  })
 })

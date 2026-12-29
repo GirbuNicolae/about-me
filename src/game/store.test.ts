@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { arriveInside, enterBuilding, gameStore, leaveBuilding, leftBuilding, MOVED_DISTANCE, resetGame, travelTo } from './store.ts'
+import { arriveInside, enterBuilding, exitCar, gameStore, getInCar, leaveBuilding, leftBuilding, MOVED_DISTANCE, resetGame, travelTo } from './store.ts'
 
 describe('gameStore.moved', () => {
   afterEach(() => resetGame())
@@ -41,9 +41,8 @@ describe('going into a building', () => {
     // A second request while going in changes nothing.
     enterBuilding('collibra')
     expect(gameStore.getState().inside?.segmentId).toBe('planeo')
-    gameStore.setState({ walkIn: [1, 0.85, -3] })
     arriveInside()
-    expect(gameStore.getState()).toMatchObject({ inside: { segmentId: 'planeo', phase: 'inside' }, walkIn: null })
+    expect(gameStore.getState()).toMatchObject({ inside: { segmentId: 'planeo', phase: 'inside' } })
     leaveBuilding()
     expect(gameStore.getState().inside?.phase).toBe('leaving')
     // Arriving can't undo leaving.
@@ -53,6 +52,18 @@ describe('going into a building', () => {
     expect(gameStore.getState().inside).toBeNull()
   })
 
+  it('remembers what you have read in each building when you leave and come back in', () => {
+    enterBuilding('amdaris')
+    arriveInside()
+    gameStore.setState({ seen: { amdaris: ['note:0', 'tech:React'] } })
+    leaveBuilding()
+    leftBuilding()
+    enterBuilding('amdaris')
+    expect(gameStore.getState().seen.amdaris).toEqual(['note:0', 'tech:React'])
+    resetGame()
+    expect(gameStore.getState().seen).toEqual({})
+  })
+
   it('leaving does nothing on the road', () => {
     leaveBuilding()
     expect(gameStore.getState().inside).toBeNull()
@@ -60,8 +71,37 @@ describe('going into a building', () => {
 
   it('fast travel goes straight back out', () => {
     enterBuilding('planeo')
-    gameStore.setState({ walkIn: [1, 0.85, -3] })
     travelTo('collibra')
-    expect(gameStore.getState()).toMatchObject({ inside: null, walkIn: null, travel: { segmentId: 'collibra' } })
+    expect(gameStore.getState()).toMatchObject({ inside: null, travel: { segmentId: 'collibra' } })
+  })
+})
+
+describe('exitCar', () => {
+  afterEach(() => resetGame())
+
+  it('leaves the car parked where you are and puts you on foot', () => {
+    gameStore.setState({ vehicle: 'polo-2010', player: [42, 0, 1.5] })
+    exitCar()
+    expect(gameStore.getState()).toMatchObject({ vehicle: 'walk', parked: { 'polo-2010': 42 } })
+  })
+
+  it('does nothing on foot or inside a building', () => {
+    exitCar()
+    expect(gameStore.getState().parked).toEqual({})
+    gameStore.setState({ vehicle: 'polo-2010', inside: { segmentId: 'planeo', phase: 'inside' } })
+    exitCar()
+    expect(gameStore.getState().vehicle).toBe('polo-2010')
+  })
+})
+
+describe('getInCar', () => {
+  afterEach(() => resetGame())
+
+  it('gets into the car you are beside, on foot', () => {
+    getInCar()
+    expect(gameStore.getState().vehicle).toBe('walk')
+    gameStore.setState({ nearCar: 'polo-2010' })
+    getInCar()
+    expect(gameStore.getState()).toMatchObject({ vehicle: 'polo-2010', nearCar: null })
   })
 })

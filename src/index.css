@@ -203,10 +203,31 @@ main h1:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   background: var(--card);
   box-shadow: 0 16px 48px rgb(0 0 0 / 0.25);
 }
+.panel-narrow { width: min(26rem, calc(100vw - 2rem)); }
+.panel-actions { margin: 1.25rem 0 0; }
 .panel::backdrop { background: rgb(28 27 25 / 0.4); }
 .panel-body { padding: clamp(1rem, 4vw, 1.75rem); }
 .panel-header { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; margin-bottom: 0.75rem; }
 .panel-header h2 { margin: 0; font-size: 1.35rem; }
+/* A × close button in the top right corner (44px target). */
+.panel-close-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -0.6rem -0.6rem 0 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.panel-close-icon:hover { background: rgb(127 127 127 / 0.15); }
+.panel-close-icon:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /* The chat: a drawer docked to the right, full height; the whole width on phones. */
 .panel-drawer {

@@ -24,14 +24,17 @@ import {
   journeyFraction,
   ROAD,
   roadBox,
-  roadWalls,
   parkings,
-  CROSSING_OFFSET,
-  walkable,
   WALK_Z,
-  parkingAt,
   PARKED_Z,
-  doorPaths,
+  carAt,
+  carHintPoint,
+  SIDEWALK_OUTER,
+  doorPathAt,
+  parkedCars,
+  parkingFor,
+  parkingSpaces,
+  SPACE_LENGTH,
   SHELTER_Z,
   BUILDING_FRONT_Z,
   stopAccent,
@@ -40,7 +43,6 @@ import {
   stepAt,
   vehicleAt,
   VERGE_HALF_DEPTH,
-  WALL_HEIGHT,
 } from './layout.ts'
 import { BUILDING_SCALE, BUILDING_SITE, buildingGeometry } from './buildings.ts'
 
@@ -56,41 +58,28 @@ describe('the road', () => {
     for (const shape of Object.values(carShapes)) expect(shape.width).toBeLessThan(ROAD.width / 2)
   })
 
-  it('is walled along the near kerb, the back of the far pavement (open at each door) and both ends, taller than the player', () => {
-    const walls = roadWalls(world)
-    const doors = doorPaths(world).length
-    // Near wall, far wall in doors + 1 pieces, two ends, and three walls around each door's path.
-    expect(walls).toHaveLength(1 + doors + 1 + 2 + 3 * doors)
-    expect(WALL_HEIGHT).toBeGreaterThan(2)
-    for (const wall of walls) expect(wall.halfExtents[1] * 2).toBe(WALL_HEIGHT)
-  })
-
-  it('comes from before the start, drawn but closed: the start wall stands at the roadblock', () => {
+  it('comes from before the start, drawn but closed', () => {
     expect(world.behind.toX).toBe(world.road.fromX)
     expect(world.behind.toX - world.behind.fromX).toBe(ROAD_BEHIND)
     const drawn = roadBox(world, true)
     expect(drawn.position[0] - drawn.size[0] / 2).toBe(world.behind.fromX)
-    const startWall = roadWalls(world).reduce((a, b) => (a.position[0] < b.position[0] ? a : b))
-    expect(startWall.position[0] - startWall.halfExtents[0]).toBeCloseTo(world.road.fromX, 5)
     // The first country's land goes back beside it.
     expect(world.verges[0].fromX).toBe(world.behind.fromX)
   })
 
-  it('goes on past the finish, drawn but closed: the end wall stands where the road works start', () => {
+  it('goes on past the finish, drawn but closed', () => {
     expect(world.ahead.fromX).toBe(world.road.toX)
     expect(world.ahead.toX - world.ahead.fromX).toBe(ROAD_AHEAD)
     const drawn = roadBox(world, true)
     expect(drawn.position[0] + drawn.size[0] / 2).toBe(world.ahead.toX)
-    const endWall = roadWalls(world).reduce((a, b) => (a.position[0] > b.position[0] ? a : b))
-    expect(endWall.position[0] + endWall.halfExtents[0]).toBeCloseTo(world.road.toX, 5)
     // The last country's land goes on beside it.
     expect(world.verges.at(-1)!.toX).toBe(world.ahead.toX)
   })
 
-  it('spawns the player on the road just before the first stop', () => {
+  it('spawns the player on the far pavement just before the first stop', () => {
     expect(world.spawn[0]).toBeLessThan(world.stops[0].x)
     expect(world.spawn[0]).toBeGreaterThan(world.road.fromX)
-    expect(world.spawn[1]).toBeGreaterThan(0)
+    expect(world.spawn[2]).toBe(WALK_Z)
   })
 
   it('is short: driving the whole road takes well under half a minute', () => {
@@ -325,31 +314,81 @@ describe('borders', () => {
   })
 })
 
-describe('parkings and crossings', () => {
+describe('parking', () => {
   const spots = parkings(world)
+  const spaces = parkingSpaces(world)
 
-  it('has one parking per car, across the road, each with a zebra crossing just before it', () => {
+  it('is a row of spaces along the whole near side, one car to a space at first', () => {
+    expect(spaces.length).toBeGreaterThan(10)
+    for (let i = 1; i < spaces.length; i++) expect(spaces[i] - spaces[i - 1]).toBeCloseTo(SPACE_LENGTH, 6)
+    expect(spaces[0] - SPACE_LENGTH / 2).toBeGreaterThanOrEqual(world.road.fromX)
+    expect(spaces.at(-1)! + SPACE_LENGTH / 2).toBeLessThanOrEqual(world.road.toX)
     expect(spots.map((p) => p.car)).toEqual(['polo-2010', 'jetta-hybrid-2013', 'megane-sw-2010', 'ct200h-2012', 'tucson-2021'])
-    for (const p of spots) expect(p.x - p.crossingX).toBeCloseTo(CROSSING_OFFSET, 6)
+    for (const p of spots) expect(spaces).toContain(p.x)
+    expect(new Set(spots.map((p) => p.x)).size).toBe(spots.length)
   })
 
   it('swaps the Jetta for the Mégane at the Moldova/Romania border', () => {
     const megane = spots.find((p) => p.car === 'megane-sw-2010')!
-    expect(megane.x).toBe(world.borders[0].x)
+    expect(Math.abs(megane.x - world.borders[0].x)).toBeLessThanOrEqual(SPACE_LENGTH / 2)
   })
 
-  it('lets you walk on the pavements, and on the road only on a crossing', () => {
+  it('gets you into a car beside it, not from the road or the far side', () => {
     const p = spots[0]
-    expect(walkable(world, p.x, WALK_Z)).toBe(true)
-    expect(walkable(world, p.x, -WALK_Z)).toBe(true)
-    expect(walkable(world, p.x, 0)).toBe(false)
-    expect(walkable(world, p.crossingX, 0)).toBe(true)
+    expect(carAt(world, {}, [p.x, 1, PARKED_Z])).toEqual({ car: p.car, x: p.x })
+    expect(carAt(world, {}, [p.x, 1, 0])).toBeNull()
+    expect(carAt(world, {}, [p.x, 1, WALK_Z])).toBeNull()
   })
 
-  it('gets you into a car by walking into its bay, not from the road or the far side', () => {
+  it('parks a car you get out of in the nearest free space, never on another car', () => {
+    const [a, b] = spots
+    // Getting out right beside another parked car: the next space along.
+    const x = parkingFor(world, {}, a.car, b.x + 0.3)
+    expect(spaces).toContain(x)
+    expect(x).not.toBe(b.x)
+    expect(Math.abs(x - b.x)).toBeCloseTo(SPACE_LENGTH, 6)
+    // In the middle of nowhere: the space you are in.
+    const mid = spaces[Math.floor(spaces.length / 2)]
+    const free = parkedCars(world, {}).every((c) => Math.abs(c.x - mid) > SPACE_LENGTH / 2)
+    if (free) expect(parkingFor(world, {}, a.car, mid + 1)).toBe(mid)
+    // Its own first space counts as free.
+    expect(parkingFor(world, {}, a.car, a.x)).toBe(a.x)
+  })
+
+  it('floats the keys hint just above a parked car', () => {
     const p = spots[0]
-    expect(parkingAt(world, [p.x, 1, PARKED_Z])?.car).toBe(p.car)
-    expect(parkingAt(world, [p.x, 1, 0])).toBeNull()
-    expect(parkingAt(world, [p.x, 1, WALK_Z])).toBeNull()
+    const [x, y, z] = carHintPoint(world, {}, p.car)!
+    expect(x).toBe(p.x)
+    expect(z).toBe(PARKED_Z)
+    expect(y).toBeGreaterThan(1)
+  })
+
+  it('keeps a car where you left it', () => {
+    const p = spots[0]
+    const moved = { [p.car]: spaces.at(-1)! }
+    expect(parkedCars(world, moved).find((c) => c.car === p.car)?.x).toBe(spaces.at(-1))
+    expect(carAt(world, moved, [p.x, 1, PARKED_Z])?.car).not.toBe(p.car)
+    expect(carAt(world, moved, [spaces.at(-1)!, 1, PARKED_Z])?.car).toBe(p.car)
+  })
+})
+
+describe('paths to the doors', () => {
+  const stop = world.stops.find((s) => s.doorX === s.x && world.stops.every((o) => o === s || o.doorX !== s.x))!
+  const back = -SIDEWALK_OUTER + 0.4
+
+  it('take you in when you step onto one, not walking along the pavement or arriving', () => {
+    expect(doorPathAt(world, [stop.x, 1, back])).toBe(stop.segmentId)
+    expect(doorPathAt(world, [stop.x + 0.7, 1, back])).toBe(stop.segmentId)
+    expect(doorPathAt(world, [stop.x, 1, WALK_Z])).toBeNull()
+    expect(doorPathAt(world, arrivalPoint(world, stop.segmentId)!)).toBeNull()
+    expect(doorPathAt(world, [stop.x + 2, 1, back])).toBeNull()
+  })
+
+  it('take you into the stop of a shared building you last reached', () => {
+    const shared = buildingSites(world).find((site) => site.stops.length > 1)
+    if (!shared) return
+    const door = shared.stops[0].doorX
+    const reached = stepAt(world, door)
+    expect(doorPathAt(world, [door, 1, back])).toBe(reached)
   })
 })
